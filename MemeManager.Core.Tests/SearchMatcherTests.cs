@@ -83,13 +83,44 @@ public class SearchMatcherTests
     }
 
     [Fact]
-    public void TryMatch_PinyinInitialsFuzzy_HighlightsSkippedCharacters()
+    public void TryMatch_PinyinRequiresAdjacentCharacters_RejectsScatteredSentenceMatch()
     {
+        const string adjacent = "专注助手设置";
+        var adjKey = SearchMatcher.BuildKey(adjacent);
+        Assert.True(SearchMatcher.TryMatch(adjacent, adjKey, "zzz", out var adjSpans));
+        Assert.Equal("专注助", ExtractHighlighted(adjacent, adjSpans));
+
+        // 拼音禁止跨字跳匹配：长句里散落的 z 不应被拼凑出来
+        const string scattered = "如何在削减用量的同时加回5小时-如何在涨价的同时上传用户代码-如何在中转站伪装Claude";
+        var scatKey = SearchMatcher.BuildKey(scattered);
+        Assert.False(SearchMatcher.TryMatch(scattered, scatKey, "zzzzzzzz", out _));
+
         const string title = "开心音乐猫"; // kxyym
         var key = SearchMatcher.BuildKey(title);
+        Assert.False(SearchMatcher.TryMatch(title, key, "kym", out _));
+        Assert.True(SearchMatcher.TryMatch(title, key, "yym", out var seqSpans));
+        Assert.Equal("音乐猫", ExtractHighlighted(title, seqSpans));
+    }
 
-        Assert.True(SearchMatcher.TryMatch(title, key, "kym", out var spans));
-        Assert.Equal("开|音|猫", ExtractHighlighted(title, spans));
+    [Fact]
+    public void TryMatch_HexHashTitle_SkipsFuzzyAndOnlyAllowsContiguousSubstring()
+    {
+        const string hashTitle = "848b6005038c51ebf9b71bc2683177c304e31ff8987be3ef7171116335fbc63a";
+        var key = SearchMatcher.BuildKey(hashTitle);
+
+        Assert.False(SearchMatcher.TryMatch(hashTitle, key, "1111111", out _));
+        Assert.True(SearchMatcher.TryMatch(hashTitle, key, "17111", out var spans));
+        Assert.Equal("17111", ExtractHighlighted(hashTitle, spans));
+    }
+
+    [Fact]
+    public void TryMatch_EnglishWordInitials_SupportsMultiWordAbbreviation()
+    {
+        const string title = "Happy Little Cat";
+        var key = SearchMatcher.BuildKey(title);
+
+        Assert.True(SearchMatcher.TryMatch(title, key, "hlc", out var spans));
+        Assert.Equal("H|L|C", ExtractHighlighted(title, spans));
     }
 
     [Fact]

@@ -137,7 +137,7 @@ public static class SearchMatcher
 
         bool asciiQuery = IsAsciiAlphaOrDigit(normalizedQuery);
 
-        // 2. 拼音精确匹配（仅含中文且查询为 ASCII 字母数字；不限字符长度）
+        // 2. 拼音精确匹配（仅含中文且查询为 ASCII 字母数字；不限字符长度，要求紧密相连）
         if (effectiveKey.HasChinese && asciiQuery)
         {
             if (TryMatchSyllables(effectiveKey.Tokens, normalizedQuery, out highlights))
@@ -147,17 +147,12 @@ public static class SearchMatcher
                 return true;
         }
 
-        // 3. 保序跳字 Fuzzy（查询长度 >= 2）
-        if (normalizedQuery.Length >= MinFuzzyLength)
+        // 3. 紧凑 ASCII / 原文跳字模糊（查询长度 >= 2；纯十六进制长哈希跳过跳字以避免噪声）
+        if (normalizedQuery.Length >= MinFuzzyLength
+            && !IsLikelyHexHash(originalTitle)
+            && TryMatchCompactAsciiFuzzy(originalTitle, normalizedQuery, out highlights))
         {
-            if (TryMatchSubsequence(originalTitle, normalizedQuery, out highlights))
-                return true;
-
-            if (effectiveKey.HasChinese && asciiQuery
-                && TryMatchInitialsSubsequence(effectiveKey, normalizedQuery, out highlights))
-            {
-                return true;
-            }
+            return true;
         }
 
         return false;
@@ -262,14 +257,31 @@ public static class SearchMatcher
         return true;
     }
 
-    private static bool TryMatchSubsequence(
+    private static bool IsLikelyHexHash(string text)
+    {
+        if (text.Length < 16) return false;
+        foreach (char c in text)
+        {
+            if (!Uri.IsHexDigit(c))
+                return false;
+        }
+        return true;
+    }
+
+    private static bool TryMatchCompactAsciiFuzzy(
         string originalTitle,
         string q,
         out IReadOnlyList<MatchHighlightSpan> highlights)
     {
         highlights = Array.Empty<MatchHighlightSpan>();
+        if (!IsAsciiAlphaOrDigit(q)) return false;
+
+        // 优先匹配单词首/CamelCase 缩写（例如 hc -> Happy Cat / HappyCat，hlc -> Happy Little Cat）
+        if (TryMatchWordInitials(originalTitle, q, out highlights))
+            return true;
+
         var titleLower = originalTitle.ToLowerInvariant();
-        if (!TryFindTightestSubsequence(titleLower, q, out var indices))
+        if (!TryFindCompactSubsequence(titleLower, q, maxGap: 4, maxTotalSkips: 6, out var indices))
             return false;
 
         var rawSpans = new List<MatchHighlightSpan>(indices.Count);
@@ -282,34 +294,57 @@ public static class SearchMatcher
         return rawSpans.Count > 0;
     }
 
-    private static bool TryMatchInitialsSubsequence(
-        MemeSearchKey key,
+    private static bool TryMatchWordInitials(
+        string originalTitle,
         string q,
         out IReadOnlyList<MatchHighlightSpan> highlights)
     {
         highlights = Array.Empty<MatchHighlightSpan>();
-        if (key.Initials.Length < q.Length) return false;
+        var initialChars = new List<char>();
+        var initialIndices = new List<int>();
 
-        if (!TryFindTightestSubsequence(key.Initials, q, out var initIndices))
-            return false;
-
-        var rawSpans = new List<MatchHighlightSpan>(initIndices.Count);
-        foreach (int initIdx in initIndices)
+        for (int i = 0; i < originalTitle.Length; i++)
         {
-            var token = key.Tokens[key.InitialTokenIndices[initIdx]];
-            rawSpans.Add(new MatchHighlightSpan(token.SourceStart, token.SourceLength));
+            char c = originalTitle[i];
+            if (!char.IsAsciiLetterOrDigit(c)) continue;
+
+            bool isWordStart = i == 0
+                || !char.IsAsciiLetterOrDigit(originalTitle[i - 1])
+                || (char.IsUpper(c) && char.IsLower(originalTitle[i - 1]))
+                || (char.IsAsciiLetter(c) && char.IsAsciiDigit(originalTitle[i - 1]));
+
+            if (isWordStart)
+            {
+                initialChars.Add(char.ToLowerInvariant(c));
+                initialIndices.Add(i);
+            }
         }
+
+        if (initialChars.Count < q.Length) return false;
+
+        var initStr = new string(initialChars.ToArray());
+        int matchIdx = initStr.IndexOf(q, StringComparison.Ordinal);
+        if (matchIdx < 0) return false;
+
+        var rawSpans = new List<MatchHighlightSpan>(q.Length);
+        for (int i = 0; i < q.Length; i++)
+            rawSpans.Add(new MatchHighlightSpan(initialIndices[matchIdx + i], 1));
+
         highlights = MergeSpans(rawSpans);
         return true;
     }
 
-    // 找跨度最紧凑的保序子序列（限制最大跨度避免超长文件名随机隔空乱凑）。
-    private static bool TryFindTightestSubsequence(string haystack, string needle, out List<int> bestIndices)
+    // 仅在严格受限的字符间隙与总跳字数内找最紧凑子序列，避免长标题或编号名随机凑字。
+    private static bool TryFindCompactSubsequence(
+        string haystack,
+        string needle,
+        int maxGap,
+        int maxTotalSkips,
+        out List<int> bestIndices)
     {
         bestIndices = new List<int>();
         if (haystack.Length < needle.Length) return false;
 
-        int maxSpan = Math.Max(needle.Length * 5, 18);
         int bestSpan = int.MaxValue;
 
         for (int start = 0; start <= haystack.Length - needle.Length; start++)
@@ -318,11 +353,16 @@ public static class SearchMatcher
 
             var current = new List<int>(needle.Length) { start };
             int nIdx = 1;
+            int prev = start;
             for (int hIdx = start + 1; hIdx < haystack.Length && nIdx < needle.Length; hIdx++)
             {
+                if (hIdx - prev - 1 > maxGap)
+                    break;
+
                 if (haystack[hIdx] == needle[nIdx])
                 {
                     current.Add(hIdx);
+                    prev = hIdx;
                     nIdx++;
                 }
             }
@@ -330,11 +370,12 @@ public static class SearchMatcher
             if (nIdx == needle.Length)
             {
                 int span = current[^1] - current[0] + 1;
-                if (span <= maxSpan && span < bestSpan)
+                int skips = span - needle.Length;
+                if (skips <= maxTotalSkips && span < bestSpan)
                 {
                     bestSpan = span;
                     bestIndices = current;
-                    if (bestSpan == needle.Length) break;
+                    if (skips == 0) break;
                 }
             }
         }
