@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using MemeManager.Services;
 
 namespace MemeManager.Infrastructure;
 
@@ -17,7 +16,11 @@ internal static partial class EcoQos
     // THREAD_POWER_THROTTLING_STATE.ControlMask / StateMask 的取值
     private const uint THREAD_POWER_THROTTLING_EXECUTION_SPEED = 0x1;
 
-    private static bool IsEcoQosEnabled = App.GetService<ConfigService>().Config.EcoMode;
+    private static Func<bool>? _enabledProvider;
+    private static bool IsEcoQosEnabled => _enabledProvider?.Invoke() ?? false;
+
+    public static void Configure(Func<bool> enabledProvider)
+        => _enabledProvider = enabledProvider;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct THREAD_POWER_THROTTLING_STATE

@@ -36,6 +36,8 @@ public partial class App : Application
     {
         CoreLocalization.SetProvider(Localization.Get);
         Services = ConfigureServices();
+        Logger.Configure(() => ConfigService.Config?.SaveLogFile ?? false, () => DataEngine?.BaseDir);
+        EcoQos.Configure(() => ConfigService.Config.EcoMode);
         InitializeComponent();
 
         // 全局崩溃兜底：捕获 UI 线程 / 后台线程 / 未观察 Task 异常

@@ -1,5 +1,4 @@
 using System.Text;
-using MemeManager.Services;
 
 namespace MemeManager.Infrastructure;
 
@@ -14,8 +13,16 @@ public static class Logger
     private const long MaxFileBytes = 5 * 1024 * 1024; // 单文件上限 5MB
     private const int ReopenLimitMs = 1000; // 重建失败后最短重试间隔，避免异常风暴
 
-    private static ConfigService ConfigService => App.GetService<ConfigService>();
-    private static bool SaveLogEnabled => ConfigService.Config?.SaveLogFile ?? false;
+    private static Func<bool>? _saveLogEnabledProvider;
+    private static Func<string?>? _baseDirProvider;
+
+    private static bool SaveLogEnabled => _saveLogEnabledProvider?.Invoke() ?? false;
+
+    public static void Configure(Func<bool> saveLogEnabledProvider, Func<string?> baseDirProvider)
+    {
+        _saveLogEnabledProvider = saveLogEnabledProvider;
+        _baseDirProvider = baseDirProvider;
+    }
 
     // 常驻写入器；延迟到首次写入时按当前 BaseDir 打开。
     private static StreamWriter? _writer;
@@ -31,7 +38,7 @@ public static class Logger
             if (!SaveLogEnabled)
                 return;
 
-            var baseDir = App.DataEngine?.BaseDir;
+            var baseDir = _baseDirProvider?.Invoke();
             if (string.IsNullOrEmpty(baseDir))
                 return;
 
