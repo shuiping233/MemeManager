@@ -93,6 +93,11 @@ public static class MemoryDiagnostics
         GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
     }
 
+    public static void CollectOptimizedNonBlocking()
+    {
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false);
+    }
+
     public static bool EmptyProcessWorkingSet()
     {
         using var process = Process.GetCurrentProcess();

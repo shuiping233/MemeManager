@@ -223,14 +223,17 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
 
     // 当前已加载缩略图的 Image 控件集合（仅限视口+缓冲区的活跃容器），用于隐藏/卸载时精准断源。
     private readonly HashSet<Image> _activeThumbnailImages = new();
+    private readonly ScrollIdleReclaimer _scrollIdleReclaimer = new(ScrollIdleReclaimOptions.FromAppConstants());
 
     private void DetachGridThumbnail(Image image)
     {
-        ThumbnailImageHelper.DetachThumbnail(image, _activeThumbnailImages);
+        if (ThumbnailImageHelper.DetachThumbnail(image, _activeThumbnailImages))
+            _scrollIdleReclaimer.NotifyReleased();
     }
 
     private void DetachAllGridThumbnails()
     {
+        _scrollIdleReclaimer.Reset();
         ThumbnailImageHelper.DetachAll(_activeThumbnailImages);
     }
 
@@ -1538,7 +1541,10 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         var root = args.ItemContainer?.ContentTemplateRoot;
         var image = root != null ? ThumbnailImageHelper.FindThumbnailImage(root) : null;
         if (image != null)
+        {
             ThumbnailImageHelper.AttachThumbnail(image, vm.LocalPath, _activeThumbnailImages);
+            _scrollIdleReclaimer.NotifyActivity();
+        }
     }
 
     // GridView 原生选中变化 → 更新批量操作按钮可用状态，并镜像到 VM(驱动右上角复选框)

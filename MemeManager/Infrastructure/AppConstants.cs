@@ -121,4 +121,10 @@ public static class AppConstants
     /// 延迟是为了避开「隐藏后马上呼出」的缺页卡顿；&lt;= TimeSpan.Zero 表示禁用。
     /// </summary>
     public static readonly TimeSpan WorkingSetTrimDelay = TimeSpan.FromSeconds(5);
+
+    /// <summary>滚动期间累计释放缩略图达到该数量后，在滚动静默期触发一次非阻塞轻量 GC；&lt;= 0 表示禁用。</summary>
+    public const int ScrollIdleGcReleaseThreshold = 32;
+
+    /// <summary>滚动停止后等待多久再触发轻量 GC，避免滚动过程中触发影响帧率。</summary>
+    public static readonly TimeSpan ScrollIdleGcDelay = TimeSpan.FromMilliseconds(1200);
 }

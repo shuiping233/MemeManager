@@ -17,6 +17,7 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
 
     // 当前在 PickerRepeater 视口/缓冲区内已绑定的缩略图 Image 集合。
     private readonly HashSet<Image> _activePickerImages = new();
+    private readonly ScrollIdleReclaimer _scrollIdleReclaimer = new(ScrollIdleReclaimOptions.FromAppConstants());
 
     private readonly ConfigService ConfigService = App.GetService<ConfigService>();
 
@@ -74,6 +75,7 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
     private void MiniPage_Unloaded(object sender, RoutedEventArgs e)
     {
         Unloaded -= MiniPage_Unloaded;
+        _scrollIdleReclaimer.Reset();
         ThumbnailImageHelper.DetachAll(_activePickerImages);
         Bindings?.StopTracking();
     }
@@ -225,14 +227,17 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
 
         var image = ThumbnailImageHelper.FindThumbnailImage(args.Element);
         if (image != null)
+        {
             ThumbnailImageHelper.AttachThumbnail(image, _pickerMemes[args.Index].LocalPath, _activePickerImages);
+            _scrollIdleReclaimer.NotifyActivity();
+        }
     }
 
     private void PickerRepeater_ElementClearing(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
     {
         var image = ThumbnailImageHelper.FindThumbnailImage(args.Element);
-        if (image != null)
-            ThumbnailImageHelper.DetachThumbnail(image, _activePickerImages);
+        if (image != null && ThumbnailImageHelper.DetachThumbnail(image, _activePickerImages))
+            _scrollIdleReclaimer.NotifyReleased();
     }
 
     // ---------- 顶部按钮 ----------
@@ -266,6 +271,7 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
 
     private void DetachRepeaterItemImages()
     {
+        _scrollIdleReclaimer.Reset();
         int count = PickerRepeater.ItemsSourceView?.Count ?? 0;
         for (int i = 0; i < count; i++)
         {
