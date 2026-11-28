@@ -185,6 +185,9 @@ public class MemeDataEngine(ConfigService _config)
     public IReadOnlyList<MemeModel> GetMemes(string? category = null, string? keyword = null)
         => _cache.GetMemes(category, keyword);
 
+    public SearchQueryResult SearchMemes(string? category = null, string? keyword = null)
+        => _cache.SearchMemes(category, keyword);
+
     public (Dictionary<string, int> counts, int total) ComputeCounts() => _cache.ComputeCounts();
 
     public IReadOnlyList<string> GetCategories()

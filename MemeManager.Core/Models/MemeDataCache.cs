@@ -1,3 +1,5 @@
+using MemeManager.Infrastructure;
+
 namespace MemeManager.Models;
 
 /// <summary>
@@ -20,39 +22,58 @@ public sealed class MemeDataCache
     }
 
     public IReadOnlyList<MemeModel> GetMemes(string? category = null, string? keyword = null)
+        => SearchMemes(category, keyword).Memes;
+
+    public SearchQueryResult SearchMemes(string? category = null, string? keyword = null)
     {
         bool allCategories = string.IsNullOrWhiteSpace(category);
+        var normalizedQuery = SearchMatcher.NormalizeQuery(keyword);
+        bool hasQuery = normalizedQuery.Length > 0;
+
         List<MemeModel> snapshot;
         Dictionary<string, uint>? orderSnapshot = null;
+        var highlights = hasQuery
+            ? new Dictionary<string, IReadOnlyList<MatchHighlightSpan>>(StringComparer.OrdinalIgnoreCase)
+            : (IReadOnlyDictionary<string, IReadOnlyList<MatchHighlightSpan>>)new Dictionary<string, IReadOnlyList<MatchHighlightSpan>>();
 
         lock (_lock)
         {
-            IEnumerable<MemeModel> query = _memes;
-            if (!allCategories)
-                query = query.Where(m => m.MatchesCategory(category!));
-            if (!string.IsNullOrWhiteSpace(keyword))
-                query = query.Where(m => m.HasKeyword(keyword));
+            snapshot = new List<MemeModel>(hasQuery ? 32 : _memes.Count);
+            foreach (var m in _memes)
+            {
+                if (!allCategories && !m.MatchesCategory(category!))
+                    continue;
 
-            snapshot = query.ToList();
+                if (hasQuery)
+                {
+                    if (!m.MatchNormalizedKeyword(normalizedQuery, out var titleSpans))
+                        continue;
+
+                    if (titleSpans.Count > 0 && !string.IsNullOrEmpty(m.Hash))
+                        ((Dictionary<string, IReadOnlyList<MatchHighlightSpan>>)highlights)[m.Hash] = titleSpans;
+                }
+
+                snapshot.Add(m);
+            }
+
             if (allCategories)
                 orderSnapshot = new Dictionary<string, uint>(_categoryOrder, StringComparer.OrdinalIgnoreCase);
         }
 
         // “全部表情”按「分类顺序(高 32 位) | 分类内优先级(低 32 位)」复合排序，避免各分类 Priority 1..N 交错。
-        if (allCategories)
-        {
-            return snapshot
+        List<MemeModel> sorted = allCategories
+            ? snapshot
                 .OrderByDescending(m =>
                     (orderSnapshot!.TryGetValue(m.Category, out var catPrio) ? (long)catPrio : 0L) << 32
                     | (m.Priority & 0xFFFFFFFFL))
                 .ThenByDescending(m => m.DateAdded)
+                .ToList()
+            : snapshot
+                .OrderByDescending(m => m.Priority)
+                .ThenByDescending(m => m.DateAdded)
                 .ToList();
-        }
 
-        return snapshot
-            .OrderByDescending(m => m.Priority)
-            .ThenByDescending(m => m.DateAdded)
-            .ToList();
+        return new SearchQueryResult(sorted, highlights);
     }
 
     public IReadOnlyList<string> GetCategories(IEnumerable<string>? additionalCategories = null)
@@ -202,6 +223,7 @@ public sealed class MemeDataCache
         {
             UnindexTitleCore(meme);
             meme.Title = newTitle;
+            meme.RefreshSearchKey();
             IndexTitleCore(meme);
         }
     }
@@ -328,6 +350,7 @@ public sealed class MemeDataCache
 
     private void AddMemeCore(MemeModel meme)
     {
+        meme.EnsureSearchKey();
         _memes.Add(meme);
         IndexTitleCore(meme);
         if (!string.IsNullOrWhiteSpace(meme.Category))

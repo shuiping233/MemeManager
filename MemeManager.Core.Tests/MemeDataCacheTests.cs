@@ -227,4 +227,29 @@ public class MemeDataCacheTests
         Assert.Single(map);
         Assert.Same(meme, map["ABCD.PNG"]);
     }
+
+    [Fact]
+    public void SearchMemes_ReturnsTitleHighlights_And_RebuildsKeyOnRename()
+    {
+        var cache = new MemeDataCache();
+        var m = MakeMeme("Cats", "h1", title: "开心音乐猫");
+        cache.AddMeme(m);
+
+        var res1 = cache.SearchMemes("Cats", "yy");
+        Assert.Single(res1.Memes);
+        Assert.True(res1.TitleHighlights.TryGetValue("h1", out var spans1));
+        Assert.Equal("音乐", m.Title.Substring(spans1![0].Start, spans1[0].Length));
+
+        // 改名后 SearchKey 同步重算，不再匹配旧标题拼音，改匹配新标题拼音
+        cache.RenameMemeTitle(m, "伤心快乐狗");
+        Assert.Empty(cache.SearchMemes("Cats", "yy").Memes);
+
+        var res2 = cache.SearchMemes("Cats", "kl");
+        Assert.Single(res2.Memes);
+        Assert.True(res2.TitleHighlights.TryGetValue("h1", out var spans2));
+        Assert.Equal("快乐", m.Title.Substring(spans2![0].Start, spans2[0].Length));
+
+        // 空关键词时不返回高亮表
+        Assert.Empty(cache.SearchMemes("Cats", "").TitleHighlights);
+    }
 }

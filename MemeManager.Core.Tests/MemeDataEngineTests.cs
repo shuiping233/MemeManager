@@ -319,4 +319,27 @@ public sealed class MemeDataEngineTests : IDisposable
         var reloaded = Assert.Single(engine.GetAllMemes());
         Assert.Equal("FromSecond", reloaded.Title);
     }
+
+    [Fact]
+    public async Task SearchService_TracksHighlightsAndClearsOnBlankQuery()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        var (meme, _) = await engine.ImportMemeAsync(CreateSourceImage("music.png", 11, 22), "Cats", "开心音乐");
+        Assert.NotNull(meme);
+
+        var search = new SearchService(engine);
+        var hits = search.Query("Cats", "yinyue");
+        Assert.Single(hits);
+        Assert.Equal("yinyue", search.Keyword);
+        var spans = search.GetTitleHighlights(meme!.Hash);
+        Assert.Single(spans);
+        Assert.Equal("音乐", meme.Title.Substring(spans[0].Start, spans[0].Length));
+
+        // 清空搜索词后立即清除高亮表
+        var all = search.Query("Cats", "   ");
+        Assert.Single(all);
+        Assert.Null(search.Keyword);
+        Assert.Empty(search.GetTitleHighlights(meme.Hash));
+    }
 }
