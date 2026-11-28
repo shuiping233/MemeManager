@@ -109,11 +109,17 @@ public partial class MemeViewModel : ObservableObject
         return (Math.Round(w), Math.Round(h));
     }
 
-    private readonly ConfigService ConfigService = App.GetService<ConfigService>();
+    private readonly ConfigService ConfigService;
 
     public MemeViewModel(MemeModel model)
+        : this(model, App.GetService<ConfigService>())
+    {
+    }
+
+    internal MemeViewModel(MemeModel model, ConfigService configService)
     {
         _model = model;
+        ConfigService = configService;
         Title = model.Title;
     }
 
