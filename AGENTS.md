@@ -23,20 +23,22 @@
 
 ## 工作流程
 
-- 提交消息使用祈使语气。
+- 提交消息使用祈使语气（英文前缀 + 中文标题）。
 - 处理需求时, 请尽可能确保细节都符合需求和高可维护性和可读性以及性能需求, 若有细节未确定且未明确可以开始编写代码, 则请问清楚方向和确定足够细节再开始编写内容而不是直接开始编写内容
 - 引用代码时，引用名称（类名、方法名、属性名）而非行号，因为行号会随代码变动而失效。
-- 自行拆解任务, 大型任务自动分解成小任务, 每个小任务一个commit；做完事情后汇报“做了什么 + 报告你要测什么（或『不用测』）”；非 UI 逻辑补 xUnit 到 `MemeManager.Tests/`, 发现能写单测但是没有单测的必须报告并询问是否补上单测。
+- 自行拆解任务, 大型任务自动分解成小任务, 每个小任务一个commit；做完事情后汇报“做了什么 + 报告你要测什么（或『不用测』）”；非 UI 逻辑补 xUnit：纯核心逻辑（不依赖 WinUI）补到 `MemeManager.Core.Tests/`，依赖 ViewModel / WinUI 类型的补到 `MemeManager.Tests/`，发现能写单测但是没有单测的必须报告并询问是否补上单测。
 
 ## 架构相关
 
 - 允许使用 community toolkit 的 UI 控件和类库，方便、能减少重复代码。
+- 项目已拆分为纯核心库 `MemeManager.Core`（Models、除剪贴板外的 Services、纯逻辑 Infrastructure）与 WinUI 壳 `MemeManager`（Views、ViewModels、TrayIcon、ClipboardService、Localization），不要在 `MemeManager.Core` 中引入 WinUI / WinRT 依赖。
+- `Views/` 保持同级平铺；大型页面若需拆分 code-behind，按 `MainPage.<Feature>.cs` 命名并与 `MainPage.xaml` 折叠关联，不另建子目录。
 
 ## 其余详细细节件
 
-- 推荐用 `WeakReferenceMessenger` 单向消息做跨组件（VM↔Page、跨窗口/控件）能力调用与状态广播，判据与纪律见 `vm-to-page.md`。
+- 推荐用 `WeakReferenceMessenger` 单向消息做跨组件（VM↔Page、跨窗口/控件）能力调用与状态广播，判据与纪律见 `docs/vm-to-page.md`。
 
-- i18n (见 `README.zh-CN.md`（中文）/ `MemeManager/Strings/README.md`（English）)
+- i18n (见 `MemeManager/Strings/README.zh-CN.md`（中文）/ `MemeManager/Strings/README.md`（English）)
 
 - XAML 绑定（详见 `docs/xaml-binding.md`）
 
