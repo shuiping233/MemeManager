@@ -11,7 +11,6 @@ public enum UpdateCheckState
     UpToDate, // 已是最新
     HasUpdate, // 发现新版本
     Failed // 检查失败（网络/超时/所有源都未返回有效版本号）
-
 }
 
 // 更新检查编排器（单例）：并发请求所有更新源，取第一个成功返回的版本号，

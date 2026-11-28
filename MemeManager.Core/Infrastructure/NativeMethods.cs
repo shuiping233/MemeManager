@@ -213,7 +213,6 @@ internal static partial class NativeMethods
         public uint type;
 
         [FieldOffset(8)] // 👈 跳过 4 字节 padding，从第 8 字节精确开始
-
         public InputUnion U;
     }
 

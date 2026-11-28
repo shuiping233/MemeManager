@@ -271,7 +271,13 @@ public partial class App : Application
             : applied;
 
         // 自定义标题栏（含系统最小/最大/关闭按钮）同步按主题上色。
-        try { MainWindow.ApplyTitleBarTheme(); } catch { }
+        try
+        {
+            MainWindow.ApplyTitleBarTheme();
+        }
+        catch
+        {
+        }
     }
 
     private static IServiceProvider ConfigureServices()

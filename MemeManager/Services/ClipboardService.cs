@@ -38,8 +38,7 @@ public class ClipboardService
                 try
                 {
                     var file = StorageFile.GetFileFromPathAsync(path).GetAwaiter().GetResult();
-                    request.SetData((System.Collections.Generic.IReadOnlyList<Windows.Storage.IStorageItem>)
-                        [file]);
+                    request.SetData((System.Collections.Generic.IReadOnlyList<Windows.Storage.IStorageItem>)[file]);
                 }
                 catch (Exception ex)
                 {
@@ -82,7 +81,13 @@ public class ClipboardService
             Clipboard.SetContent(package);
             // Flush 在剪贴板被其他进程占用时可能抛 COMException，这里忽略，
             // SetContent 已足够让随后的 Ctrl+V 使用数据
-            try { Clipboard.Flush(); } catch { }
+            try
+            {
+                Clipboard.Flush();
+            }
+            catch
+            {
+            }
         }
         catch (Exception ex)
         {

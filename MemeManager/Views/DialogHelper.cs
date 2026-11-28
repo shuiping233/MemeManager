@@ -177,7 +177,6 @@ public static class DialogHelper
     {
         CursorAtEnd, // 默认:光标停在文本末尾,方便在原名基础上追加
         SelectAll, // 全选原有文本
-
     }
 
     // 带输入框的提示弹窗：返回用户输入的文本（已 Trim）。
