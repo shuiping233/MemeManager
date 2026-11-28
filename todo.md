@@ -50,8 +50,8 @@ MemeManager/                             ← WinUI 3 应用壳（Views / ViewMod
 └── Infrastructure/
     ├── Localization.cs / LangHelper.cs / TrayIcon.cs
 
-MemeManager.Core.Tests/                  ← 纯核心 xUnit 单测（无 WinUI / WindowsAppRuntime 依赖，201 用例）
-MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xUnit 单测（35 用例）
+MemeManager.Core.Tests/                  ← 纯核心 xUnit 单测（无 WinUI / WindowsAppRuntime 依赖，211 用例）
+MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xUnit 单测（38 用例）
 ```
 
 **分层边界**：
@@ -63,19 +63,10 @@ MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xU
 
 ---
 
-# 单元测试覆盖计划
+# 单元测试覆盖现状
 
-> 现状：合计 **236** 用例（[MemeManager.Core.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Core.Tests) **201** 用例 + [MemeManager.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Tests) **35** 用例）。
-> 已覆盖：`MemeDataCache`、`MemeDataEngine`（初始化/导入/移动/重命名/删改）、`FileWatcher` 匹配规则、`SafePath`、`FileNameValidator`、`MemeModel`、`MemoryDiagnostics`、`BackgroundMemoryReclaimer`、`ScrollIdleReclaimer`、`Debouncer`、`DragOutShadow`、`Utils`（`DirectorySize`、`FilteredReorder`）、`UpdateService`、`VersionString`、`MainViewModel` 分类过滤、`SettingsViewModel` 消息发送、`PopupPlacementHelper`。
-> 剩余可补范围：偏业务编排或低频配置/语言逻辑（按需推进，不再强求给薄包装补测）。
-
-## 可选补充单测（按优先级）
-
-| 模块 | 所在项目 | 可测性 | 优先级 | 备注 |
-| --- | --- | --- | --- | --- |
-| **MainViewModel**（剩余命令） | `MemeManager` | 中 | **P1** | 其余命令多为弹窗/外部进程委托触发 |
-| **MemeOperationService / ImportExportService** | `MemeManager.Core` | 中 | **P2** | 批量冲突守卫与参数校验（薄转发无需单独测） |
-| **LangHelper** | `MemeManager` | 中 | **P2** | 语言扫描、回退与列表构建逻辑 |
+> 现状：合计 **249** 用例（[MemeManager.Core.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Core.Tests) **211** 用例 + [MemeManager.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Tests) **38** 用例）。
+> 已覆盖：`MemeDataCache`、`MemeDataEngine`（初始化/导入/导出/重排/移动/重命名/删改/切目录）、`MemeOperationService`、`ImportExportService`、`FileWatcher` 匹配规则、`SafePath`、`FileNameValidator`、`MemeModel`、`MemoryDiagnostics`、`BackgroundMemoryReclaimer`、`ScrollIdleReclaimer`、`Debouncer`、`DragOutShadow`、`Utils`（`DirectorySize`、`FilteredReorder`）、`UpdateService`、`VersionString`、`MainViewModel`（分类过滤、删除分类、重命名分类、重命名表情）、`SettingsViewModel` 消息发送、`PopupPlacementHelper`。
 
 ## 明确不测
 
@@ -84,8 +75,8 @@ MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xU
 | `ClipboardService` / `TrayIcon` / `Views` 页面与拖拽代码 | 剪贴板、托盘、拖拽、XAML——UI/系统级 |
 | `NativeMethods` / `HotKey` / `EcoQos` | P/Invoke + 线程/进程 API |
 | `StartupManager` | 读写系统注册表（HKCU Run） |
-| `Logger` / `Localization` / `AppConstants` | 静态配置/日志与本地化资源加载 |
-| `SearchService` / `CategoryService` / `ConfigService` / `CategoryViewModel` / `MiniViewModel` / 纯记录枚举 | 薄包装或简单配置读写 |
+| `Logger` / `Localization` / `LangHelper` / `AppConstants` | 静态配置、本地化资源加载或强耦合系统语言 API |
+| `SearchService` / `CategoryService` / `ConfigService` / `MainViewModel` 其余 1~3 行透传命令 / `CategoryViewModel` / `MiniViewModel` / 纯记录枚举 | 薄转发包装或简单配置读写 |
 
 ---
 
