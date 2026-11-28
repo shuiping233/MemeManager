@@ -4,7 +4,7 @@ VM 需要触发“依赖窗口/视觉树/XamlRoot 的副作用”（切窗口模
 
 ## 首选：WeakReferenceMessenger 单向消息
 
-适用条件：单向、无返回值、订阅方是短命 UI 对象（每次打开都重建的 Page/控件）。模板见 `SettingsViewModel`（发送）与 `SettingsPage`（订阅），消息定义在 `Models/UIMessage.cs`。
+适用条件：单向、无返回值、订阅方是短命 UI 对象（每次打开都重建的 Page/控件）。模板见 `SettingsViewModel`（发送）与 `SettingsPage`（订阅），消息定义在 `MemeManager.Core/Models/UIMessage.cs`。
 
 ```csharp
 // VM：只发意图

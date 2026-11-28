@@ -1,18 +1,6 @@
-# 引言
-
-## 提示词
-
-```markdown
-请根据 https://github.com/shuiping233/MemeManager/commits/main/ 和 https://github.com/shuiping233/MemeManager/tags, 也就是commit和 tags, 两边信息对照来进行版本演进总结吧, 第一部分是极度重要的版本节点的md表格, 表头有时间, tag版本范围(初始到结束), 重要性(0-10), 演进内容, 演进总结和评价, 这几个点进行, 然后第二部分是根据每一个MINOR tag版本范围来列出的md表格,依旧是有第一部分那几个点就行了, 第三个, 则是像刚刚那样, 写"最重要的功能演进主题" 就 ## 是方向, 然后又发布时间, 和列出几个重要版本号或者范围, 然后是内容, 然后是评价, 就正常md文本写就可以了, 可以用git命令查询git commit历史, 来知道特定版本的范围内的commit都做了什么
-```
-
-以下是基于本地仓库实际数据的版本演进总结（`git log` 408 个 commit、101 个 tag，与 GitHub commits/tags 页面的时间线逐一对照；`HEAD = b69f164`，与 `origin/main` 一致，v1.13.6 之后仅剩 3 个 docs commit 未发版）。
-
----
-
 # 版本演进总结
 
-> 数据源：`origin/main`（2026-09-22）+ 101 个 tag。
+> 数据源：`origin/main`（2026-09-22）+ 101 个 tag（`HEAD = b69f164` 节点统计）。
 > 命名瑕疵备忘：存在一个 `v.1.8.8`（多了一个点），其余均为规范的 `vX.Y.Z`。
 
 ## 一、极度重要的版本节点

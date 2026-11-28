@@ -56,4 +56,4 @@ private MainViewModel ViewModel => (MainViewModel)DataContext;
 ## 两个 ContextFlyout 要区分
 
 - `ListView.ItemTemplate` 内某项的 `ContextFlyout`：有当前项 → 用 `CommandParameter="{Binding}"` 传当前项 VM。
-- `ListView.ContextFlyout`（空白区域右键菜单，无当前项）：无参数，`CommandParameter` 无意义，直接绑 `DataContext.XxxCommand, ElementName=RootGrid`，如 `AddCategoryCommand`。
+- `ListView.ContextFlyout`（空白区域右键菜单，无当前项）：无参数，`CommandParameter` 无意义；若在非模板上下文内直接用 `{x:Bind ViewModel.NewCategoryCommand}`，若位于受视觉树隔离的模板上下文内则绑 `DataContext.XxxCommand, ElementName=RootGrid`。

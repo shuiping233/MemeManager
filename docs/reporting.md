@@ -15,4 +15,4 @@
 
 每次任务完成或 commit 后，检查新增内容是否属于非 UI 部分；非 UI 部分需补充对应单元测试并确保通过。
 
-范围示例：`Infrastructure`（如 `Utils` 的纯算法）、`Services`、`Models`、`ViewModels`（如分类搜索过滤视图与数据源的同步逻辑）等可脱离 UI 验证的逻辑；UI 事件、视觉与时序行为仍以手动回归为准。测试统一放在 `MemeManager.Tests/`，xUnit 风格。
+范围示例：`MemeManager.Core` 中的 `Infrastructure`（纯算法/工具）、`Services`、`Models` 可脱离 UI 与 WinRT 验证，测试放在 `MemeManager.Core.Tests/`；依赖 ViewModel 或 WinUI 类型的测试（如 `MainViewModel`、`SettingsViewModel`）放在 `MemeManager.Tests/`；UI 事件、视觉与时序行为仍以手动回归为准。全部单测均采用 xUnit 风格。

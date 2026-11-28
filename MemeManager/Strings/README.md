@@ -81,7 +81,7 @@ but adding the key keeps the wording consistent and intentional.
 These rules apply when writing code that consumes localized strings (the sections
 above cover the separate translation / add-a-language workflow).
 
-- When calling `Localization.Get()`, pass the bare resource key — do NOT append
+- When calling `Localization.Get()` in the UI project (or `CoreLocalization.Get()` inside `MemeManager.Core`), pass the bare resource key — do NOT append
   the `.xxx` type suffix. For example: `Localization.Get("Settings_Title")`,
   not `Localization.Get("Settings_Title.Text")`.
 - To reference a localized string directly from XAML, add `l:Uids.Uid="xxx"` to
