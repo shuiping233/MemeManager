@@ -104,11 +104,6 @@ public record AppConfig
     // 不弹任何提示；关闭时只有用户点开该按钮并手动"检查更新"才会发起请求。
     public bool AutoCheckForUpdates { get; set; } = false;
 
-    // 是否启用“控件复用策略”：复用 VM 与列表容器（秒开、不抖动，但后台内存常驻较高）。
-    // 关闭（默认）：每次刷新/切分类整体重建 VM，旧 Image 控件从树消失后框架自动释放
-    // GPU 纹理，后台内存能显著回落；代价是每次重建需重新解码图片。
-    public bool UseControlReuse { get; set; } = false;
-
     // 多选操作模式：
     // false（默认）：资源管理器风格，使用 ListViewSelectionMode.Multiple（系统自带复选框），
     //                 隐藏我们自绘的右上角复选框。

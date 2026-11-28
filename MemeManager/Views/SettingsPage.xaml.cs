@@ -71,8 +71,6 @@ public sealed partial class SettingsPage : Page
         _initialAutoStart = AutoStartToggle.IsOn;
         AutoCheckUpdateToggle.IsOn = cfg.AutoCheckForUpdates;
         AllowMiniModeToggle.IsOn = cfg.AllowMiniMode;
-        UseControlReuseToggle.IsOn = cfg.UseControlReuse;
-        _initialUseControlReuse = UseControlReuseToggle.IsOn;
         ExplorerStyleMultiSelectToggle.IsOn = cfg.ExplorerStyleMultiSelect;
         StorageFileDragToggle.IsOn = cfg.StorageFileDrag;
         CategorySplitterToggle.IsOn = cfg.CategorySplitterEnabled;
@@ -100,9 +98,6 @@ public sealed partial class SettingsPage : Page
 
     // 进入设置时开机自启的初始状态，用于判断用户是否真正改动过该开关。
     private bool _initialAutoStart;
-
-    // 进入设置时控件复用策略的初始状态，用于判断用户是否真正切换过 reuse/rebuild。
-    private bool _initialUseControlReuse;
 
     // 填充默认快捷键提示等无法用 Uid 直接绑定的静态文本（ComboBox 选项已通过 XAML Uid 本地化）。
     private void LocalizeStaticStrings()
@@ -243,11 +238,6 @@ public sealed partial class SettingsPage : Page
     }
 
     private void AutoCheckUpdateToggle_Toggled(object sender, RoutedEventArgs e)
-    {
-        // 改动延后到点击“完成”时保存
-    }
-
-    private void UseControlReuseToggle_Toggled(object sender, RoutedEventArgs e)
     {
         // 改动延后到点击“完成”时保存
     }
@@ -514,7 +504,6 @@ public sealed partial class SettingsPage : Page
             cfg.AggressiveBackgroundReclaim = AggressiveBgReclaimToggle.IsOn;
             cfg.AutoStart = AutoStartToggle.IsOn;
             cfg.AutoCheckForUpdates = AutoCheckUpdateToggle.IsOn;
-            cfg.UseControlReuse = UseControlReuseToggle.IsOn;
             cfg.ExplorerStyleMultiSelect = ExplorerStyleMultiSelectToggle.IsOn;
             cfg.StorageFileDrag = StorageFileDragToggle.IsOn;
             cfg.CategorySplitterEnabled = CategorySplitterToggle.IsOn;
@@ -539,17 +528,15 @@ public sealed partial class SettingsPage : Page
             App.ApplyTheme();
         }
 
-        // 预览分辨率 / 存放路径 / 复用策略变化：重建主窗口数据以生效（其余配置不触发全量刷新）
+        // 预览分辨率 / 存放路径变化：重建主窗口数据以生效（其余配置不触发全量刷新）
         bool previewSizeChanged = pw > 0 && ph > 0 && (pw != prevW || ph != prevH);
-        bool strategyChanged = UseControlReuseToggle.IsOn != _initialUseControlReuse;
-        bool needReload = previewSizeChanged || pathChanged || strategyChanged;
+        bool needReload = previewSizeChanged || pathChanged;
 
         if (delay > 0)
             App.MainWindow.ApplyPreviewDelayFromConfig();
 
-        // 复用策略 / Mini 可见性：保留无条件调用（仅重建策略对象 + 更新 Mini 按钮可见性，无全量刷新开销），
-        // 保证关闭"允许 Mini 模式"后按钮立即消失。
-        App.MainWindow.ApplyListStrategyFromConfig();
+        // Mini 可见性：保证关闭"允许 Mini 模式"后按钮立即消失。
+        App.MainWindow.ApplyMiniModeVisibilityFromConfig();
 
         // 只有真正需要重建列表/容器的配置变化才全量刷新
         if (needReload)

@@ -288,18 +288,6 @@
   <data name="Settings_StorageFileDragWarning.Text" xml:space="preserve">
     <value>Warning: enabling may cause crashes on rapid consecutive drags, more severe on Win10. Use at your own risk</value>
   </data>
-  <data name="Settings_ControlReuse.Text" xml:space="preserve">
-    <value>Enable control reuse strategy</value>
-  </data>
-  <data name="Settings_ControlReuseHint1.Text" xml:space="preserve">
-    <value>When enabled, image controls are reused instead of recreated to reduce memory from creating controls, affecting refresh/branch switch/window toggle behavior</value>
-  </data>
-  <data name="Settings_ControlReuseHint2.Text" xml:space="preserve">
-    <value>This keeps image cache in background after closing the main window (a WinUI3 limitation)</value>
-  </data>
-  <data name="Settings_ControlReuseHint3.Text" xml:space="preserve">
-    <value>And the background process working set retains tens of MB of image cache that is never released</value>
-  </data>
   <data name="Settings_ExplorerMultiSelect.Text" xml:space="preserve">
     <value>Explorer-style multi-select mode</value>
   </data>

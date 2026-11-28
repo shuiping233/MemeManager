@@ -288,18 +288,6 @@
   <data name="Settings_StorageFileDragWarning.Text" xml:space="preserve">
     <value>警告: 开启后, 在快速连续拖拽可能触发程序闪退, 且Win10系统中此问题会更严重, 请知悉风险</value>
   </data>
-  <data name="Settings_ControlReuse.Text" xml:space="preserve">
-    <value>启用控件复用策略</value>
-  </data>
-  <data name="Settings_ControlReuseHint1.Text" xml:space="preserve">
-    <value>启用后, 图片控件将尽可能的少创建而是复用, 以减少创建图片控件的内存消耗, 会影响 刷新/切换分支/开关窗口 时的行为</value>
-  </data>
-  <data name="Settings_ControlReuseHint2.Text" xml:space="preserve">
-    <value>此功能会导致关闭主窗口后后台仍保留图片缓存（WinUI3局限所致）</value>
-  </data>
-  <data name="Settings_ControlReuseHint3.Text" xml:space="preserve">
-    <value>且后台进程专用工作集会有几十MB的图片缓存内容常驻不会释放</value>
-  </data>
   <data name="Settings_ExplorerMultiSelect.Text" xml:space="preserve">
     <value>资源管理器风格多选操作模式</value>
   </data>

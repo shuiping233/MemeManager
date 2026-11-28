@@ -422,9 +422,6 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
     // 悬停放大预览：预览浮窗锚定的 UI 元素（鼠标所在项）
     public Microsoft.UI.Xaml.FrameworkElement? PendingPreviewAnchor { get; set; }
 
-    // 拖拽重排锚点：本次拖起的那一张（e.Items[0]）的文件名
-    public string? DragAnchorFileName { get; set; }
-
     // 防止粘贴导入的分类对话框重入
     public bool PasteDialogOpen { get; set; }
 

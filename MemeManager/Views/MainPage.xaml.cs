@@ -43,11 +43,6 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
 
     private readonly ConfigService ConfigService = App.GetService<ConfigService>();
 
-    // 列表构建/维护策略：复用(ReuseStrategy) 或 重建(RebuildStrategy)。
-    // 按配置“启用控件复用策略”在两者间切换，切换立即生效于下一次刷新。
-    // 构造函数内会立即按配置初始化；此处给默认实例以满足非空字段。
-    private IMemeListStrategy _listStrategy = null!;
-
     // 便捷属性：当前是否处于“全部表情”视图（判断一律走 Kind，不受文件夹名影响）
     private bool IsAllMemesView => ViewModel.CurrentCategoryKind == CategoryKind.All;
 
@@ -56,10 +51,6 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
     // 普通分类视图则按当前分类导入。
     private string ImportTargetCategory =>
         IsAllMemesView ? AppConstants.UncategorizedCategory : ViewModel.CurrentCategory;
-
-    // 拖拽重排锚点：本次拖起的那一张（e.Items[0]）的文件名。
-    // 仅复用策略(ReuseStrategy.ComputeDragOrder)使用，用于把“拖起项”对齐到
-    // 鼠标落点，而非 WinUI 默认的组尾对齐；重建策略忽略此值。
 
     // 全量重载（F5）进行中标记：防止重载与自身/后台写任务并发重建缓存导致崩溃
 
@@ -130,8 +121,7 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         _importExport = new ImportExportService(_engine, _batchRunner, this);
         _memeOps = new MemeOperationService(_engine, _batchRunner, this);
 
-        // 按配置选择列表构建策略（复用 / 重建）。切换在设置页保存后即时应用。
-        ApplyListStrategyFromConfig();
+        ApplyMiniModeVisibilityFromConfig();
 
         _previewTimer.Tick += PreviewTimer_Tick;
         ApplyPreviewDelayFromConfig();
@@ -485,25 +475,6 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
     {
         // 重载（设置保存/Mini→Full）场景：以内存当前分类为准，不被尚未 flush 的旧 config 覆盖。
         LoadCategories(restoreSelectionFromConfig: false);
-    }
-
-    private IMemeListStrategy CreateStrategy(bool reuse) =>
-        reuse ? new ReuseStrategy() : new RebuildStrategy();
-
-    // 从配置读取并应用列表策略；首次启动与“设置”保存后均会调用。
-    // 复用模式切换会打日志，便于观察内存/行为变化。
-    public void ApplyListStrategyFromConfig()
-    {
-        bool reuse = ConfigService.Config.UseControlReuse;
-        var prev = _listStrategy;
-        _listStrategy = CreateStrategy(reuse);
-        if (prev != null)
-            Log($"[策略] 列表策略切换为: {(reuse ? "复用(Reuse)" : "重建(Rebuild)")}");
-        else
-            Log($"[策略] 列表策略初始化为: {(reuse ? "复用(Reuse)" : "重建(Rebuild)")}");
-
-        // Mini 按钮可见性随“允许 Mini 模式”配置变化（设置页保存后立即生效）。
-        ApplyMiniModeVisibilityFromConfig();
     }
 
     // restoreSelectionFromConfig=true：初次加载/启动，按 config 的 LastCategory 恢复选中（防抖可能未落盘，但启动时不依赖内存）。
@@ -1208,7 +1179,9 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         var memes = ViewModel.QueryMemes(
             IsAllMemesView ? null : ViewModel.CurrentCategory, keyword);
 
-        _listStrategy.RefreshMemes(ViewModel.MemeList, memes);
+        ViewModel.MemeList.Clear();
+        foreach (var m in memes)
+            ViewModel.MemeList.Add(new MemeViewModel(m));
 
         ApplyMemeGridChanged();
     }
@@ -1614,9 +1587,7 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
             group = draggedVms;
 
         ViewModel.DraggingMemes = group.Select(m => m.Model).ToList();
-        // 锚点 = 实际拖起的那一张（e.Items[0]），用于重排时让它对齐鼠标落点。
-        ViewModel.DragAnchorFileName = draggedVms.Count > 0 ? draggedVms[0].FileName : null;
-        Log($"DragItemsStarting: 拖出 {ViewModel.DraggingMemes.Count} 张图片 (首项 {group[0].Title}, 锚点={ViewModel.DragAnchorFileName})");
+        Log($"DragItemsStarting: 拖出 {ViewModel.DraggingMemes.Count} 张图片 (首项 {group[0].Title})");
 
         // 拖拽会话正式开始：配对快照（当前分类全量文件名 + 过滤视图顺序），作为重排合并的基准。
         SnapshotMemeOrders();
@@ -1708,7 +1679,6 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
             Log("DragItemsCompleted: 当前为“全部表情”视图，跳过重排写回（跨分类不允许重排序）");
             // 清空拖拽态，否则 _draggingMemes 残留会导致 IsBusyBlockingInput 一直为真（F5 被挡等）
             ViewModel.DraggingMemes = null;
-            ViewModel.DragAnchorFileName = null;
             return;
         }
 
@@ -1729,9 +1699,8 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         // 记录整组被拖项（编辑模式多选拖拽时是整组），重排后据此恢复多选状态
         var draggedGroup = ViewModel.DraggingMemes?.ToList() ?? new List<MemeModel>();
 
-        // 可见项（过滤视图）拖拽后的新顺序：复用策略做“锚点对齐”，重建策略沿用 WinUI 默认顺序。
-        var filteredOrder = _listStrategy.ComputeDragOrder(ViewModel.MemeList, draggedGroup, ViewModel.DragAnchorFileName)
-        ?? ViewModel.MemeList.Select(m => m.FileName).ToList();
+        // 沿用 WinUI 内置拖拽重排后的列表当前顺序。
+        var filteredOrder = ViewModel.MemeList.Select(m => m.FileName).ToList();
 
         Log($"DragItemsCompleted: 重排完成, 项数={filteredOrder.Count}");
 
@@ -1793,7 +1762,6 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         // （差集识别库内移动 vs 库外移出，就地移除失效控件+弹窗），此处无需额外逻辑。
 
         ViewModel.DraggingMemes = null;
-        ViewModel.DragAnchorFileName = null;
     }
 
     // 拖拽会话收尾：恢复预览定时器（与 DragItemsStarting 里的 Stop 成对，仅窗口可见时）。

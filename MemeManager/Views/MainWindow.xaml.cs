@@ -469,7 +469,7 @@ public sealed partial class MainWindow : Window
 
     public void ApplyPreviewDelayFromConfig() => CurrentMainPage?.ApplyPreviewDelayFromConfig();
 
-    public void ApplyListStrategyFromConfig() => CurrentMainPage?.ApplyListStrategyFromConfig();
+    public void ApplyMiniModeVisibilityFromConfig() => CurrentMainPage?.ApplyMiniModeVisibilityFromConfig();
 
     // ---------- 显示 / 隐藏 ----------
 
