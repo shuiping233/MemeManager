@@ -1,9 +1,14 @@
 using MemeManager.Infrastructure;
+using MemeManager.Models;
 using MemeManager.ViewModels;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Foundation;
+using Windows.UI;
 
 namespace MemeManager.Views;
 
@@ -176,7 +181,7 @@ public sealed partial class MainPage
 
     private void ShowPreviewPopup(MemeViewModel vm, FrameworkElement anchor)
     {
-        PreviewTitle.Text = vm.Title;
+        RenderPreviewTitle(vm.Title, ViewModel.GetTitleHighlights(vm.Hash));
 
         // 先把 Image 源设好，待布局完成后量取尺寸再定位
         PreviewImage.Source = vm.PreviewSource;
@@ -232,6 +237,71 @@ public sealed partial class MainPage
             Log($"[预览] 淡入动画失败，直接显示: {ex}");
             PreviewBorder.Opacity = 1;
         }
+    }
+
+    private void RenderPreviewTitle(string title, IReadOnlyList<MatchHighlightSpan> highlights)
+    {
+        PreviewTitle.Inlines.Clear();
+        if (string.IsNullOrEmpty(title) || highlights.Count == 0)
+        {
+            PreviewTitle.Text = title;
+            return;
+        }
+
+        var accentBrush = ResolvePreviewAccentBrush();
+        int pos = 0;
+        foreach (var span in highlights)
+        {
+            int start = Math.Clamp(span.Start, pos, title.Length);
+            int end = Math.Clamp(span.Start + span.Length, start, title.Length);
+
+            if (start > pos)
+                PreviewTitle.Inlines.Add(new Run { Text = title[pos..start] });
+
+            if (end > start)
+            {
+                PreviewTitle.Inlines.Add(new Run
+                {
+                    Text = title[start..end],
+                    Foreground = accentBrush,
+                    FontWeight = FontWeights.Bold
+                });
+            }
+
+            pos = end;
+        }
+
+        if (pos < title.Length)
+            PreviewTitle.Inlines.Add(new Run { Text = title[pos..] });
+    }
+
+    private Brush ResolvePreviewAccentBrush()
+    {
+        string themeKey = PreviewTitle.ActualTheme == ElementTheme.Dark ? "Dark" : "Light";
+        if (Application.Current?.Resources.ThemeDictionaries.TryGetValue(themeKey, out var dictObj) == true
+            && dictObj is ResourceDictionary dict
+            && dict.TryGetValue("AccentTextFillColorPrimaryBrush", out var brushObj)
+            && brushObj is Brush themedBrush)
+        {
+            return themedBrush;
+        }
+
+        string accentColorKey = PreviewTitle.ActualTheme == ElementTheme.Dark
+            ? "SystemAccentColorLight2"
+            : "SystemAccentColorDark1";
+        if (Application.Current?.Resources.TryGetValue(accentColorKey, out var themeAccentObj) == true
+            && themeAccentObj is Color themedColor)
+        {
+            return new SolidColorBrush(themedColor);
+        }
+
+        if (Application.Current?.Resources.TryGetValue("SystemAccentColor", out var colorObj) == true
+            && colorObj is Color accentColor)
+        {
+            return new SolidColorBrush(accentColor);
+        }
+
+        return PreviewTitle.Foreground;
     }
 
     // 取得元素相对【页面根】的矩形（DIP）。Popup 的 Offset 是窗口相对坐标，

@@ -328,4 +328,22 @@ public class MainViewModelCategoryFilterTests
 
         Assert.Equal(new[] { "Dogs", "Dondurma" }, ViewNames(vm));
     }
+
+    [Fact]
+    public void ApplyCategoryFilter_SupportsChinesePinyinAndAsciiFuzzy()
+    {
+        var vm = CreateViewModelWith("音乐猫", "快乐狗", "HappyCat");
+
+        vm.ApplyCategoryFilter("yinyue");
+        Assert.Equal(new[] { "音乐猫" }, ViewNames(vm));
+
+        vm.ApplyCategoryFilter("yy");
+        Assert.Equal(new[] { "音乐猫" }, ViewNames(vm));
+
+        vm.ApplyCategoryFilter("klg");
+        Assert.Equal(new[] { "快乐狗" }, ViewNames(vm));
+
+        vm.ApplyCategoryFilter("hc");
+        Assert.Equal(new[] { "HappyCat" }, ViewNames(vm));
+    }
 }

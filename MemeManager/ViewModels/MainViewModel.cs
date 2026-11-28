@@ -288,6 +288,9 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
     // 名字 → VM 实例缓存：过滤 / 恢复时复用同一实例，避免分类栏容器整批重建（搜索不闪、保选中与滚动）。
     private readonly Dictionary<string, CategoryViewModel> _categoryVmByName = new(StringComparer.OrdinalIgnoreCase);
 
+    // 名字 → 预计算搜索键：供分类搜索框复用拼音与跳字模糊匹配，分类数变更时同步清理。
+    private readonly Dictionary<string, MemeSearchKey> _categorySearchKeys = new(StringComparer.OrdinalIgnoreCase);
+
     // 全量分类名（只读）：拖拽重排取"拖前全量基准"、右键移动菜单列目标分类都用它（不受搜索关键词影响）。
     public IReadOnlyList<string> AllCategoryNames => _allCategoryNames;
 
@@ -306,10 +309,14 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
             if (!_allCategoryNames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)))
                 _categoryVmByName.Remove(name);
 
+        _categorySearchKeys.Clear();
+        foreach (var name in _allCategoryNames)
+            _categorySearchKeys[name] = SearchMatcher.BuildKey(name);
+
         ApplyCategoryView();
     }
 
-    // 按关键词重算分类栏视图（大小写不敏感 Contains，与表情搜索的匹配语义一致）。
+    // 按关键词重算分类栏视图（支持原文包含、拼音与跳字模糊匹配）。
     // 关键词为空/空白 = 不过滤（视图 = 全量名单）。
     public void ApplyCategoryFilter(string? keyword)
     {
@@ -323,7 +330,9 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
     private void ApplyCategoryView()
     {
         var kw = CategoryFilterKeyword;
-        var target = kw.Length == 0 ? _allCategoryNames : _allCategoryNames.Where(n => n.Contains(kw, StringComparison.OrdinalIgnoreCase)).ToList();
+        var target = kw.Length == 0
+            ? _allCategoryNames
+            : _allCategoryNames.Where(n => SearchMatcher.IsMatch(n, EnsureCategorySearchKey(n), kw)).ToList();
 
         // 1) 移除已不在视图里的项
         for (int i = CategoryList.Count - 1; i >= 0; i--)
@@ -341,6 +350,16 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
             if (cur < 0) CategoryList.Insert(i, vm);
             else if (cur != i) CategoryList.Move(cur, i);
         }
+    }
+
+    private MemeSearchKey EnsureCategorySearchKey(string name)
+    {
+        if (_categorySearchKeys.TryGetValue(name, out var key) && ReferenceEquals(key.SourceTitle, name))
+            return key;
+
+        key = SearchMatcher.BuildKey(name);
+        _categorySearchKeys[name] = key;
+        return key;
     }
 
     // 取名字对应的 VM（复用缓存实例）。图片计数由 Page 统一刷新（UpdateCategoryCounts），此处不读引擎。
@@ -361,6 +380,7 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
         if (!_allCategoryNames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)))
             _allCategoryNames.Add(name);
 
+        _categorySearchKeys[name] = SearchMatcher.BuildKey(name);
         var vm = GetOrCreateCategoryVm(name);
         ApplyCategoryView();
         return vm;
@@ -371,6 +391,7 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
     {
         _allCategoryNames.RemoveAll(n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
         _categoryVmByName.Remove(name);
+        _categorySearchKeys.Remove(name);
         ApplyCategoryView();
     }
 
@@ -383,6 +404,9 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
             _allCategoryNames[i] = newName;
             break;
         }
+
+        _categorySearchKeys.Remove(oldName);
+        _categorySearchKeys[newName] = SearchMatcher.BuildKey(newName);
 
         if (_categoryVmByName.Remove(oldName, out var vm))
         {
@@ -432,6 +456,9 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
     // 避免 Page 直接调 DataEngine。keyword 为空/空白时引擎不做过滤。
     public IReadOnlyList<MemeModel> QueryMemes(string? category, string? keyword)
         => search.Query(category, keyword);
+
+    public IReadOnlyList<MatchHighlightSpan> GetTitleHighlights(string? hash)
+        => search.GetTitleHighlights(hash);
 
     // 读取剪贴板内容类型（Ctrl+V 分流用）：纯逻辑 + 读剪贴板，不触碰 UI。
     // 由 MainPage.Root_KeyDown 在 Ctrl+V 时调用，决定"导入图片 / 放行给搜索框 / 弹提示"。
