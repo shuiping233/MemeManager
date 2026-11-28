@@ -15,6 +15,9 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
     // Picker 打开时才按需加载的缩略图列表（避免后台常驻解码）。
     private List<MemeViewModel> _pickerMemes = [];
 
+    // 当前在 PickerRepeater 视口/缓冲区内已绑定的缩略图 Image 集合。
+    private readonly HashSet<Image> _activePickerImages = new();
+
     private readonly ConfigService ConfigService = App.GetService<ConfigService>();
 
     // Mini 模式当前选中的分类；虚拟分类名（如 "AllMemes"）/ 普通分类名（文件夹名）。
@@ -71,6 +74,7 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
     private void MiniPage_Unloaded(object sender, RoutedEventArgs e)
     {
         Unloaded -= MiniPage_Unloaded;
+        ThumbnailImageHelper.DetachAll(_activePickerImages);
         Bindings?.StopTracking();
     }
 
@@ -214,6 +218,23 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
         Logger.Log($"[Mini] 拖出 1 张图片 ({Path.GetFileName(vm.LocalPath)})");
     }
 
+    private void PickerRepeater_ElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
+    {
+        if (args.Index < 0 || args.Index >= _pickerMemes.Count)
+            return;
+
+        var image = ThumbnailImageHelper.FindThumbnailImage(args.Element);
+        if (image != null)
+            ThumbnailImageHelper.AttachThumbnail(image, _pickerMemes[args.Index].LocalPath, _activePickerImages);
+    }
+
+    private void PickerRepeater_ElementClearing(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
+    {
+        var image = ThumbnailImageHelper.FindThumbnailImage(args.Element);
+        if (image != null)
+            ThumbnailImageHelper.DetachThumbnail(image, _activePickerImages);
+    }
+
     // ---------- 顶部按钮 ----------
 
     // IImageReleasablePage：窗口隐藏/切模式前由 MainWindow 统一调用。
@@ -243,31 +264,19 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
         PickerRepeater.ItemsSource = null;
     }
 
-    // 把 PickerRepeater 已 realize 元素里 Image 的 Source 置 null，断开元素对 BitmapImage 的引用
-    // （纹理随 BitmapImage 失去引用被框架回收）。未 realize 的索引 TryGetElement 返回 null，天然跳过。
     private void DetachRepeaterItemImages()
     {
         int count = PickerRepeater.ItemsSourceView?.Count ?? 0;
         for (int i = 0; i < count; i++)
         {
             if (PickerRepeater.TryGetElement(i) is UIElement element)
-                ClearImageSources(element);
+            {
+                var image = ThumbnailImageHelper.FindThumbnailImage(element);
+                if (image != null)
+                    ThumbnailImageHelper.DetachThumbnail(image, _activePickerImages);
+            }
         }
-    }
-
-    // 递归清空子树里的 Image.Source：不依赖模板固定层级（当前模板根是 Grid、其子级为 Image，
-    // 模板将来加包裹层也能找到）。
-    private static void ClearImageSources(DependencyObject root)
-    {
-        int children = VisualTreeHelper.GetChildrenCount(root);
-        for (int i = 0; i < children; i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is Image image)
-                image.Source = null;
-            else
-                ClearImageSources(child);
-        }
+        ThumbnailImageHelper.DetachAll(_activePickerImages);
     }
 
     // ---------- 拖入导入（XAML DataPackage + Win32 WM_DROPFILES 转发）----------

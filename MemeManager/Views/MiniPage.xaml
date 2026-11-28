@@ -93,7 +93,9 @@
                                     <ThemeShadow/>
                                 </Grid.Shadow>
                                 <ScrollViewer>
-                                    <ItemsRepeater x:Name="PickerRepeater">
+                                    <ItemsRepeater x:Name="PickerRepeater"
+                                                   ElementPrepared="PickerRepeater_ElementPrepared"
+                                                   ElementClearing="PickerRepeater_ElementClearing">
                                         <ItemsRepeater.Layout>
                                             <UniformGridLayout ItemsStretch="Fill"
                                                               MaximumRowsOrColumns="4"
@@ -111,7 +113,7 @@
                                                       CanDrag="True"
                                                       DragStarting="PickerItem_DragStarting"
                                                       Tapped="PickerItem_Tapped">
-                                                    <Image Source="{x:Bind ImageSource, Mode=OneWay}"
+                                                    <Image x:Name="ThumbnailImage"
                                                            Stretch="{x:Bind ImageStretch, Mode=OneWay}"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center"/>

@@ -9,10 +9,8 @@ namespace MemeManager.ViewModels;
 
 public partial class MemeViewModel : ObservableObject
 {
-    // 支持复用：切分类/刷新时复用同一 VM 实例仅替换 Model（见 UpdateModel），
-    // 避免每次重建一批 BitmapImage 导致 WinUI 非托管纹理/解码资源累积泄漏。
-    private MemeModel _model;
-    public MemeModel Model { get => _model; private set => _model = value; }
+    private readonly MemeModel _model;
+    public MemeModel Model => _model;
 
     public string Hash => _model.Hash;
     public string LocalPath => _model.LocalPath;
@@ -21,31 +19,6 @@ public partial class MemeViewModel : ObservableObject
 
     [ObservableProperty]
     public partial string Title { get; set; }
-
-    // 缩略图：URI 绑定（文档推荐，可跨多处复用同一解码结果，避免重复解码）。
-    // 复用 VM 时 UpdateModel 会清掉 _imageSource 并通知，Image 重新按新 URI
-    // 解码，旧图引用断开后 URI 图像缓存条目可被 LRU 淘汰，避免累积泄漏。
-    private BitmapImage? _imageSource;
-    public BitmapImage ImageSource
-    {
-        get
-        {
-            if (_imageSource == null && File.Exists(LocalPath))
-            {
-                _imageSource = new BitmapImage
-                {
-                    CreateOptions = BitmapCreateOptions.IgnoreImageCache,
-                    DecodePixelWidth = 120,
-                    UriSource = new Uri(LocalPath)
-                };
-                LiveBitmapImageCount++;
-            }
-            return _imageSource ?? new BitmapImage()
-            {
-                CreateOptions = BitmapCreateOptions.IgnoreImageCache,
-            };
-        }
-    }
 
     // 表情列表/缩略图 Image 的拉伸方式。每次都读取 Config 最新值（单一数据源）；
     // 设置页切换后调用 RefreshImageStretch() 触发绑定重取，无需重建列表。
@@ -60,22 +33,6 @@ public partial class MemeViewModel : ObservableObject
     // 通知 x:Bind(OneWay) 重新读取 ImageStretch。
     public void RefreshImageStretch() => OnPropertyChanged(nameof(ImageStretch));
 
-    // 复用 VM 替换底层 Model：重置缓存的缩略图/预览图，并通知所有依赖属性变更，
-    // 使绑定的 Image 重新按新 LocalPath 解码（就地换源，旧纹理被替换释放）。
-    public void UpdateModel(MemeModel model)
-    {
-        _model = model;
-        Title = model.Title;
-        if (_imageSource != null) { LiveBitmapImageCount--; _imageSource = null; }
-        if (_previewSource != null) { LiveBitmapImageCount--; _previewSource = null; }
-        OnPropertyChanged(nameof(Hash));
-        OnPropertyChanged(nameof(LocalPath));
-        OnPropertyChanged(nameof(Category));
-        OnPropertyChanged(nameof(FileName));
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(ImageSource));
-    }
-
     private BitmapImage? _previewSource;
     // 放大预览图：超过配置上限则等比压缩，未超过不缩放。
     public BitmapImage PreviewSource
@@ -88,7 +45,7 @@ public partial class MemeViewModel : ObservableObject
                 {
                     CreateOptions = BitmapCreateOptions.IgnoreImageCache,
                 };
-                LiveBitmapImageCount++;
+                TrackBitmapCreated();
                 var max = GetPreviewMaxSize(ConfigService.Config.PreviewMaxWidth, ConfigService.Config.PreviewMaxHeight);
                 var (w, h) = Utils.FitWithin(
                     GetNativePixelSize().width, GetNativePixelSize().height,
@@ -166,17 +123,21 @@ public partial class MemeViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 
-    // 诊断用：当前进程内 MemeViewModel 还持有（已创建且未清除）的 BitmapImage 数量。
-    // 隐藏/清空后应趋近于 0，否则说明仍有根引用未断开。
+    // 诊断用：当前进程内（活跃缩略图容器 + VM 预览图）持有的 BitmapImage 数量。
+    // 隐藏/清空后应趋近于 0，滚动期间应稳定在视口+缓冲区的常数级。
     public static int LiveBitmapImageCount { get; private set; }
 
-    // 显式断开 VM 持有的图像解码资源引用（BitmapImage）。
-    // ItemsSource=null 时容器被卸载，框架自动回收 GPU 纹理；此方法供手动释放场景使用。
-    // 注意：仅把 VM 字段置 null 不足以释放纹理，真正让 WinUI 回收 GPU 纹理的
-    // 是 Image 控件从可视化树移除（即 GridView.ItemsSource=null 后容器被卸载）。
+    public static void TrackBitmapCreated() => LiveBitmapImageCount++;
+
+    public static void TrackBitmapReleased()
+    {
+        if (LiveBitmapImageCount > 0)
+            LiveBitmapImageCount--;
+    }
+
+    // 显式断开 VM 持有的预览图像解码资源引用（BitmapImage）。
     public void ClearImages()
     {
-        if (_imageSource != null) { LiveBitmapImageCount--; _imageSource = null; }
-        if (_previewSource != null) { LiveBitmapImageCount--; _previewSource = null; }
+        if (_previewSource != null) { TrackBitmapReleased(); _previewSource = null; }
     }
 }

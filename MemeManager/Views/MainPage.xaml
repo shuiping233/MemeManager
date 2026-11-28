@@ -432,10 +432,10 @@
                                 </MenuFlyoutItem>
                             </MenuFlyout>
                         </Grid.ContextFlyout>
-                        <Image Source="{x:Bind ImageSource, Mode=OneWay}"
-                                Stretch="{x:Bind ImageStretch, Mode=OneWay}"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"/>
+                        <Image x:Name="ThumbnailImage"
+                               Stretch="{x:Bind ImageStretch, Mode=OneWay}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
                         <!-- 多选模式指示：右上角 WinUI 风格复选框，纯显示(不响应点击) -->
                         <CheckBox x:Name="SelectionCheckBox"
                                   IsChecked="{x:Bind IsSelected, Mode=OneWay}"

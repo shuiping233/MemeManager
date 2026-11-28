@@ -221,9 +221,23 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         ViewModel.CategorySearchDebouncer = new Debouncer<string>(AppConstants.CategorySearchBoxDebounce, ApplyCategorySearch);
     }
 
+    // 当前已加载缩略图的 Image 控件集合（仅限视口+缓冲区的活跃容器），用于隐藏/卸载时精准断源。
+    private readonly HashSet<Image> _activeThumbnailImages = new();
+
+    private void DetachGridThumbnail(Image image)
+    {
+        ThumbnailImageHelper.DetachThumbnail(image, _activeThumbnailImages);
+    }
+
+    private void DetachAllGridThumbnails()
+    {
+        ThumbnailImageHelper.DetachAll(_activeThumbnailImages);
+    }
+
     private void MainPage_Unloaded(object sender, RoutedEventArgs e)
     {
         Unloaded -= MainPage_Unloaded;
+        DetachAllGridThumbnails();
         // 显式停止 x:Bind 跟踪：断开绑定对象对 VM/事件的订阅，让页面销毁后可被 GC。
         // 隐藏窗口（SW_HIDE）不会触发 Unloaded，此处只在页面真正被导航替换/销毁时执行。
         Bindings?.StopTracking();
@@ -964,8 +978,9 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
     // 在导航前扰动容器状态（曾导致切回空白，85eb33c 即因此误删此步）。
     public void ReleaseImages(bool detachItemsSource)
     {
-        // 释放图像资源：遍历表情 VM 断开其 BitmapImage 引用（不触发 PropertyChanged，
-        // 避免绑定重求又 new 出纹理）。
+        DetachAllGridThumbnails();
+
+        // 释放图像资源：遍历表情 VM 断开其预览图 BitmapImage 引用。
         foreach (var vm in ViewModel.MemeList)
             vm.ClearImages();
 
@@ -1479,17 +1494,51 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
             ViewModel.MemeTappedCommand.Execute(clicked);
     }
 
-    // 容器(项)为数据生成时：若处于编辑模式且为 Extended 风格，立即把复选框设为可见，
-    // 解决虚拟化下滚动后新出现的 item 默认 Collapsed 的问题。
-    // Explorer 风格(Multiple)下不显示自绘复选框（用系统自带）。
+    // 容器(项)虚拟化生命周期：
+    //  - InRecycleQueue / Phase 0：立即清空缩略图源（防止复用闪烁 + 滚出即释放），更新多选框并注册 Phase 1；
+    //  - Phase 1：容器稳定在视口或缓冲区时再解码缩略图，快速滑过中间项不会触发解码。
+    // 不设 args.Handled = true，保持 Phase 0 的 x:Bind（ImageStretch / IsSelected）正常更新。
     private void MemeGridView_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        if (args.Phase == 0 && args.ItemContainer != null)
+        var root = args.ItemContainer?.ContentTemplateRoot;
+        var image = root != null ? ThumbnailImageHelper.FindThumbnailImage(root) : null;
+
+        if (args.InRecycleQueue)
         {
-            var box = FindCheckBox(args.ItemContainer);
-            if (box != null)
-                box.Visibility = (ViewModel.EditMode && ConfigService.Config.ExplorerStyleMultiSelect) ? Visibility.Visible : Visibility.Collapsed;
+            if (image != null)
+                DetachGridThumbnail(image);
+            return;
         }
+
+        if (args.Phase == 0)
+        {
+            if (image != null)
+                DetachGridThumbnail(image);
+
+            if (args.ItemContainer != null)
+            {
+                var box = FindCheckBox(args.ItemContainer);
+                if (box != null)
+                    box.Visibility = (ViewModel.EditMode && ConfigService.Config.ExplorerStyleMultiSelect) ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            if (args.Item is MemeViewModel)
+                args.RegisterUpdateCallback(MemeGridView_ContainerContentChangingPhase1);
+        }
+    }
+
+    private void MemeGridView_ContainerContentChangingPhase1(ListViewBase sender, ContainerContentChangingEventArgs args)
+    {
+        if (args.InRecycleQueue || App.MainWindow.IsClosing || !App.MainWindow.IsAppVisible)
+            return;
+
+        if (args.Item is not MemeViewModel vm)
+            return;
+
+        var root = args.ItemContainer?.ContentTemplateRoot;
+        var image = root != null ? ThumbnailImageHelper.FindThumbnailImage(root) : null;
+        if (image != null)
+            ThumbnailImageHelper.AttachThumbnail(image, vm.LocalPath, _activeThumbnailImages);
     }
 
     // GridView 原生选中变化 → 更新批量操作按钮可用状态，并镜像到 VM(驱动右上角复选框)
