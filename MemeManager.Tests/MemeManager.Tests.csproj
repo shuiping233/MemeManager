@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\MemeManager\MemeManager.csproj" />
+    <ProjectReference Include="..\MemeManager.Core\MemeManager.Core.csproj" />
   </ItemGroup>
 
   <!-- .editorconfig 在仓库根目录，显式 include 使其在 Solution Explorer 可见。

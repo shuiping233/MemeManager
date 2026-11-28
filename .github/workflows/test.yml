@@ -14,6 +14,29 @@ on:
   #     - '.github/workflows/**'
 
 jobs:
+  core-tests:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Run Core unit tests
+        run: dotnet test MemeManager.Core.Tests/MemeManager.Core.Tests.csproj -p:Platform=x64 --nologo
+
   test:
     runs-on: windows-latest
     timeout-minutes: 20
@@ -34,9 +57,8 @@ jobs:
           restore-keys: |
             nuget-${{ runner.os }}-
 
-      # 不安装对应的windowsappruntime会导致单测一直卡住background
-      # 估计是MemeManager要单测的部分依赖了winui3 sdk部分导致的
-      # 暂时先这样, 后面单独把ui无关部分拆成MemeManager.Core 就可以移除这个安装步骤了
+      # ViewModel 单测仍需引用 WinUI 宿主程序集，需安装 WindowsAppRuntime；
+      # 纯非 UI 核心单测已拆入 core-tests（MemeManager.Core.Tests），无需安装此运行时。
       - name: Cache WindowsAppRuntime installer
         id: cache-warp
         uses: actions/cache@v4
@@ -53,5 +75,5 @@ jobs:
           }
           & $exe --quiet --force
           Start-Sleep -Seconds 3
-      - name: Run unit tests
+      - name: Run ViewModel unit tests
         run: dotnet test MemeManager.Tests/MemeManager.Tests.csproj -p:Platform=x64 --nologo
