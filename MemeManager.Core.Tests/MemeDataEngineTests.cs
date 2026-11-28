@@ -201,4 +201,122 @@ public sealed class MemeDataEngineTests : IDisposable
         Assert.Empty(engine.GetAllMemes());
         Assert.False(File.Exists(moved.LocalPath));
     }
+
+    [Fact]
+    public async Task ReorderMemesAsync_UpdatesPrioritiesInCacheAndMetadata()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+
+        var a = CreateSourceImage("r1.png", 1, 1);
+        var b = CreateSourceImage("r2.png", 2, 2);
+        var c = CreateSourceImage("r3.png", 3, 3);
+        var (m1, _) = await engine.ImportMemeAsync(a, "Cats", "One");
+        var (m2, _) = await engine.ImportMemeAsync(b, "Cats", "Two");
+        var (m3, _) = await engine.ImportMemeAsync(c, "Cats", "Three");
+        Assert.NotNull(m1);
+        Assert.NotNull(m2);
+        Assert.NotNull(m3);
+
+        await engine.ReorderMemesAsync("Cats", new[] { m3!.FileName, m1!.FileName, m2!.FileName });
+
+        var ordered = engine.GetMemes("Cats");
+        Assert.Equal(new[] { m3.Hash, m1.Hash, m2.Hash }, ordered.Select(x => x.Hash));
+
+        // 校验写回磁盘后的优先级顺序（重启引擎加载后仍保持）
+        var engineReloaded = CreateEngine();
+        await engineReloaded.InitializeAsync();
+        Assert.Equal(
+            new[] { m3.Hash, m1.Hash, m2.Hash },
+            engineReloaded.GetMemes("Cats").Select(x => x.Hash));
+    }
+
+    [Fact]
+    public async Task ExportMemesAsync_CopiesExistingFilesAndSkipsMissing()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+
+        var src = CreateSourceImage("exp.png", 9, 8, 7, 6);
+        var (meme, _) = await engine.ImportMemeAsync(src, "Cats");
+        Assert.NotNull(meme);
+
+        var ghost = new MemeModel
+        {
+            Category = "Cats",
+            Hash = "missing",
+            Extension = ".png",
+            LocalPath = Path.Combine(_dataDir, "Cats", "missing.png")
+        };
+
+        var exportDir = Path.Combine(_rootDir, "exported");
+        var reports = new List<BatchProgress>();
+        await engine.ExportMemesAsync([meme!, ghost], exportDir, new Progress<BatchProgress>(reports.Add));
+
+        Assert.True(File.Exists(Path.Combine(exportDir, meme!.FileName)));
+        Assert.False(File.Exists(Path.Combine(exportDir, ghost.FileName)));
+    }
+
+    [Fact]
+    public async Task AddCategoryAsync_And_EnsureDefaultCategory_PersistAndValidate()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+
+        engine.EnsureDefaultCategory();
+        Assert.Contains(AppConstants.DefaultCategory, engine.GetCategories());
+
+        Assert.False(await engine.AddCategoryAsync(""));
+        Assert.False(await engine.AddCategoryAsync("../escape"));
+        Assert.True(await engine.AddCategoryAsync("  Pets  "));
+        Assert.False(await engine.AddCategoryAsync("Pets"));
+        Assert.Contains("Pets", engine.GetCategories());
+    }
+
+    [Fact]
+    public async Task ImportMemesSafeAsync_RejectsConcurrentWriteWhenBusy()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+
+        var img = CreateSourceImage("safe.png", 4, 5, 6);
+        var busyField = typeof(MemeDataEngine).GetField("_writeBusy", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        busyField.SetValue(engine, 1);
+
+        var blocked = await engine.ImportMemesSafeAsync([img], "Cats");
+        Assert.Equal(0, blocked.Imported);
+        Assert.Empty(blocked.Added);
+
+        busyField.SetValue(engine, 0);
+        var ok = await engine.ImportMemesSafeAsync([img], "Cats");
+        Assert.Equal(1, ok.Imported);
+        Assert.False(engine.IsBusyWriting);
+    }
+
+    [Fact]
+    public async Task UpdateConfigAsync_SwitchingStoragePathReloadsNewDirectory()
+    {
+        var secondDataDir = Path.Combine(_rootDir, "data2");
+        var catDir = Path.Combine(secondDataDir, "NewRootCat");
+        Directory.CreateDirectory(catDir);
+        await File.WriteAllBytesAsync(Path.Combine(catDir, "second.png"), [1, 2]);
+        var meta = new CategoryMetadata
+        {
+            Items = { ["second.png"] = new MemeMetaEntry { Title = "FromSecond", Priority = 1 } }
+        };
+        await File.WriteAllTextAsync(
+            Path.Combine(catDir, AppConstants.MetadataFileName),
+            JsonSerializer.Serialize(meta, AppConstants.JsonOptions));
+
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        await engine.ImportMemeAsync(CreateSourceImage("first.png", 3, 4), "FirstRootCat");
+        Assert.Single(engine.GetAllMemes());
+
+        await engine.UpdateConfigAsync(c => c.StoragePath = secondDataDir);
+
+        Assert.Equal(secondDataDir, engine.BaseDir);
+        var reloaded = Assert.Single(engine.GetAllMemes());
+        Assert.Equal("FromSecond", reloaded.Title);
+    }
 }
