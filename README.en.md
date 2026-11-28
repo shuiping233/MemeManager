@@ -27,7 +27,7 @@ A high-performance tool for managing and using your meme/sticker collection, bui
 - **Extreme drag & drop support**: Both category controls and image controls support drag & drop, including batch drag-to-import, batch multi-select editing, reordering, and re-categorizing — enjoy intuitive drag behaviors to organize your categories and memes.
 - **Smooth preview popup**: Hover over an image to pop up a large preview with its title, so you can see the meme content at a glance.
 - **Powerful import performance**: The extreme async I/O performance of dotnet 10 and the excellent rendering of WinUI 3 deliver a smooth experience and animations; you can import 1000 images instantly (depending on disk performance).
-- **Minimal background footprint**: The main window releases most controls when closed. The resident background thread consumes zero CPU/GPU resources. All releasable memory and resources are freed upon window closure. Due to WinUI 3 framework constraints, we've optimized to the limit—background private working set memory averages ~200 MB.
+- **Minimal background footprint**: The main window releases most controls when closed, and resident background threads consume zero CPU/GPU resources. After the window is hidden, the "Background memory reclamation" strategy (configurable in Settings) waits briefly and performs a forced GC + working set trim—in measurements, background private working set can be reduced to single-digit MB and managed heap to ~3–4 MB, while the remaining ~140 MB commit size belongs to the WinUI 3 / Windows App SDK framework baseline.
 - **Keyboard shortcut support**: As many common Windows shortcuts as possible are supported, aiming to provide a Windows Explorer-style shortcut experience. See [Keyboard Shortcuts](#keyboard-shortcuts) below for details.
 - **Mini mode**: A `334x117` mini window that takes little screen space while still offering basic importing and usage of memes. See [Mini Mode](#mini-mode) below for details.
 
@@ -75,7 +75,7 @@ You can also quickly enter edit mode in non-edit mode by holding `Shift` + `Left
 
 In edit mode, `Esc` exits edit mode quickly.
 
-In edit mode you can multi-select images to operate on, and drag & drop is still supported. After multi-selecting, dragging performs batch reordering: drag the selected images to a new position and they are inserted there automatically (due to WinUI 3's control drag characteristics, the drag anchor can only recognize the first and last of the multi-selected controls — in plain terms, if the dragged image is near the start of the batch, insertion uses the first image as the reference; otherwise the last image is used).
+In edit mode you can multi-select images to operate on, and drag & drop is still supported. After multi-selecting, dragging performs batch reordering: drag the selected images to a new position and they are inserted there automatically.
 
 After multi-selecting, you can also drag the selected images directly onto a category in the left bar to move the whole batch to a new category.
 
@@ -115,7 +115,7 @@ All configuration is saved in `%LOCALAPPDATA%/MemeManager/config.json`. Imported
   - `Ctrl`+`A` : select all images; in non-edit mode this enters edit mode and selects all images in the current category
   - `Ctrl`+`I`: open/close the main window settings page
   - `Ctrl`+`T`: toggle the main window's always-on-top state
-  - `F5` : refresh page (if `Enable control reuse strategy` is enabled, due to control-reuse implementation, no refresh animation shows if content is unchanged)
+  - `F5` : refresh page
   - `F2` : rename the current category
   - `Delete` : delete the current category; in edit mode, delete the selected images.
 
