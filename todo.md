@@ -34,6 +34,7 @@ MemeManager/                             ← WinUI 3 应用壳（Views / ViewMod
 │   ├── AboutPage.cs                     ← 关于页（代码构建）
 │   ├── ThumbnailImageHelper.cs          ← 虚拟化容器缩略图加载/释放（Mini 与 Main 共用）
 │   ├── PopupPlacementHelper.cs          ← 预览浮窗防裁切定位计算
+│   ├── TextHighlightHelper.cs           ← 搜索命中区间 TextBlock 高亮渲染（预览与分类栏共用）
 │   ├── DialogHelper.cs                  ← 确认/输入/提示弹窗（需 XamlRoot）
 │   ├── ImageDragHelper.cs               ← View 层拖拽适配器（static）
 │   ├── ImageBatchOperationRunner.cs     ← 批量操作编排（后台化 + 进度条 + 写锁 + UI 收尾）
@@ -50,7 +51,7 @@ MemeManager/                             ← WinUI 3 应用壳（Views / ViewMod
 └── Infrastructure/
     ├── Localization.cs / LangHelper.cs / TrayIcon.cs
 
-MemeManager.Core.Tests/                  ← 纯核心 xUnit 单测（无 WinUI / WindowsAppRuntime 依赖，221 用例）
+MemeManager.Core.Tests/                  ← 纯核心 xUnit 单测（无 WinUI / WindowsAppRuntime 依赖，223 用例）
 MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xUnit 单测（39 用例）
 ```
 
@@ -65,7 +66,7 @@ MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xU
 
 # 单元测试覆盖现状
 
-> 现状：合计 **260** 用例（[MemeManager.Core.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Core.Tests) **221** 用例 + [MemeManager.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Tests) **39** 用例）。
+> 现状：合计 **262** 用例（[MemeManager.Core.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Core.Tests) **223** 用例 + [MemeManager.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Tests) **39** 用例）。
 > 已覆盖：`SearchMatcher`、`MemeDataCache`、`MemeDataEngine`（初始化/导入/导出/重排/移动/重命名/删改/切目录）、`MemeOperationService`、`ImportExportService`、`FileWatcher` 匹配规则、`SafePath`、`FileNameValidator`、`MemeModel`、`MemoryDiagnostics`、`BackgroundMemoryReclaimer`、`ScrollIdleReclaimer`、`Debouncer`、`DragOutShadow`、`Utils`（`DirectorySize`、`FilteredReorder`）、`UpdateService`、`VersionString`、`MainViewModel`（分类过滤、删除分类、重命名分类、重命名表情）、`SettingsViewModel` 消息发送、`PopupPlacementHelper`。
 
 ## 明确不测
