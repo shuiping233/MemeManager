@@ -38,7 +38,7 @@ public class ClipboardService
                 try
                 {
                     var file = StorageFile.GetFileFromPathAsync(path).GetAwaiter().GetResult();
-                    request.SetData((System.Collections.Generic.IReadOnlyList<Windows.Storage.IStorageItem>)[file]);
+                    request.SetData((IStorageItem[])[file]);
                 }
                 catch (Exception ex)
                 {
