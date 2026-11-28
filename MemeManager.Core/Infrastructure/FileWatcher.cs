@@ -57,15 +57,15 @@ public sealed class FileWatcher : IDisposable
         Logger.Log("[FileWatcher] 已停止文件监听");
     }
 
-    private Change ToChange(string fullPath)
+    internal static Change ToChange(string baseDir, string fullPath)
     {
-        var rel = Path.GetRelativePath(_baseDir, fullPath);
+        var rel = Path.GetRelativePath(baseDir, fullPath);
         var parts = rel.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         var category = parts.Length > 1 ? parts[0] : string.Empty;
         return new Change(category, Path.GetFileName(fullPath));
     }
 
-    private static bool ShouldTrack(string fullPath)
+    internal static bool ShouldTrack(string fullPath)
     {
         var ext = Path.GetExtension(fullPath);
         if (!AppConstants.IsImage(ext)) return false;
@@ -103,18 +103,11 @@ public sealed class FileWatcher : IDisposable
         }
     }
 
-    private void Flush()
+    internal static (List<Move> moves, List<Change> removed, List<Change> added) ClassifyChanges(
+        string baseDir,
+        IReadOnlyList<string> deleted,
+        IReadOnlyList<string> created)
     {
-        List<string> deleted, created;
-        lock (_lock)
-        {
-            deleted = _deleted.ToList();
-            created = _created.ToList();
-            _deleted.Clear();
-            _created.Clear();
-        }
-        if (deleted.Count == 0 && created.Count == 0) return;
-
         var deletedByFile = deleted.ToLookup(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase);
         var createdByFile = created.ToLookup(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase);
 
@@ -130,8 +123,8 @@ public sealed class FileWatcher : IDisposable
             if (createdSame != null)
             {
                 // 比较分类目录是否不同：不同 = 移动；相同 = 同目录改名(罕见)，归入删+增
-                var from = ToChange(g.First());
-                var to = ToChange(createdSame);
+                var from = ToChange(baseDir, g.First());
+                var to = ToChange(baseDir, createdSame);
                 if (!string.Equals(from.Category, to.Category, StringComparison.OrdinalIgnoreCase))
                 {
                     moves.Add(new Move(from, to));
@@ -139,14 +132,31 @@ public sealed class FileWatcher : IDisposable
                     continue;
                 }
             }
-            removedChanges.Add(ToChange(g.First()));
+            removedChanges.Add(ToChange(baseDir, g.First()));
         }
 
         foreach (var g in createdByFile)
         {
             if (pairedFiles.Contains(g.Key)) continue;
-            addedChanges.Add(ToChange(g.First()));
+            addedChanges.Add(ToChange(baseDir, g.First()));
         }
+
+        return (moves, removedChanges, addedChanges);
+    }
+
+    private void Flush()
+    {
+        List<string> deleted, created;
+        lock (_lock)
+        {
+            deleted = _deleted.ToList();
+            created = _created.ToList();
+            _deleted.Clear();
+            _created.Clear();
+        }
+        if (deleted.Count == 0 && created.Count == 0) return;
+
+        var (moves, removedChanges, addedChanges) = ClassifyChanges(_baseDir, deleted, created);
 
         if (moves.Count > 0) FilesMoved?.Invoke(moves);
         if (removedChanges.Count > 0) FilesRemoved?.Invoke(removedChanges);
