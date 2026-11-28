@@ -31,7 +31,6 @@ internal static class ThumbnailImageHelper
 
         var bitmap = new BitmapImage
         {
-            CreateOptions = BitmapCreateOptions.IgnoreImageCache,
             DecodePixelWidth = 120,
             UriSource = new Uri(localPath)
         };

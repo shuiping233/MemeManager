@@ -14,21 +14,21 @@ public sealed record ScrollIdleReclaimOptions(int ReleaseThreshold, TimeSpan Idl
 /// <summary>
 /// 前台滚动场景的轻量内存回收门控：
 /// 1) 计数门控：累计释放缩略图达到阈值才触发；
-/// 2) 静默防抖：滚动期间不断重置计时，仅在停止滚动超过 IdleDelay 后于后台线程执行非阻塞 Optimized GC。
+/// 2) 静默防抖：用原子时间戳记录最近滚动时间，单等待循环按剩余静默时间休眠，避免高频取消 Task.Delay 产生异常风暴。
 /// </summary>
 public sealed class ScrollIdleReclaimer
 {
     private readonly ScrollIdleReclaimOptions _options;
     private readonly Action _collectAction;
-    private readonly AsyncDebouncer _debouncer;
     private readonly Lock _lock = new();
     private int _pendingReleasedCount;
+    private long _lastActivityTickMs;
+    private CancellationTokenSource? _activeCts;
 
     public ScrollIdleReclaimer(ScrollIdleReclaimOptions options, Action? collectAction = null)
     {
         _options = options;
         _collectAction = collectAction ?? MemoryDiagnostics.CollectOptimizedNonBlocking;
-        _debouncer = new AsyncDebouncer(options.IdleDelay, OnIdleAsync);
     }
 
     public int PendingReleasedCount
@@ -50,55 +50,99 @@ public sealed class ScrollIdleReclaimer
         if (count <= 0)
             return;
 
-        bool shouldTrigger;
+        Volatile.Write(ref _lastActivityTickMs, Environment.TickCount64);
+
+        CancellationTokenSource? ctsToStart = null;
         lock (_lock)
         {
             _pendingReleasedCount += count;
-            shouldTrigger = ShouldSchedule(_pendingReleasedCount, _options);
+            if (_activeCts is null && ShouldSchedule(_pendingReleasedCount, _options))
+            {
+                _activeCts = new CancellationTokenSource();
+                ctsToStart = _activeCts;
+            }
         }
 
-        if (shouldTrigger)
-            _debouncer.Trigger();
+        if (ctsToStart != null)
+            _ = WaitAndCollectAsync(ctsToStart);
     }
 
     public void NotifyActivity()
     {
-        bool shouldReschedule;
-        lock (_lock)
-        {
-            shouldReschedule = ShouldSchedule(_pendingReleasedCount, _options);
-        }
-
-        if (shouldReschedule)
-            _debouncer.Trigger();
+        Volatile.Write(ref _lastActivityTickMs, Environment.TickCount64);
     }
 
     public void Reset()
     {
+        CancellationTokenSource? ctsToCancel;
         lock (_lock)
         {
             _pendingReleasedCount = 0;
+            ctsToCancel = _activeCts;
+            _activeCts = null;
         }
-        _debouncer.CancelPending();
+
+        if (ctsToCancel != null)
+            ctsToCancel.Cancel();
     }
 
-    private Task OnIdleAsync(CancellationToken token)
+    private async Task WaitAndCollectAsync(CancellationTokenSource myCts)
     {
-        if (token.IsCancellationRequested)
-            return Task.CompletedTask;
+        var token = myCts.Token;
+        long delayMs = Math.Max(1, (long)Math.Ceiling(_options.IdleDelay.TotalMilliseconds));
 
-        int releasedCount;
-        lock (_lock)
+        try
         {
-            if (!ShouldSchedule(_pendingReleasedCount, _options))
-                return Task.CompletedTask;
+            while (!token.IsCancellationRequested)
+            {
+                long remaining = delayMs - (Environment.TickCount64 - Volatile.Read(ref _lastActivityTickMs));
+                if (remaining > 0)
+                {
+                    await Task.Delay((int)Math.Min(remaining, int.MaxValue), token).ConfigureAwait(false);
+                    continue;
+                }
 
-            releasedCount = _pendingReleasedCount;
-            _pendingReleasedCount = 0;
+                int releasedCount = 0;
+                lock (_lock)
+                {
+                    if (!ReferenceEquals(_activeCts, myCts) || token.IsCancellationRequested)
+                        return;
+
+                    long recheckRemaining = delayMs - (Environment.TickCount64 - Volatile.Read(ref _lastActivityTickMs));
+                    if (recheckRemaining > 0)
+                        continue;
+
+                    if (ShouldSchedule(_pendingReleasedCount, _options))
+                    {
+                        releasedCount = _pendingReleasedCount;
+                        _pendingReleasedCount = 0;
+                    }
+                    _activeCts = null;
+                }
+
+                if (releasedCount > 0)
+                {
+                    _collectAction();
+                    Logger.Log($"[Memory] 滚动静默轻量GC已触发 (释放缩略图数={releasedCount})");
+                }
+                return;
+            }
         }
-
-        _collectAction();
-        Logger.Log($"[Memory] 滚动静默轻量GC已触发 (释放缩略图数={releasedCount})");
-        return Task.CompletedTask;
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Logger.Log($"[Memory] 滚动静默轻量GC异常: {ex.Message}");
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                if (ReferenceEquals(_activeCts, myCts))
+                    _activeCts = null;
+            }
+            myCts.Dispose();
+        }
     }
 }

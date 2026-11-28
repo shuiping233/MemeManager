@@ -100,4 +100,28 @@ public class ScrollIdleReclaimerTests
         Assert.Equal(0, Volatile.Read(ref calls));
         Assert.Equal(0, reclaimer.PendingReleasedCount);
     }
+
+    [Fact]
+    public void NotifyReleased_CanTriggerAgain_AfterResetAndAfterCompletion()
+    {
+        using var firstDone = new ManualResetEventSlim(false);
+        using var secondDone = new ManualResetEventSlim(false);
+        int calls = 0;
+        var reclaimer = new ScrollIdleReclaimer(new(2, TimeSpan.FromMilliseconds(30)), () =>
+        {
+            int c = Interlocked.Increment(ref calls);
+            if (c == 1) firstDone.Set();
+            else if (c == 2) secondDone.Set();
+        });
+
+        reclaimer.NotifyReleased(2);
+        reclaimer.Reset();
+
+        reclaimer.NotifyReleased(2);
+        Assert.True(firstDone.Wait(TimeSpan.FromSeconds(2)));
+
+        reclaimer.NotifyReleased(2);
+        Assert.True(secondDone.Wait(TimeSpan.FromSeconds(2)));
+        Assert.Equal(2, Volatile.Read(ref calls));
+    }
 }
