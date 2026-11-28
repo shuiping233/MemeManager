@@ -308,7 +308,11 @@
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Text="{x:Bind Name, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Row="0"
+                                               local:TextHighlightHelper.SourceText="{x:Bind Name, Mode=OneWay}"
+                                               local:TextHighlightHelper.HighlightSpans="{x:Bind HighlightSpans, Mode=OneWay}"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"/>
                                     <TextBlock Grid.Row="1" Text="{x:Bind Count, Mode=OneWay}" FontSize="11" Opacity="0.6"/>
                                 </Grid>
                             </Grid>

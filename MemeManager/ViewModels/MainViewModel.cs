@@ -330,22 +330,49 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
     private void ApplyCategoryView()
     {
         var kw = CategoryFilterKeyword;
-        var target = kw.Length == 0
-            ? _allCategoryNames
-            : _allCategoryNames.Where(n => SearchMatcher.IsMatch(n, EnsureCategorySearchKey(n), kw)).ToList();
+        List<string> target;
+        Dictionary<string, IReadOnlyList<MatchHighlightSpan>>? highlights = null;
 
-        // 1) 移除已不在视图里的项
+        if (kw.Length == 0)
+        {
+            target = _allCategoryNames;
+        }
+        else
+        {
+            var normalized = SearchMatcher.NormalizeQuery(kw);
+            target = new List<string>();
+            highlights = new Dictionary<string, IReadOnlyList<MatchHighlightSpan>>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var name in _allCategoryNames)
+            {
+                if (SearchMatcher.TryMatch(name, EnsureCategorySearchKey(name), normalized, out var spans))
+                {
+                    target.Add(name);
+                    highlights[name] = spans;
+                }
+            }
+        }
+
+        // 1) 移除已不在视图里的项并清理旧高亮
         for (int i = CategoryList.Count - 1; i >= 0; i--)
         {
             string name = CategoryList[i].Name;
             if (!target.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            {
+                CategoryList[i].HighlightSpans = Array.Empty<MatchHighlightSpan>();
                 CategoryList.RemoveAt(i);
+            }
         }
 
-        // 2) 按名单顺序对齐（复用已有实例 / 新建实例）
+        // 2) 按名单顺序对齐（复用已有实例 / 新建实例）并同步高亮区间
         for (int i = 0; i < target.Count; i++)
         {
-            var vm = GetOrCreateCategoryVm(target[i]);
+            var name = target[i];
+            var vm = GetOrCreateCategoryVm(name);
+            vm.HighlightSpans = highlights != null && highlights.TryGetValue(name, out var spans)
+                ? spans
+                : Array.Empty<MatchHighlightSpan>();
+
             int cur = CategoryList.IndexOf(vm);
             if (cur < 0) CategoryList.Insert(i, vm);
             else if (cur != i) CategoryList.Move(cur, i);

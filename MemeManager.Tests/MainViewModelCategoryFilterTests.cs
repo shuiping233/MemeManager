@@ -336,14 +336,23 @@ public class MainViewModelCategoryFilterTests
 
         vm.ApplyCategoryFilter("yinyue");
         Assert.Equal(new[] { "音乐猫" }, ViewNames(vm));
+        var spanYinyue = Assert.Single(vm.CategoryList[0].HighlightSpans);
+        Assert.Equal("音乐", vm.CategoryList[0].Name.Substring(spanYinyue.Start, spanYinyue.Length));
 
         vm.ApplyCategoryFilter("yy");
         Assert.Equal(new[] { "音乐猫" }, ViewNames(vm));
+        var spanYy = Assert.Single(vm.CategoryList[0].HighlightSpans);
+        Assert.Equal("音乐", vm.CategoryList[0].Name.Substring(spanYy.Start, spanYy.Length));
 
         vm.ApplyCategoryFilter("klg");
         Assert.Equal(new[] { "快乐狗" }, ViewNames(vm));
 
         vm.ApplyCategoryFilter("hc");
         Assert.Equal(new[] { "HappyCat" }, ViewNames(vm));
+        Assert.Equal(2, vm.CategoryList[0].HighlightSpans.Count);
+
+        // 清空关键词后所有分类高亮区间重置为空
+        vm.ApplyCategoryFilter(null);
+        Assert.All(vm.CategoryList, c => Assert.Empty(c.HighlightSpans));
     }
 }
