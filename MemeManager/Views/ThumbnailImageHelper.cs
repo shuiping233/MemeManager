@@ -26,7 +26,7 @@ internal static class ThumbnailImageHelper
     {
         DetachThumbnail(image, activeImages);
 
-        if (string.IsNullOrEmpty(localPath) || !File.Exists(localPath))
+        if (string.IsNullOrEmpty(localPath))
             return;
 
         var bitmap = new BitmapImage
