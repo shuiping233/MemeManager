@@ -4,7 +4,7 @@
 
 ```
 MemeManager.Core/                        ← 纯核心类库（net10.0-windows，无 WinUI / WinRT 依赖）
-├── Models/                              ← MemeModel / MemeDataCache / CategoryMetadata / CategoryOrderMetadata / CategoryKind / AppConfig / BatchTypes / ClipboardContentKind / UIMessage
+├── Models/                              ← MemeModel / MemeDataCache / SearchModels / CategoryMetadata / CategoryOrderMetadata / CategoryKind / AppConfig / BatchTypes / ClipboardContentKind / UIMessage
 ├── Services/                            ← 业务服务（无 UI 依赖，通过接口/回调解耦弹窗）
 │   ├── ConfigService.cs                 ← 配置持久化（与 MemeDataEngine 解耦）
 │   ├── SearchService.cs                 ← 按分类 + 关键词查询
@@ -14,7 +14,7 @@ MemeManager.Core/                        ← 纯核心类库（net10.0-windows�
 │   └── UpdateService.cs / Clients       ← GitHub / CNB Release 更新检查
 └── Infrastructure/                      ← 数据层与纯核心基础设施
     ├── MemeDataEngine.cs                ← 数据访问层（Repository/DAO，单例）
-    ├── FileWatcher.cs / SafePath.cs / FileNameValidator.cs / VersionString.cs
+    ├── FileWatcher.cs / SearchMatcher.cs / SafePath.cs / FileNameValidator.cs / VersionString.cs
     ├── DragOutShadow.cs / Debounce.cs / MemoryDiagnostics.cs
     ├── BackgroundMemoryReclaimer.cs / ScrollIdleReclaimer.cs
     └── AppConstants.cs / CoreLocalization.cs / Logger.cs / EcoQos.cs / HotKey.cs / StartupManager.cs / NativeMethods.cs / Utils.cs
@@ -50,8 +50,8 @@ MemeManager/                             ← WinUI 3 应用壳（Views / ViewMod
 └── Infrastructure/
     ├── Localization.cs / LangHelper.cs / TrayIcon.cs
 
-MemeManager.Core.Tests/                  ← 纯核心 xUnit 单测（无 WinUI / WindowsAppRuntime 依赖，211 用例）
-MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xUnit 单测（38 用例）
+MemeManager.Core.Tests/                  ← 纯核心 xUnit 单测（无 WinUI / WindowsAppRuntime 依赖，221 用例）
+MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xUnit 单测（39 用例）
 ```
 
 **分层边界**：
@@ -65,8 +65,8 @@ MemeManager.Tests/                       ← ViewModel 与纯几何 UI 辅助 xU
 
 # 单元测试覆盖现状
 
-> 现状：合计 **249** 用例（[MemeManager.Core.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Core.Tests) **211** 用例 + [MemeManager.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Tests) **38** 用例）。
-> 已覆盖：`MemeDataCache`、`MemeDataEngine`（初始化/导入/导出/重排/移动/重命名/删改/切目录）、`MemeOperationService`、`ImportExportService`、`FileWatcher` 匹配规则、`SafePath`、`FileNameValidator`、`MemeModel`、`MemoryDiagnostics`、`BackgroundMemoryReclaimer`、`ScrollIdleReclaimer`、`Debouncer`、`DragOutShadow`、`Utils`（`DirectorySize`、`FilteredReorder`）、`UpdateService`、`VersionString`、`MainViewModel`（分类过滤、删除分类、重命名分类、重命名表情）、`SettingsViewModel` 消息发送、`PopupPlacementHelper`。
+> 现状：合计 **260** 用例（[MemeManager.Core.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Core.Tests) **221** 用例 + [MemeManager.Tests](file:///c:/programing/csharp/MemeManager/MemeManager.Tests) **39** 用例）。
+> 已覆盖：`SearchMatcher`、`MemeDataCache`、`MemeDataEngine`（初始化/导入/导出/重排/移动/重命名/删改/切目录）、`MemeOperationService`、`ImportExportService`、`FileWatcher` 匹配规则、`SafePath`、`FileNameValidator`、`MemeModel`、`MemoryDiagnostics`、`BackgroundMemoryReclaimer`、`ScrollIdleReclaimer`、`Debouncer`、`DragOutShadow`、`Utils`（`DirectorySize`、`FilteredReorder`）、`UpdateService`、`VersionString`、`MainViewModel`（分类过滤、删除分类、重命名分类、重命名表情）、`SettingsViewModel` 消息发送、`PopupPlacementHelper`。
 
 ## 明确不测
 
