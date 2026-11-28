@@ -9,13 +9,22 @@ namespace MemeManager.Services;
 // 数据目录（_baseDir）的解析与元数据重载仍属 MemeDataEngine 职责，不在本类。
 public class ConfigService
 {
+    private readonly string _configPath;
+
+    public ConfigService() : this(null) { }
+
+    internal ConfigService(string? configPath)
+    {
+        _configPath = string.IsNullOrWhiteSpace(configPath) ? AppConstants.ConfigPath : configPath;
+    }
+
     private static JsonSerializerOptions JsonOptions => AppConstants.JsonOptions;
 
     public AppConfig Config { get; set; } = new();
 
     // 配置文件固定保存在 %LOCALAPPDATA% 下（与数据目录解耦），否则迁移数据目录后二次启动读不到配置
-    private static string ConfigDir => AppConstants.AppDataDirPath;
-    private static string ConfigPath => AppConstants.ConfigPath;
+    private string ConfigDir => Path.GetDirectoryName(_configPath) ?? AppConstants.AppDataDirPath;
+    private string ConfigPath => _configPath;
 
     public void LoadConfig()
     {
