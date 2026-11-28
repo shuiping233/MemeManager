@@ -125,6 +125,11 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
+    <Compile Update="Views\MainPage.*.cs">
+      <DependentUpon>MainPage.xaml</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
     <None Remove="build.log" />
     <None Remove="diag.log" />
   </ItemGroup>
