@@ -1,17 +1,22 @@
-# 仓库根 .editorconfig —— 按目录层级自动发现，对 MemeManager 与 MemeManager.Tests 同时生效
+# 仓库根 .editorconfig —— 按目录层级自动发现，对 Solution 下所有项目生效
 root = true
 
 [*.cs]
 # 编码：统一 UTF-8 无 BOM（VS/Rider/VS Code 保存 cs 文件时按此编码写入）
 charset = utf-8
-# 行尾：统一 LF（现状 50/51 为 LF）
+# 行尾：统一 LF
 end_of_line = lf
-# 缩进：4 空格（现状全部一致）
+# 缩进：4 空格
 indent_style = space
 indent_size = 4
 # 文件末尾保证一个换行 / 保存时去掉行尾空格
 insert_final_newline = true
 trim_trailing_whitespace = true
+# 不按固定列宽强制折行，保留作者手写换行与长签名/日志可读性（curb 默认即 off）
+max_line_length = off
+csharp_keep_existing_linebreaks = true
+csharp_using_directive_placement = outside_namespace
+csharp_new_line_before_open_brace = all
 
 # ---- C# 代码风格规则 ----
 # severity 一律 suggestion：保存 / Code Cleanup 时自动应用，不参与 build 报错
