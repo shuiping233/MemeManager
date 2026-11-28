@@ -9,43 +9,33 @@ public enum SearchTextScript
     Mixed = 3
 }
 
-public readonly record struct SearchToken(string Text, int SourceStart, int SourceLength, bool IsChinese);
-
 public readonly record struct MatchHighlightSpan(int Start, int Length);
 
-/// <summary>纯内存预计算搜索键（不落盘序列化），封装文本类别、音节表与首字母映射。</summary>
+/// <summary>纯内存预计算搜索键（不落盘序列化），封装文本类别与逐字符拼音表。</summary>
 public sealed class MemeSearchKey
 {
     public static MemeSearchKey Empty { get; } = new(
         string.Empty,
         SearchTextScript.None,
         string.Empty,
-        Array.Empty<SearchToken>(),
-        string.Empty,
-        Array.Empty<int>());
+        Array.Empty<string?>());
 
     public MemeSearchKey(
         string sourceTitle,
         SearchTextScript script,
         string titleLower,
-        IReadOnlyList<SearchToken> tokens,
-        string initials,
-        IReadOnlyList<int> initialTokenIndices)
+        IReadOnlyList<string?> charPinyins)
     {
         SourceTitle = sourceTitle;
         Script = script;
         TitleLower = titleLower;
-        Tokens = tokens;
-        Initials = initials;
-        InitialTokenIndices = initialTokenIndices;
+        CharPinyins = charPinyins;
     }
 
     public string SourceTitle { get; }
     public SearchTextScript Script { get; }
     public string TitleLower { get; }
-    public IReadOnlyList<SearchToken> Tokens { get; }
-    public string Initials { get; }
-    public IReadOnlyList<int> InitialTokenIndices { get; }
+    public IReadOnlyList<string?> CharPinyins { get; }
 
     public bool HasChinese => Script is SearchTextScript.Chinese or SearchTextScript.Mixed;
 }

@@ -1,12 +1,11 @@
-using System.Text;
 using MemeManager.Models;
 using ToolGood.Words.Pinyin;
 
 namespace MemeManager.Infrastructure;
 
 /// <summary>
-/// 纯核心搜索构建与匹配引擎：支持原文包含、中文多音字拼音（音节对齐全拼 / 连续首字母）及保序跳字模糊匹配，
-/// 并同步产出供 UI 标题高亮的原文字符区间。
+/// 纯核心搜索构建与匹配引擎：支持原文包含、中英混排连续拼音/首字母/原文混写匹配及紧凑 ASCII 跳字模糊匹配，
+/// 并同步产出供 UI 高亮的原文字符区间。
 /// </summary>
 public static class SearchMatcher
 {
@@ -24,15 +23,7 @@ public static class SearchMatcher
         var titleLower = text.ToLowerInvariant();
 
         if (script is not (SearchTextScript.Chinese or SearchTextScript.Mixed))
-        {
-            return new MemeSearchKey(
-                text,
-                script,
-                titleLower,
-                Array.Empty<SearchToken>(),
-                string.Empty,
-                Array.Empty<int>());
-        }
+            return new MemeSearchKey(text, script, titleLower, Array.Empty<string?>());
 
         string[] rawPinyin;
         try
@@ -44,60 +35,17 @@ public static class SearchMatcher
             rawPinyin = Array.Empty<string>();
         }
 
-        var tokens = new List<SearchToken>(text.Length);
-        var initials = new StringBuilder(text.Length);
-        var initialTokenIndices = new List<int>(text.Length);
-        var asciiBuf = new StringBuilder();
-        int asciiStart = -1;
-
-        void FlushAsciiWord()
-        {
-            if (asciiBuf.Length == 0) return;
-            var word = asciiBuf.ToString().ToLowerInvariant();
-            int tokenIndex = tokens.Count;
-            tokens.Add(new SearchToken(word, asciiStart, asciiBuf.Length, IsChinese: false));
-            initials.Append(word[0]);
-            initialTokenIndices.Add(tokenIndex);
-            asciiBuf.Clear();
-            asciiStart = -1;
-        }
-
-        int len = rawPinyin.Length > 0 ? Math.Min(text.Length, rawPinyin.Length) : text.Length;
+        var charPinyins = new string?[text.Length];
+        int len = rawPinyin.Length > 0 ? Math.Min(text.Length, rawPinyin.Length) : 0;
         for (int i = 0; i < len; i++)
         {
-            char c = text[i];
-            if (IsChineseChar(c))
-            {
-                FlushAsciiWord();
-                string py = i < rawPinyin.Length ? rawPinyin[i].Trim().ToLowerInvariant() : string.Empty;
-                if (py.Length > 0)
-                {
-                    int tokenIndex = tokens.Count;
-                    tokens.Add(new SearchToken(py, i, 1, IsChinese: true));
-                    initials.Append(py[0]);
-                    initialTokenIndices.Add(tokenIndex);
-                }
-            }
-            else if (char.IsAsciiLetterOrDigit(c))
-            {
-                if (asciiStart < 0) asciiStart = i;
-                asciiBuf.Append(c);
-            }
-            else
-            {
-                FlushAsciiWord();
-            }
+            if (!IsChineseChar(text[i])) continue;
+            string py = rawPinyin[i].Trim().ToLowerInvariant();
+            if (py.Length > 0)
+                charPinyins[i] = py;
         }
 
-        FlushAsciiWord();
-
-        return new MemeSearchKey(
-            text,
-            script,
-            titleLower,
-            tokens,
-            initials.ToString(),
-            initialTokenIndices);
+        return new MemeSearchKey(text, script, titleLower, charPinyins);
     }
 
     public static bool IsMatch(string? text, MemeSearchKey? key, string? query)
@@ -135,19 +83,11 @@ public static class SearchMatcher
             return true;
         }
 
-        bool asciiQuery = IsAsciiAlphaOrDigit(normalizedQuery);
+        // 2. 连续混合匹配（仅含中文时启用：支持纯拼音、首字母以及英文/符号/中文连续混输，严格不跳字）
+        if (effectiveKey.HasChinese && TryMatchContiguousMixed(originalTitle, effectiveKey.CharPinyins, normalizedQuery, out highlights))
+            return true;
 
-        // 2. 拼音精确匹配（仅含中文且查询为 ASCII 字母数字；不限字符长度，要求紧密相连）
-        if (effectiveKey.HasChinese && asciiQuery)
-        {
-            if (TryMatchSyllables(effectiveKey.Tokens, normalizedQuery, out highlights))
-                return true;
-
-            if (TryMatchInitialsSubstring(effectiveKey, normalizedQuery, out highlights))
-                return true;
-        }
-
-        // 3. 紧凑 ASCII / 原文跳字模糊（查询长度 >= 2；纯十六进制长哈希跳过跳字以避免噪声）
+        // 3. 紧凑 ASCII 跳字模糊（查询长度 >= 2；纯十六进制长哈希跳过跳字以避免噪声）
         if (normalizedQuery.Length >= MinFuzzyLength
             && !IsLikelyHexHash(originalTitle)
             && TryMatchCompactAsciiFuzzy(originalTitle, normalizedQuery, out highlights))
@@ -166,13 +106,9 @@ public static class SearchMatcher
         foreach (char c in text)
         {
             if (IsChineseChar(c))
-            {
                 hasChinese = true;
-            }
             else if (char.IsAsciiLetterOrDigit(c))
-            {
                 hasAscii = true;
-            }
 
             if (hasAscii && hasChinese)
                 return SearchTextScript.Mixed;
@@ -198,63 +134,87 @@ public static class SearchMatcher
         return text.Length > 0;
     }
 
-    private static bool TryMatchSyllables(
-        IReadOnlyList<SearchToken> tokens,
+    private static bool TryMatchContiguousMixed(
+        string originalTitle,
+        IReadOnlyList<string?> charPinyins,
         string q,
         out IReadOnlyList<MatchHighlightSpan> highlights)
     {
         highlights = Array.Empty<MatchHighlightSpan>();
-        for (int start = 0; start < tokens.Count; start++)
+        int titleLen = Math.Min(originalTitle.Length, charPinyins.Count);
+        if (titleLen == 0) return false;
+
+        var failedStates = new HashSet<int>();
+        int qStride = q.Length + 1;
+
+        for (int start = 0; start < titleLen; start++)
         {
-            if (!tokens[start].IsChinese) continue;
-
-            int t = start;
-            int qPos = 0;
-            while (t < tokens.Count && qPos < q.Length)
+            int end = MatchContiguousAt(originalTitle, charPinyins, titleLen, q, start, 0, failedStates, qStride);
+            if (end > start)
             {
-                string syll = tokens[t].Text;
-                int cPos = 0;
-                while (cPos < syll.Length && qPos < q.Length && syll[cPos] == q[qPos])
-                {
-                    cPos++;
-                    qPos++;
-                }
-
-                if (qPos == q.Length)
-                {
-                    highlights = MergeTokenSpans(tokens, start, t);
-                    return true;
-                }
-
-                if (cPos < syll.Length)
-                    break;
-
-                t++;
+                highlights = new[] { new MatchHighlightSpan(start, end - start) };
+                return true;
             }
         }
 
         return false;
     }
 
-    private static bool TryMatchInitialsSubstring(
-        MemeSearchKey key,
+    private static int MatchContiguousAt(
+        string title,
+        IReadOnlyList<string?> charPinyins,
+        int titleLen,
         string q,
-        out IReadOnlyList<MatchHighlightSpan> highlights)
+        int tIdx,
+        int qPos,
+        HashSet<int> failedStates,
+        int qStride)
     {
-        highlights = Array.Empty<MatchHighlightSpan>();
-        if (key.Initials.Length == 0) return false;
+        if (qPos == q.Length) return tIdx;
+        if (tIdx >= titleLen) return -1;
 
-        int idx = key.Initials.IndexOf(q, StringComparison.Ordinal);
-        if (idx < 0) return false;
+        int state = tIdx * qStride + qPos;
+        if (failedStates.Contains(state)) return -1;
 
-        var rawSpans = new List<MatchHighlightSpan>(q.Length);
-        for (int i = 0; i < q.Length; i++)
+        char tc = title[tIdx];
+        string? py = charPinyins[tIdx];
+        int remaining = q.Length - qPos;
+
+        if (!string.IsNullOrEmpty(py))
         {
-            var token = key.Tokens[key.InitialTokenIndices[idx + i]];
-            rawSpans.Add(new MatchHighlightSpan(token.SourceStart, token.SourceLength));
+            // 汉字位置：允许匹配原字、完整音节（或末尾前缀）、或单字拼音首字母
+            if (char.ToLowerInvariant(tc) == q[qPos])
+            {
+                int end = MatchContiguousAt(title, charPinyins, titleLen, q, tIdx + 1, qPos + 1, failedStates, qStride);
+                if (end >= 0) return end;
+            }
+
+            var qRemainSpan = q.AsSpan(qPos);
+            if (remaining <= py.Length)
+            {
+                if (py.AsSpan().StartsWith(qRemainSpan, StringComparison.Ordinal))
+                    return tIdx + 1;
+            }
+            else if (qRemainSpan.StartsWith(py.AsSpan(), StringComparison.Ordinal))
+            {
+                int end = MatchContiguousAt(title, charPinyins, titleLen, q, tIdx + 1, qPos + py.Length, failedStates, qStride);
+                if (end >= 0) return end;
+            }
+
+            if (py.Length > 1 && q[qPos] == py[0])
+            {
+                int end = MatchContiguousAt(title, charPinyins, titleLen, q, tIdx + 1, qPos + 1, failedStates, qStride);
+                if (end >= 0) return end;
+            }
         }
-        highlights = MergeSpans(rawSpans);
-        return true;
+        else if (char.ToLowerInvariant(tc) == q[qPos])
+        {
+            int end = MatchContiguousAt(title, charPinyins, titleLen, q, tIdx + 1, qPos + 1, failedStates, qStride);
+            if (end >= 0) return end;
+        }
+
+        failedStates.Add(state);
+        return -1;
     }
 
     private static bool IsLikelyHexHash(string text)
@@ -381,17 +341,6 @@ public static class SearchMatcher
         }
 
         return bestIndices.Count == needle.Length;
-    }
-
-    private static IReadOnlyList<MatchHighlightSpan> MergeTokenSpans(
-        IReadOnlyList<SearchToken> tokens,
-        int startToken,
-        int endToken)
-    {
-        var raw = new List<MatchHighlightSpan>(endToken - startToken + 1);
-        for (int i = startToken; i <= endToken; i++)
-            raw.Add(new MatchHighlightSpan(tokens[i].SourceStart, tokens[i].SourceLength));
-        return MergeSpans(raw);
     }
 
     public static IReadOnlyList<MatchHighlightSpan> MergeSpans(IReadOnlyList<MatchHighlightSpan> spans)

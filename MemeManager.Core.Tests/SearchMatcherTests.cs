@@ -16,8 +16,7 @@ public class SearchMatcherTests
 
         Assert.Equal(SearchTextScript.Ascii, key.Script);
         Assert.False(key.HasChinese);
-        Assert.Empty(key.Tokens);
-        Assert.Equal(string.Empty, key.Initials);
+        Assert.Empty(key.CharPinyins);
     }
 
     [Fact]
@@ -27,8 +26,9 @@ public class SearchMatcherTests
 
         Assert.Equal(SearchTextScript.Mixed, key.Script);
         Assert.True(key.HasChinese);
-        Assert.Equal("hyym", key.Initials);
-        Assert.Equal(new[] { "hello", "yin", "yue", "mao" }, key.Tokens.Select(t => t.Text));
+        Assert.Equal(
+            new string?[] { null, null, null, null, null, null, "yin", "yue", "mao" },
+            key.CharPinyins);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public class SearchMatcherTests
         var scatKey = SearchMatcher.BuildKey(scattered);
         Assert.False(SearchMatcher.TryMatch(scattered, scatKey, "zzzzzzzz", out _));
 
-        const string title = "开心音乐猫"; // kxyym
+        const string title = "开心音乐猫";
         var key = SearchMatcher.BuildKey(title);
         Assert.False(SearchMatcher.TryMatch(title, key, "kym", out _));
         Assert.True(SearchMatcher.TryMatch(title, key, "yym", out var seqSpans));
@@ -141,5 +141,39 @@ public class SearchMatcherTests
 
         Assert.True(SearchMatcher.TryMatch(title, key, "yiny", out var spans));
         Assert.Equal("音乐", ExtractHighlighted(title, spans));
+    }
+
+    [Fact]
+    public void TryMatch_MixedAsciiChineseAndInterleaved_MatchesContiguously()
+    {
+        // 英文 → 中文
+        const string llm = "LLM大家庭";
+        var llmKey = SearchMatcher.BuildKey(llm);
+        Assert.True(SearchMatcher.TryMatch(llm, llmKey, "llmdjt", out var s1));
+        Assert.Equal("LLM大家庭", ExtractHighlighted(llm, s1));
+        Assert.True(SearchMatcher.TryMatch(llm, llmKey, "llm大j", out var s2));
+        Assert.Equal("LLM大家", ExtractHighlighted(llm, s2));
+
+        // 含标点英文 → 中文
+        const string game = "AA.exe轴心国与同盟国";
+        var gameKey = SearchMatcher.BuildKey(game);
+        Assert.True(SearchMatcher.TryMatch(game, gameKey, "aa.exez", out var s3));
+        Assert.Equal("AA.exe轴", ExtractHighlighted(game, s3));
+
+        // 中文 → 英文
+        const string catLlm = "大家庭LLM";
+        var catLlmKey = SearchMatcher.BuildKey(catLlm);
+        Assert.True(SearchMatcher.TryMatch(catLlm, catLlmKey, "djtllm", out var s4));
+        Assert.Equal("大家庭LLM", ExtractHighlighted(catLlm, s4));
+        Assert.True(SearchMatcher.TryMatch(catLlm, catLlmKey, "djtl", out var s5));
+        Assert.Equal("大家庭L", ExtractHighlighted(catLlm, s5));
+
+        // 中英连续穿插
+        const string interleaved = "我的Claude猫LLM";
+        var intKey = SearchMatcher.BuildKey(interleaved);
+        Assert.True(SearchMatcher.TryMatch(interleaved, intKey, "wdclaudemllm", out var s6));
+        Assert.Equal("我的Claude猫LLM", ExtractHighlighted(interleaved, s6));
+        Assert.True(SearchMatcher.TryMatch(interleaved, intKey, "我的claude猫l", out var s7));
+        Assert.Equal("我的Claude猫L", ExtractHighlighted(interleaved, s7));
     }
 }

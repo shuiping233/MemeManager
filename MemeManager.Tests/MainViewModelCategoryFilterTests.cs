@@ -355,4 +355,18 @@ public class MainViewModelCategoryFilterTests
         vm.ApplyCategoryFilter(null);
         Assert.All(vm.CategoryList, c => Assert.Empty(c.HighlightSpans));
     }
+
+    [Fact]
+    public void ApplyCategoryFilter_SupportsMixedAsciiAndChineseContiguousMatch()
+    {
+        var vm = CreateViewModelWith("LLM大家庭", "大家庭LLM");
+
+        vm.ApplyCategoryFilter("llmdjt");
+        Assert.Equal(new[] { "LLM大家庭" }, ViewNames(vm));
+        var span1 = Assert.Single(vm.CategoryList[0].HighlightSpans);
+        Assert.Equal("LLM大家庭", vm.CategoryList[0].Name.Substring(span1.Start, span1.Length));
+
+        vm.ApplyCategoryFilter("djtllm");
+        Assert.Equal(new[] { "大家庭LLM" }, ViewNames(vm));
+    }
 }
