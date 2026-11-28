@@ -585,6 +585,9 @@ public class MemeDataEngine(ConfigService _config)
         foreach (var dir in sourceDirs)
             sourceMetas[dir] = (await LoadCategoryMetadataAsync(dir), false);
 
+        if (sourceDirs.Count > 0)
+            Directory.CreateDirectory(targetDir);
+
         var plans = new List<MovePlan>(list.Count);
 
         var movePo = new ParallelOptions { MaxDegreeOfParallelism = ImportParallelism };
