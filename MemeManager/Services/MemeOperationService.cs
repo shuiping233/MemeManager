@@ -1,6 +1,5 @@
 using MemeManager.Infrastructure;
 using MemeManager.Models;
-using MemeManager.Views;
 
 namespace MemeManager.Services;
 
@@ -24,10 +23,10 @@ public interface IMemeOperationUi
 public class MemeOperationService
 {
     private readonly MemeDataEngine _engine;
-    private readonly ImageBatchOperationRunner _runner;
+    private readonly IBatchOperationRunner _runner;
     private readonly IMemeOperationUi _ui;
 
-    public MemeOperationService(MemeDataEngine engine, ImageBatchOperationRunner runner, IMemeOperationUi ui)
+    public MemeOperationService(MemeDataEngine engine, IBatchOperationRunner runner, IMemeOperationUi ui)
     {
         _engine = engine;
         _runner = runner;

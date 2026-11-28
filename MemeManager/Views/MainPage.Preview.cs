@@ -198,7 +198,7 @@ public sealed partial class MainPage
             double ph = child.DesiredSize.Height;
 
             var workArea = App.MainWindow.GetWorkAreaInWindowCoords();
-            var (x, y, placement) = Utils.PlacePopup(
+            var (x, y, placement) = PopupPlacementHelper.PlacePopup(
                 anchorRect, pw, ph, workArea, Placement.Above);
 
             PreviewPopup.HorizontalOffset = x;

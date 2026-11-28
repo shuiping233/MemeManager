@@ -51,7 +51,7 @@ public static class AppConstants
 
     // 分类名为空/非法时的兜底分类名（走 i18n），公开供 UI 层在“全部表情”视图下
     // 将外部拖入的图片归入此分类（而非误用视图标记值）。
-    public static string UncategorizedCategory => Localization.Get("Category_Uncategorized");
+    public static string UncategorizedCategory => CoreLocalization.Get("Category_Uncategorized");
 
     // 统一图片扩展名白名单（全项目唯一来源）：按 WIC（Windows 图像组件）可解码格式维护。
     // 导入/拖放/粘贴入口、metadata 加载过滤、FileWatcher 跟踪、OpenMeme 兜底均引用此处，

@@ -1,20 +1,9 @@
 using System.Diagnostics;
 using MemeManager.Infrastructure;
+using MemeManager.Models;
 using Microsoft.UI.Xaml.Controls;
 
 namespace MemeManager.Views;
-
-/// <summary>
-/// 批量操作的进度状态快照。只承载“事实”，不含任何派生数据
-/// （速度 / 百分比 / ETA 等均由 BatchProgressHelper 依据时间轴计算）。
-/// </summary>
-/// <param name="Completed">已处理到的 item 数（不会超过 Total）。</param>
-/// <param name="Total">总 item 数；未知或无需百分比时可传 0。</param>
-/// <param name="CurrentItemName">当前正在处理的条目名（如文件名）；无则不传。</param>
-public sealed record BatchProgress(
-    uint Completed,
-    uint Total,
-    string? CurrentItemName = null);
 
 /// <summary>
 /// 批量操作进度条的“状态解释器”：接收业务层报告的 BatchProgress（事实），

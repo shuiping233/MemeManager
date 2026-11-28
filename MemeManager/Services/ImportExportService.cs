@@ -1,6 +1,5 @@
 using MemeManager.Infrastructure;
 using MemeManager.Models;
-using MemeManager.Views;
 
 namespace MemeManager.Services;
 
@@ -22,10 +21,10 @@ public interface IImportExportUi
 public class ImportExportService
 {
     private readonly MemeDataEngine _engine;
-    private readonly ImageBatchOperationRunner _runner;
+    private readonly IBatchOperationRunner _runner;
     private readonly IImportExportUi _ui;
 
-    public ImportExportService(MemeDataEngine engine, ImageBatchOperationRunner runner, IImportExportUi ui)
+    public ImportExportService(MemeDataEngine engine, IBatchOperationRunner runner, IImportExportUi ui)
     {
         _engine = engine;
         _runner = runner;

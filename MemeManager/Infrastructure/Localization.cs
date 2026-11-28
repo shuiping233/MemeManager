@@ -6,6 +6,11 @@ namespace MemeManager.Infrastructure;
 // 支持非打包部署、不依赖会崩的 PrimaryLanguageOverride、可运行时切换语言。
 public static class Localization
 {
+    static Localization()
+    {
+        CoreLocalization.SetProvider(Get);
+    }
+
     public static ILocalizer? Instance { get; private set; }
 
     public static async Task InitializeAsync()

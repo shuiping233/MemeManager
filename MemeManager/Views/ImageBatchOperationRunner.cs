@@ -5,18 +5,6 @@ using Microsoft.UI.Dispatching;
 namespace MemeManager.Views;
 
 /// <summary>
-/// 批量操作类型。决定进度条阈值、是否为“写操作”（需占用写入锁）以及
-/// 完成后默认的 UI 刷新策略。
-/// </summary>
-public enum BatchOperationKind
-{
-    Import,
-    Export,
-    Move,
-    Delete
-}
-
-/// <summary>
 /// 批量操作所需的 UI 侧回调集合。由于进度完成后需要在 UI 线程统一刷新图片控件，
 /// 而 runner 本身不持有 MainWindow 的私有方法，故由 MainWindow 在构造时注入这些回调。
 /// 所有回调都保证在 UI 线程执行。
@@ -46,7 +34,7 @@ public sealed class BatchUiContext
 ///    - Export：不改缓存，无需刷新。
 ///    - Move / Delete：从当前视图移除受影响项 + 更新分类计数。
 /// </summary>
-public sealed class ImageBatchOperationRunner
+public sealed class ImageBatchOperationRunner : IBatchOperationRunner
 {
     // 各操作的进度条显示阈值（低于该数量不弹 InfoBar）
     private const int ImportThreshold = 5;

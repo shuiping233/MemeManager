@@ -34,6 +34,7 @@ public partial class App : Application
 
     public App()
     {
+        CoreLocalization.SetProvider(Localization.Get);
         Services = ConfigureServices();
         InitializeComponent();
 
