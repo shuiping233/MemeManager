@@ -37,13 +37,9 @@ public class MemeDataEngine(ConfigService _config)
     private int _writeBusy;
     public bool IsBusyWriting => _writeBusy != 0;
 
-    private readonly List<MemeModel> _memeCache = new();
+    private readonly MemeDataCache _cache = new();
 
     public FileWatcher? Watcher { get; private set; }
-
-    private readonly Dictionary<string, List<string>> _titleReverseMap = new(StringComparer.OrdinalIgnoreCase);
-
-    private readonly Dictionary<string, uint> _categoryOrder = new(StringComparer.OrdinalIgnoreCase);
 
     public string BaseDir => _baseDir;
 
@@ -126,8 +122,7 @@ public class MemeDataEngine(ConfigService _config)
 
     private void LoadAllMetadataCore()
     {
-        _memeCache.Clear();
-        _titleReverseMap.Clear();
+        _cache.ClearMemes();
 
         var dirs = Directory.GetDirectories(_baseDir);
         foreach (var dir in dirs)
@@ -137,6 +132,7 @@ public class MemeDataEngine(ConfigService _config)
             CategoryMetadata meta;
             if (File.Exists(metaPath))
             {
+                _cache.RegisterCategory(category);
                 try
                 {
                     var json = File.ReadAllText(metaPath);
@@ -179,84 +175,33 @@ public class MemeDataEngine(ConfigService _config)
                     Tags = kv.Value.Tags ?? new List<string>(),
                     Priority = kv.Value.Priority
                 };
-                _memeCache.Add(model);
-                IndexTitle(model);
+                _cache.AddMeme(model);
             }
         }
     }
 
-    private void IndexTitle(MemeModel meme)
-    {
-        if (string.IsNullOrWhiteSpace(meme.Title)) return;
-        if (!_titleReverseMap.TryGetValue(meme.Title, out var list))
-        {
-            list = new List<string>();
-            _titleReverseMap[meme.Title] = list;
-        }
-        list.Add(meme.FileName);
-    }
-
-    public IReadOnlyList<MemeModel> GetAllMemes() => _memeCache.ToList();
+    public IReadOnlyList<MemeModel> GetAllMemes() => _cache.GetAllMemes();
 
     public IReadOnlyList<MemeModel> GetMemes(string? category = null, string? keyword = null)
-    {
-        // 快照后再做延迟 LINQ 枚举，避免枚举过程中 _memeCache 被其它线程（导入/删除/文件监听）
-        // 并发修改导致 “Collection was modified” 崩溃。
-        IEnumerable<MemeModel> query = _memeCache.ToList();
+        => _cache.GetMemes(category, keyword);
 
-        if (!string.IsNullOrWhiteSpace(category))
-            query = query.Where(m => m.MatchesCategory(category));
-
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            query = query.Where(m => m.HasKeyword(keyword));
-        }
-
-        // “全部表情”视图（category 为空）：跨分类合并，需按“分类顺序 + 分类内优先级”复合排序，
-        // 否则各分类的 Priority 各自 1..N 会交错成乱序。合成键 = 分类顺序(高位 <<32) | 分类内优先级(低位)，
-        // 两者均越大越靠前；低位用 0xFFFFFFFF 掩码防 uint 符号扩展。
-        if (string.IsNullOrWhiteSpace(category))
-        {
-            return query
-                .OrderByDescending(m =>
-                        (_categoryOrder.TryGetValue(m.Category, out var catPrio) ? (long)catPrio : 0L) << 32
-                        | (m.Priority & 0xFFFFFFFFL))
-                .ThenByDescending(m => m.DateAdded)
-                .ToList();
-        }
-
-        return query.OrderByDescending(m => m.Priority).ThenByDescending(m => m.DateAdded).ToList();
-    }
+    public (Dictionary<string, int> counts, int total) ComputeCounts() => _cache.ComputeCounts();
 
     public IReadOnlyList<string> GetCategories()
     {
-        var set = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var m in _memeCache.ToList())
-            if (!string.IsNullOrWhiteSpace(m.Category)) set.Add(m.Category);
-
-        if (!Directory.Exists(_baseDir)) return set.ToArray();
-        foreach (var dir in Directory.GetDirectories(_baseDir))
+        IEnumerable<string>? diskCategories = null;
+        if (Directory.Exists(_baseDir))
         {
-            if (File.Exists(Path.Combine(dir, AppConstants.MetadataFileName)))
-                set.Add(Path.GetFileName(dir));
+            diskCategories = Directory.GetDirectories(_baseDir)
+                .Where(dir => File.Exists(Path.Combine(dir, AppConstants.MetadataFileName)))
+                .Select(Path.GetFileName)!;
         }
-
-        var result = set.ToArray();
-
-        result.Sort((a, b) =>
-        {
-            int pa = _categoryOrder.TryGetValue(a, out var va) ? (int)va : 0;
-            int pb = _categoryOrder.TryGetValue(b, out var vb) ? (int)vb : 0;
-            int cmp = pb.CompareTo(pa);
-            return cmp != 0 ? cmp : string.Compare(a, b, StringComparison.OrdinalIgnoreCase);
-        });
-        return result;
+        return _cache.GetCategories(diskCategories);
     }
 
     private async Task LoadCategoryOrderAsync()
     {
-        _categoryOrder.Clear();
+        var orders = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
         try
         {
             if (File.Exists(CategoryOrderPath))
@@ -267,7 +212,7 @@ public class MemeDataEngine(ConfigService _config)
                     var meta = JsonSerializer.Deserialize<CategoryOrderMetadata>(json, JsonOptions);
                     if (meta?.Categories != null)
                         foreach (var kv in meta.Categories)
-                            _categoryOrder[kv.Key] = kv.Value.Priority;
+                            orders[kv.Key] = kv.Value.Priority;
                 }
             }
         }
@@ -275,6 +220,7 @@ public class MemeDataEngine(ConfigService _config)
         {
             Logger.Log($"[Engine] 读取分类顺序失败: {ex.Message}");
         }
+        _cache.SetCategoryOrders(orders);
     }
 
     private async Task SaveCategoryOrderAsync()
@@ -284,9 +230,7 @@ public class MemeDataEngine(ConfigService _config)
             Directory.CreateDirectory(_baseDir);
             var meta = new CategoryOrderMetadata
             {
-                Categories = _categoryOrder.ToDictionary(
-                    kv => kv.Key,
-                    kv => new CategoryOrderEntry { Priority = kv.Value })
+                Categories = _cache.ExportCategoryOrderSnapshot()
             };
             var json = JsonSerializer.Serialize(meta, JsonOptions);
             await File.WriteAllTextAsync(CategoryOrderPath, json);
@@ -299,18 +243,12 @@ public class MemeDataEngine(ConfigService _config)
 
     public async Task ReorderCategoriesAsync(IReadOnlyList<string> orderedNames)
     {
-        uint p = (uint)orderedNames.Count;
-        foreach (var name in orderedNames)
-            _categoryOrder[name] = p--;
+        _cache.SetCategoryOrderList(orderedNames);
         await SaveCategoryOrderAsync();
     }
 
     public IReadOnlyList<string> ReverseLookupByTitle(string title)
-    {
-        if (_titleReverseMap.TryGetValue(title, out var list))
-            return list;
-        return new List<string>();
-    }
+        => _cache.ReverseLookupByTitle(title);
 
     public async Task<(MemeModel? model, bool duplicate)> ImportMemeAsync(string sourcePath, string category, string? title = null, List<string>? tags = null)
     {
@@ -330,20 +268,13 @@ public class MemeDataEngine(ConfigService _config)
 
             var categoryDir = SafePath.CombineChildPath(_baseDir, SanitizeCategory(category));
             var targetPath = Path.Combine(categoryDir, fileName);
-            var existing = _memeCache.FirstOrDefault(m =>
-                    m.Category.Equals(category, StringComparison.OrdinalIgnoreCase) && m.FileName.Equals(fileName, StringComparison.OrdinalIgnoreCase));
+            var existing = _cache.FindMeme(category, fileName);
             if (existing != null)
             {
                 if (!File.Exists(existing.LocalPath))
                 {
                     Logger.Log($"[Engine] 缓存命中但磁盘文件已缺失(可能曾被移出): 文件={fileName} 分类={category}，清除僵尸缓存后重新导入");
-                    _memeCache.Remove(existing);
-                    if (!string.IsNullOrWhiteSpace(existing.Title) &&
-                        _titleReverseMap.TryGetValue(existing.Title, out var rev))
-                    {
-                        rev.Remove(existing.FileName);
-                        if (rev.Count == 0) _titleReverseMap.Remove(existing.Title);
-                    }
+                    _cache.RemoveMeme(existing);
                 }
                 else
                 {
@@ -382,8 +313,7 @@ public class MemeDataEngine(ConfigService _config)
                 Priority = model.Priority
             };
 
-            _memeCache.Add(model);
-            IndexTitle(model);
+            _cache.AddMeme(model);
             await SaveCategoryMetadataAsync(categoryDir, meta);
             return (model, false);
         }
@@ -415,9 +345,7 @@ public class MemeDataEngine(ConfigService _config)
 
         var meta = await LoadCategoryMetadataAsync(categoryDir);
 
-        var existingByFile = _memeCache
-            .Where(m => m.Category.Equals(safeTarget, StringComparison.OrdinalIgnoreCase))
-            .ToDictionary(m => m.FileName, m => m, StringComparer.OrdinalIgnoreCase);
+        var existingByFile = _cache.GetCategoryFileMap(safeTarget);
 
         int imported = 0, duplicate = 0;
         MemeModel? duplicateModel = null;
@@ -499,13 +427,7 @@ public class MemeDataEngine(ConfigService _config)
 
             if (plan.Zombie && existingByFile.TryGetValue(plan.FileName, out var dead))
             {
-                _memeCache.Remove(dead);
-                if (!string.IsNullOrWhiteSpace(dead.Title) &&
-                    _titleReverseMap.TryGetValue(dead.Title, out var rev))
-                {
-                    rev.Remove(dead.FileName);
-                    if (rev.Count == 0) _titleReverseMap.Remove(dead.Title);
-                }
+                _cache.RemoveMeme(dead);
                 existingByFile.Remove(plan.FileName);
             }
 
@@ -533,8 +455,7 @@ public class MemeDataEngine(ConfigService _config)
                 Priority = model.Priority
             };
 
-            _memeCache.Add(model);
-            IndexTitle(model);
+            _cache.AddMeme(model);
             existingByFile[plan.FileName] = model;
             imported++;
             added.Add(model);
@@ -731,9 +652,7 @@ public class MemeDataEngine(ConfigService _config)
                     };
                     targetDirty = true;
 
-                    meme.Category = safeTarget;
-                    meme.LocalPath = plan.DestPath!;
-                    meme.Priority = targetMaxPriority;
+                    _cache.MoveMeme(meme, safeTarget, plan.DestPath!, targetMaxPriority);
 
                     break;
             }
@@ -790,14 +709,7 @@ public class MemeDataEngine(ConfigService _config)
             return false;
         }
 
-        foreach (var m in _memeCache)
-        {
-            if (m.Category.Equals(safeOld, StringComparison.OrdinalIgnoreCase))
-            {
-                m.Category = safeNew;
-                m.LocalPath = Path.Combine(newDir, m.FileName);
-            }
-        }
+        bool orderChanged = _cache.RenameCategory(safeOld, safeNew, fileName => Path.Combine(newDir, fileName));
 
         if (Config.LastCategory.Equals(safeOld, StringComparison.OrdinalIgnoreCase))
         {
@@ -805,12 +717,8 @@ public class MemeDataEngine(ConfigService _config)
             await SaveConfigAsync();
         }
 
-        if (_categoryOrder.TryGetValue(safeOld, out var prio))
-        {
-            _categoryOrder.Remove(safeOld);
-            _categoryOrder[safeNew] = prio;
+        if (orderChanged)
             await SaveCategoryOrderAsync();
-        }
 
         Logger.Log($"[Engine] 重命名分类: {oldName} -> {newName}");
         return true;
@@ -849,14 +757,8 @@ public class MemeDataEngine(ConfigService _config)
         if (changed)
             await SaveCategoryMetadataAsync(dir, meta);
 
-        foreach (var m in _memeCache)
-        {
-            if (m.Category.Equals(category, StringComparison.OrdinalIgnoreCase) &&
-                meta.Items.TryGetValue(m.FileName, out var e2))
-            {
-                m.Priority = e2.Priority;
-            }
-        }
+        var priorities = meta.Items.ToDictionary(kv => kv.Key, kv => kv.Value.Priority, StringComparer.OrdinalIgnoreCase);
+        _cache.UpdateCategoryPriorities(category, priorities);
     }
 
     public async Task RenameMemeAsync(MemeModel meme, string newTitle)
@@ -872,13 +774,7 @@ public class MemeDataEngine(ConfigService _config)
 
         await SaveCategoryMetadataAsync(dir, meta);
 
-        if (_titleReverseMap.TryGetValue(meme.Title, out var list))
-        {
-            list.Remove(meme.FileName);
-            if (list.Count == 0) _titleReverseMap.Remove(meme.Title);
-        }
-        meme.Title = title;
-        IndexTitle(meme);
+        _cache.RenameMemeTitle(meme, title);
     }
 
     public async Task DeleteMemesAsync(IEnumerable<MemeModel> memes, IProgress<BatchProgress>? progress = null)
@@ -908,34 +804,15 @@ public class MemeDataEngine(ConfigService _config)
             });
 
             foreach (var meme in groupList)
-            {
                 meta.Items.Remove(meme.FileName);
-                _memeCache.Remove(meme);
-                if (!string.IsNullOrWhiteSpace(meme.Title) &&
-                    _titleReverseMap.TryGetValue(meme.Title, out var revList))
-                {
-                    revList.Remove(meme.FileName);
-                    if (revList.Count == 0) _titleReverseMap.Remove(meme.Title);
-                }
-            }
+            _cache.RemoveMemes(groupList);
 
             await SaveCategoryMetadataAsync(categoryDir, meta);
         }
     }
 
     public void RemoveMemesFromCache(IEnumerable<MemeModel> memes)
-    {
-        foreach (var meme in memes)
-        {
-            _memeCache.Remove(meme);
-            if (!string.IsNullOrWhiteSpace(meme.Title) &&
-                _titleReverseMap.TryGetValue(meme.Title, out var list))
-            {
-                list.Remove(meme.FileName);
-                if (list.Count == 0) _titleReverseMap.Remove(meme.Title);
-            }
-        }
-    }
+        => _cache.RemoveMemes(memes);
 
     public async Task<bool> AddCategoryAsync(string category)
     {
@@ -951,7 +828,7 @@ public class MemeDataEngine(ConfigService _config)
             Directory.CreateDirectory(dir);
             await SaveCategoryMetadataAsync(dir, new CategoryMetadata());
 
-            _categoryOrder[trimmed] = 0;
+            _cache.AddCategory(trimmed);
             await SaveCategoryOrderAsync();
             Logger.Log($"[Engine] 创建分类: {trimmed}");
             return true;
@@ -991,21 +868,10 @@ public class MemeDataEngine(ConfigService _config)
 
         try
         {
-            var toRemove = _memeCache.Where(m => m.Category.Equals(category, StringComparison.OrdinalIgnoreCase)).ToList();
-            foreach (var m in toRemove)
-            {
-                _memeCache.Remove(m);
-                if (!string.IsNullOrWhiteSpace(m.Title) &&
-                    _titleReverseMap.TryGetValue(m.Title, out var list))
-                {
-                    list.Remove(m.FileName);
-                    if (list.Count == 0) _titleReverseMap.Remove(m.Title);
-                }
-            }
-
+            var safeCategory = SanitizeCategory(category);
             Directory.Delete(dir, recursive: true);
 
-            _categoryOrder.Remove(SanitizeCategory(category));
+            _cache.RemoveCategory(safeCategory);
             await SaveCategoryOrderAsync();
 
             Logger.Log($"[Engine] 删除分类: {category}");
@@ -1069,9 +935,9 @@ public class MemeDataEngine(ConfigService _config)
         return Convert.ToHexString(hashBytes).ToLowerInvariant();
     }
 
-    public async Task IncrementUsageAsync(string hash)
+    public Task IncrementUsageAsync(string hash)
     {
-        var meme = _memeCache.FirstOrDefault(m => m.Hash == hash);
-        if (meme != null) meme.UsageCount++;
+        _cache.IncrementUsage(hash);
+        return Task.CompletedTask;
     }
 }

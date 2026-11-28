@@ -28,17 +28,5 @@ public class CategoryService
     public Task<bool> RenameCategoryAsync(string oldName, string newName) =>
         _engine.RenameCategoryAsync(oldName, newName);
 
-    public (Dictionary<string, int> counts, int total) ComputeCounts()
-    {
-        var cache = _engine.GetAllMemes();
-        var counts = new Dictionary<string, int>(System.StringComparer.OrdinalIgnoreCase);
-        foreach (var m in cache)
-        {
-            if (counts.TryGetValue(m.Category, out int c))
-                counts[m.Category] = c + 1;
-            else
-                counts[m.Category] = 1;
-        }
-        return (counts, cache.Count);
-    }
+    public (Dictionary<string, int> counts, int total) ComputeCounts() => _engine.ComputeCounts();
 }
