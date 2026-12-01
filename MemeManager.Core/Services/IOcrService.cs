@@ -37,4 +37,6 @@ public interface IOcrService
 {
     Task<OcrResult> RecognizeAsync(string imagePath, string? title = null, CancellationToken ct = default);
     void UnloadModel();
+    void ScheduleUnload(TimeSpan delay);
+    void CancelScheduledUnload();
 }

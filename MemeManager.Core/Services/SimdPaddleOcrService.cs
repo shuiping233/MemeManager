@@ -11,6 +11,8 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
     private const string ModelName = "ChineseV6Tiny";
     private readonly IImagePixelDecoder _decoder;
     private readonly SemaphoreSlim _initLock = new(1, 1);
+    private readonly object _unloadSync = new();
+    private CancellationTokenSource? _unloadCts;
     private PaddleOcrAll? _engine;
     private int _activeRuns;
     private bool _disposed;
@@ -98,6 +100,7 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
     private async Task<PaddleOcrAll> GetOrCreateEngineAsync(CancellationToken ct)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        CancelScheduledUnload();
         if (_engine is not null)
             return _engine;
 
@@ -172,6 +175,49 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
         _ => ImagePixelFormat.Bgra32
     };
 
+    public void ScheduleUnload(TimeSpan delay)
+    {
+        if (_disposed || _engine is null) return;
+        if (delay <= TimeSpan.Zero)
+        {
+            UnloadModel();
+            return;
+        }
+
+        CancellationToken token;
+        lock (_unloadSync)
+        {
+            if (_disposed || _engine is null) return;
+            _unloadCts?.Cancel();
+            _unloadCts?.Dispose();
+            _unloadCts = new CancellationTokenSource();
+            token = _unloadCts.Token;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(delay, token).ConfigureAwait(false);
+                if (!token.IsCancellationRequested)
+                    UnloadModel();
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, CancellationToken.None);
+    }
+
+    public void CancelScheduledUnload()
+    {
+        lock (_unloadSync)
+        {
+            _unloadCts?.Cancel();
+            _unloadCts?.Dispose();
+            _unloadCts = null;
+        }
+    }
+
     public void UnloadModel()
     {
         if (_disposed || _engine is null) return;
@@ -195,6 +241,7 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        CancelScheduledUnload();
         _engine?.Dispose();
         _engine = null;
         _initLock.Dispose();

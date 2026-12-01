@@ -542,6 +542,7 @@ public sealed partial class MainWindow : Window
         // 窗口重新可见：立即取消后台回收（待执行与进行中的都停），
         // 避免刚显示就付缺页重新调入的代价、也避免隐藏态维护在可见后继续活动。
         _memoryReclaimer.EndHiddenSession();
+        App.GetService<IOcrService>().CancelScheduledUnload();
 
         // 已可见（且非最小化）则跳过，避免重复显示导致的状态/清理错位
         if (NativeMethods.IsWindowVisible(_hWnd) && !NativeMethods.IsIconic(_hWnd))
@@ -626,7 +627,6 @@ public sealed partial class MainWindow : Window
         // 所有控件访问完成后，最后卸载表情网格/分类面板整棵子树。
         // 必须放在 SuspendWindowInteractions 之后——它内部要写 MemeGridView/CategoryList 的拖拽开关
         CurrentMainPage?.SetUiLoaded(false);
-        App.GetService<IOcrService>().UnloadModel();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();
@@ -641,6 +641,7 @@ public sealed partial class MainWindow : Window
         // 交给后台回收策略：延迟做一次回收（总开关见 AppConfig.AggressiveBackgroundReclaim——
         // 关闭时本调用直接返回，隐藏流程即保持"只做 x:Load 卸载 + 一次 GC"的原有行为）。
         _memoryReclaimer.BeginHiddenSession();
+        App.GetService<IOcrService>().ScheduleUnload(AppConstants.WorkingSetTrimDelay);
     }
 
     /// <summary>

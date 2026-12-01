@@ -59,6 +59,7 @@ public class SimdPaddleOcrServiceTests
     {
         using var ocr = new SimdPaddleOcrService(new NullDecoder());
         ocr.UnloadModel();
-        ocr.UnloadModel();
+        ocr.ScheduleUnload(TimeSpan.FromSeconds(5));
+        ocr.CancelScheduledUnload();
     }
 }
