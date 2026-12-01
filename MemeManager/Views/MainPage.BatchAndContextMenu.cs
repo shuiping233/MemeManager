@@ -163,14 +163,14 @@ public sealed partial class MainPage
             vm.Title = imported.Title;
     }
 
-    // IImportExportUi：批量导入（≥2 张）弹出多图编辑/重命名/OCR 对话框。
+    // IImportExportUi：批量导入（≥2 张）立即弹出多图编辑/重命名/OCR 对话框（哈希预计算在弹窗内异步带进度条执行）。
     public async Task<IReadOnlyList<BatchImportItemSpec>?> PromptBatchImportAsync(
-        IReadOnlyList<PreparedImportItem> items, string defaultCategory)
+        IReadOnlyList<string> imagePaths, string defaultCategory)
     {
-        if (this.XamlRoot == null || items.Count == 0) return null;
+        if (this.XamlRoot == null || imagePaths.Count == 0) return null;
 
         var vm = new BatchImportViewModel(
-            items,
+            Array.Empty<PreparedImportItem>(),
             ViewModel.AllCategoryNames,
             defaultCategory,
             (cat, fileName) => _engine.FindExistingMemeInCategory(cat, fileName),
@@ -181,7 +181,8 @@ public sealed partial class MainPage
             vm,
             ConfigService,
             this.XamlRoot,
-            autoRunOcr: ConfigService.Config.AutoOcrOnImport);
+            autoRunOcr: ConfigService.Config.AutoOcrOnImport,
+            prepareWork: (progress, ct) => _engine.PrepareImportItemsAsync(imagePaths, progress, ct));
 
         bool confirmed = false;
         dialog.PrimaryButtonClick += (_, _) => confirmed = true;

@@ -468,14 +468,19 @@ public class MemeDataEngine(ConfigService _config)
         return new ImportResult(imported, duplicate, duplicateModel, added);
     }
 
-    public async Task<IReadOnlyList<PreparedImportItem>> PrepareImportItemsAsync(IEnumerable<string> sourcePaths)
+    public async Task<IReadOnlyList<PreparedImportItem>> PrepareImportItemsAsync(
+        IEnumerable<string> sourcePaths,
+        IProgress<BatchProgress>? progress = null,
+        CancellationToken ct = default)
     {
         var list = sourcePaths.Where(p => File.Exists(p) && AppConstants.IsImage(Path.GetExtension(p))).ToList();
-        if (list.Count == 0) return Array.Empty<PreparedImportItem>();
+        uint total = (uint)list.Count;
+        if (total == 0) return Array.Empty<PreparedImportItem>();
 
         var results = new PreparedImportItem?[list.Count];
-        var po = new ParallelOptions { MaxDegreeOfParallelism = ImportParallelism };
-        await Parallel.ForEachAsync(Enumerable.Range(0, list.Count), po, async (index, _) =>
+        long done = 0;
+        var po = new ParallelOptions { MaxDegreeOfParallelism = ImportParallelism, CancellationToken = ct };
+        await Parallel.ForEachAsync(Enumerable.Range(0, list.Count), po, async (index, token) =>
         {
             var sourcePath = list[index];
             try
@@ -489,6 +494,8 @@ public class MemeDataEngine(ConfigService _config)
             {
                 Logger.Log($"[Engine] 预计算导入哈希失败: {sourcePath} {ex.Message}");
             }
+            var d = (uint)Interlocked.Increment(ref done);
+            progress?.Report(new BatchProgress(d, total));
         });
 
         return results.Where(r => r != null).Select(r => r!).ToList();

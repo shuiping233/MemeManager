@@ -18,6 +18,7 @@ public sealed partial class BatchImportDialog : AppContentDialog
     private readonly Stretch _thumbnailStretch;
     private readonly CancellationTokenSource _ocrCts = new();
     private readonly bool _autoRunOcr;
+    private readonly Func<IProgress<BatchProgress>, CancellationToken, Task<IReadOnlyList<PreparedImportItem>>>? _prepareWork;
     private bool _suppressComboApply = true;
     private bool _syncingSelection;
 
@@ -27,10 +28,12 @@ public sealed partial class BatchImportDialog : AppContentDialog
         BatchImportViewModel viewModel,
         ConfigService configService,
         XamlRoot xamlRoot,
-        bool autoRunOcr)
+        bool autoRunOcr,
+        Func<IProgress<BatchProgress>, CancellationToken, Task<IReadOnlyList<PreparedImportItem>>>? prepareWork = null)
     {
         ViewModel = viewModel;
         _autoRunOcr = autoRunOcr;
+        _prepareWork = prepareWork;
         _previewHelper = new ImagePreviewPopupHelper(configService);
         _thumbnailStretch = ToStretch(ImageStretchModeHelper.Parse(configService.Config.ImageStretch));
 
@@ -39,8 +42,8 @@ public sealed partial class BatchImportDialog : AppContentDialog
         Resources["ContentDialogMaxWidth"] = AppConstants.BatchDialogMaxWidth;
         Resources["ContentDialogMaxHeight"] = AppConstants.BatchDialogMaxHeight;
         RootGrid.MinWidth = AppConstants.BatchDialogMinWidth;
-        ListScrollViewer.MinHeight = AppConstants.BatchDialogListMinHeight;
-        ListScrollViewer.MaxHeight = AppConstants.BatchDialogListMaxHeight;
+        ListContainerGrid.MinHeight = AppConstants.BatchDialogListMinHeight;
+        UpdateGroupListMaxHeights();
 
         var selectionMode = configService.Config.ExplorerStyleMultiSelect
             ? ListViewSelectionMode.Extended
@@ -48,6 +51,7 @@ public sealed partial class BatchImportDialog : AppContentDialog
         DuplicateListView.SelectionMode = selectionMode;
         NewListView.SelectionMode = selectionMode;
         ViewModel.SelectionSynced += OnViewModelSelectionSynced;
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
 
         Title = Localization.Get("BatchImport_Title");
         PrimaryButtonText = Localization.Get("BatchImport_Confirm");
@@ -56,11 +60,18 @@ public sealed partial class BatchImportDialog : AppContentDialog
         XamlRoot = xamlRoot;
         RequestedTheme = DialogHelper.DialogTheme;
 
+        if (_prepareWork != null)
+        {
+            ViewModel.IsPreparing = true;
+            IsPrimaryButtonEnabled = false;
+        }
+
         Opened += OnDialogOpened;
         Closing += (_, _) => _previewHelper.Hide();
         Closed += (_, _) =>
         {
             ViewModel.SelectionSynced -= OnViewModelSelectionSynced;
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _ocrCts.Cancel();
             _ocrCts.Dispose();
             _previewHelper.Dispose();
@@ -75,12 +86,74 @@ public sealed partial class BatchImportDialog : AppContentDialog
         _ => Stretch.UniformToFill
     };
 
-    private void OnDialogOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
+    private async void OnDialogOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
     {
         _suppressComboApply = false;
+        if (_prepareWork != null)
+        {
+            try
+            {
+                PreparingStatusText.Text = string.Format(Localization.Get("BatchImport_Preparing"), 0, 0);
+                long lastReportTicks = 0;
+                var progress = new Progress<BatchProgress>(p =>
+                {
+                    long now = Environment.TickCount64;
+                    if (p.Completed < p.Total && now - lastReportTicks < 33) return;
+                    lastReportTicks = now;
+
+                    if (p.Total > 0)
+                    {
+                        PreparingProgressBar.Maximum = p.Total;
+                        PreparingProgressBar.Value = p.Completed;
+                    }
+                    PreparingStatusText.Text = string.Format(Localization.Get("BatchImport_Preparing"), p.Completed, p.Total);
+                });
+                var prepared = await _prepareWork(progress, _ocrCts.Token);
+                if (_ocrCts.IsCancellationRequested) return;
+                ViewModel.LoadPreparedItems(prepared);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            finally
+            {
+                ViewModel.IsPreparing = false;
+                IsPrimaryButtonEnabled = (ViewModel.DuplicateItems.Count + ViewModel.NewItems.Count) > 0;
+            }
+        }
+
         OnViewModelSelectionSynced();
         if (_autoRunOcr)
             _ = ViewModel.RunBatchOcrAsync(ViewModel.GetCheckedEditableItems(), _ocrCts.Token);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(BatchImportViewModel.HasDuplicateItems)
+            or nameof(BatchImportViewModel.HasNewItems)
+            or nameof(BatchImportViewModel.IsDuplicateGroupExpanded)
+            or nameof(BatchImportViewModel.IsNewGroupExpanded))
+        {
+            UpdateGroupListMaxHeights();
+        }
+    }
+
+    private void UpdateGroupListMaxHeights()
+    {
+        bool dupVisible = ViewModel.HasDuplicateItems && ViewModel.IsDuplicateGroupExpanded;
+        bool newVisible = ViewModel.HasNewItems && ViewModel.IsNewGroupExpanded;
+        double totalMax = AppConstants.BatchDialogListMaxHeight - 80;
+        if (dupVisible && newVisible)
+        {
+            DuplicateListView.MaxHeight = totalMax * 0.48;
+            NewListView.MaxHeight = totalMax * 0.52;
+        }
+        else
+        {
+            DuplicateListView.MaxHeight = totalMax;
+            NewListView.MaxHeight = totalMax;
+        }
     }
 
     private void OnViewModelSelectionSynced()
@@ -98,8 +171,21 @@ public sealed partial class BatchImportDialog : AppContentDialog
         }
     }
 
-    private static void SyncListViewSelection(ListView listView, IEnumerable<BatchImportItemViewModel> items)
+    private static void SyncListViewSelection(ListView listView, IReadOnlyList<BatchImportItemViewModel> items)
     {
+        if (items.Count > 0 && items.All(i => i.IsChecked))
+        {
+            if (listView.SelectedItems.Count != items.Count)
+                listView.SelectAll();
+            return;
+        }
+        if (items.All(i => !i.IsChecked))
+        {
+            if (listView.SelectedItems.Count > 0)
+                listView.SelectedItems.Clear();
+            return;
+        }
+
         foreach (var item in items)
         {
             bool selected = listView.SelectedItems.Contains(item);

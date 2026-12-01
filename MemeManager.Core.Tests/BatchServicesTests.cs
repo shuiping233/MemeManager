@@ -132,7 +132,7 @@ public sealed class BatchServicesTests : IDisposable
         }
 
         public Task<IReadOnlyList<BatchImportItemSpec>?> PromptBatchImportAsync(
-            IReadOnlyList<PreparedImportItem> items, string defaultCategory) =>
+            IReadOnlyList<string> imagePaths, string defaultCategory) =>
             Task.FromResult<IReadOnlyList<BatchImportItemSpec>?>(null);
     }
 

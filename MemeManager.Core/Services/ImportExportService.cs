@@ -18,7 +18,7 @@ public interface IImportExportUi
     Task ShowSingleImportDuplicateAsync(MemeModel duplicate);
     Task PromptSingleImportRenameAsync(MemeModel imported);
     Task<IReadOnlyList<BatchImportItemSpec>?> PromptBatchImportAsync(
-        IReadOnlyList<PreparedImportItem> items, string defaultCategory);
+        IReadOnlyList<string> imagePaths, string defaultCategory);
 }
 
 public class ImportExportService
@@ -73,10 +73,7 @@ public class ImportExportService
 
         if (total > 1 && promptMode == ImportRenamePromptMode.SingleAndBatch)
         {
-            var prepared = await _engine.PrepareImportItemsAsync(list);
-            if (prepared.Count == 0) return;
-
-            var specs = await _ui.PromptBatchImportAsync(prepared, category);
+            var specs = await _ui.PromptBatchImportAsync(list, category);
             if (specs == null || specs.Count == 0) return;
 
             ImportResult batchResult = ImportResult.Empty;
@@ -121,7 +118,6 @@ public class ImportExportService
     private async Task RunSilentOcrAsync(IReadOnlyList<MemeModel> added)
     {
         if (_ocr == null) return;
-        int processed = 0;
         foreach (var model in added)
         {
             try
@@ -134,12 +130,7 @@ public class ImportExportService
             {
                 Logger.Log($"[OCR] 静默识别失败({model.LocalPath}): {ex.Message}");
             }
-            processed++;
-            if (processed % 10 == 0)
-                GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
         }
-        if (processed >= 10)
-            GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
     }
 
     // 批量导出：copy 语义，不占用写入锁（不改缓存/源文件）。

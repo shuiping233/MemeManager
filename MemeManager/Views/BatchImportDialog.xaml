@@ -81,12 +81,33 @@
             </Grid>
         </Border>
 
-        <!-- 虚拟列表区域 -->
-        <ScrollViewer x:Name="ListScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="12">
+        <!-- 准备阶段居中进度条（直接放在 RootGrid Row 1，Height="*" 确保上下左右居中） -->
+        <StackPanel x:Name="PreparingOverlay"
+                    Grid.Row="1"
+                    Spacing="10"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="{x:Bind ViewModel.IsPreparing, Mode=OneWay}">
+            <ProgressBar x:Name="PreparingProgressBar"
+                         Width="320"
+                         Minimum="0"
+                         Maximum="100"
+                         Value="0"/>
+            <TextBlock x:Name="PreparingStatusText"
+                       HorizontalAlignment="Center"
+                       Opacity="0.8"/>
+        </StackPanel>
+
+        <!-- 虚拟列表区域（不用外层 ScrollViewer，保证内部 ListView 拥有有限高度以启用 UI 虚拟化） -->
+        <Grid x:Name="ListContainerGrid" Grid.Row="1" RowSpacing="10"
+              Visibility="{x:Bind ViewModel.IsReady, Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
                 <!-- 重复项分组 -->
-                <Expander HorizontalAlignment="Stretch"
+                <Expander Grid.Row="0" HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch"
                           Padding="4"
                           IsExpanded="{x:Bind ViewModel.IsDuplicateGroupExpanded, Mode=TwoWay}"
@@ -212,7 +233,7 @@
                 </Expander>
 
                 <!-- 新增项分组 -->
-                <Expander HorizontalAlignment="Stretch"
+                <Expander Grid.Row="1" HorizontalAlignment="Stretch"
                           HorizontalContentAlignment="Stretch"
                           Padding="4"
                           IsExpanded="{x:Bind ViewModel.IsNewGroupExpanded, Mode=TwoWay}"
@@ -291,7 +312,7 @@
                                                  MaxLength="256"
                                                  TextWrapping="Wrap"
                                                  AcceptsReturn="False"
-                                                 MaxHeight="72"
+                                                 MaxHeight="50"
                                                  Paste="TitleBox_Paste"/>
                                     </StackPanel>
                                     <Button Grid.Column="4" VerticalAlignment="Center"
@@ -305,7 +326,6 @@
                     </ListView>
                 </Expander>
 
-            </StackPanel>
-        </ScrollViewer>
+        </Grid>
     </Grid>
 </local:AppContentDialog>
