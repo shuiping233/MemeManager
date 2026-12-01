@@ -84,7 +84,8 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
     public Func<CategoryViewModel, Task<string?>>? PromptRenameCategoryRequested { get; set; }
 
     // 重命名分类失败提示请求：Page 订阅，用 DialogHelper 弹失败提示。
-    public Action<CategoryViewModel>? RenameCategoryFailedRequested { get; set; }
+    public Action<string>? RenameCategoryExistsRequested { get; set; }
+    public Action? RenameCategoryFailedRequested { get; set; }
 
     // 在文件资源管理器中打开分类对应文件夹（纯逻辑，无需弹窗）。
     [RelayCommand]
@@ -115,7 +116,7 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
         CategoriesChangedRequested?.Invoke();
     }
 
-    // 重命名分类：输入弹窗 → 同名校验 → 调 DataEngine 改名 → 同步 VM 属性与当前分类 → 通知刷新。
+    // 重命名分类：输入弹窗 → 合法性校验 → 同名校验 → 调 DataEngine 改名 → 同步 VM 属性与当前分类 → 通知刷新。
     [RelayCommand]
     private async Task RenameCategoryAsync(CategoryViewModel cat)
     {
@@ -123,17 +124,25 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
         var newName = await PromptRenameCategoryRequested(cat);
         if (string.IsNullOrWhiteSpace(newName)) return;
 
+        newName = newName.Trim();
+        if (!FileNameValidator.IsValidCategoryName(newName))
+        {
+            if (InvalidCategoryNameRequested != null)
+                await InvalidCategoryNameRequested(newName);
+            return;
+        }
+
         if (newName.Equals(cat.Name, StringComparison.OrdinalIgnoreCase)
             || _allCategoryNames.Any(n => n.Equals(newName, StringComparison.OrdinalIgnoreCase)))
         {
-            RenameCategoryFailedRequested?.Invoke(cat);
+            RenameCategoryExistsRequested?.Invoke(newName);
             return;
         }
 
         bool ok = await categories.RenameCategoryAsync(cat.Name, newName);
         if (!ok)
         {
-            RenameCategoryFailedRequested?.Invoke(cat);
+            RenameCategoryFailedRequested?.Invoke();
             return;
         }
 

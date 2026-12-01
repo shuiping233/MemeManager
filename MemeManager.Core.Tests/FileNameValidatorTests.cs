@@ -94,4 +94,19 @@ public class FileNameValidatorTests
         // ".gitignore" 这类点开头名称是合法 Windows 文件名，不应误杀
         Assert.True(FileNameValidator.IsValidCategoryName("..hidden"));
     }
+
+    [Fact]
+    public void IsValidCategoryName_Utf8ByteLimit_Enforces128Bytes()
+    {
+        var exactAscii = new string('a', AppConstants.MaxCategoryNameUtf8Bytes);
+        var overAscii = new string('a', AppConstants.MaxCategoryNameUtf8Bytes + 1);
+        Assert.True(FileNameValidator.IsValidCategoryName(exactAscii));
+        Assert.False(FileNameValidator.IsValidCategoryName(overAscii));
+
+        // 每个中文字符占 3 个 UTF-8 字节：42 * 3 = 126 <= 128；43 * 3 = 129 > 128
+        var exactCjk = new string('中', 42);
+        var overCjk = new string('中', 43);
+        Assert.True(FileNameValidator.IsValidCategoryName(exactCjk));
+        Assert.False(FileNameValidator.IsValidCategoryName(overCjk));
+    }
 }

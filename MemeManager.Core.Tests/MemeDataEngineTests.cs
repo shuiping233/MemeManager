@@ -342,4 +342,31 @@ public sealed class MemeDataEngineTests : IDisposable
         Assert.Null(search.Keyword);
         Assert.Empty(search.GetTitleHighlights(meme.Hash));
     }
+
+    [Fact]
+    public async Task LongMemeTitle_TruncatedTo256OnLoadAndRename()
+    {
+        var catDir = Path.Combine(_dataDir, "Cats");
+        Directory.CreateDirectory(catDir);
+        await File.WriteAllBytesAsync(Path.Combine(catDir, "img1.png"), [1, 2, 3]);
+
+        var overTitle = new string('A', AppConstants.MaxMemeTitleLength + 20);
+        var meta = new CategoryMetadata
+        {
+            Items = { ["img1.png"] = new MemeMetaEntry { Title = overTitle, Priority = 1 } }
+        };
+        await File.WriteAllTextAsync(
+            Path.Combine(catDir, AppConstants.MetadataFileName),
+            JsonSerializer.Serialize(meta, AppConstants.JsonOptions));
+
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        var loaded = Assert.Single(engine.GetAllMemes());
+        Assert.Equal(AppConstants.MaxMemeTitleLength, loaded.Title.Length);
+
+        var overRename = new string('B', AppConstants.MaxMemeTitleLength + 15);
+        await engine.RenameMemeAsync(loaded, overRename);
+        Assert.Equal(AppConstants.MaxMemeTitleLength, loaded.Title.Length);
+        Assert.Equal(new string('B', AppConstants.MaxMemeTitleLength), loaded.Title);
+    }
 }

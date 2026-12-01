@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -32,6 +33,21 @@ public static class AppConstants
 
     // 默认分类名（UI 初次启动、无任何分类时创建）。统一在此定义，避免 "Default" 字面量散落。
     public const string DefaultCategory = "Default";
+
+    // 分类名（即磁盘文件夹名）最大 UTF-8 字节数；图片标题最大字符数（加载与保存均按此截断）。
+    public const int MaxCategoryNameUtf8Bytes = 128;
+    public const int MaxMemeTitleLength = 256;
+
+    public static string TruncateMemeTitle(string? title)
+    {
+        if (string.IsNullOrEmpty(title) || title.Length <= MaxMemeTitleLength)
+            return title ?? string.Empty;
+
+        int len = MaxMemeTitleLength;
+        if (char.IsHighSurrogate(title[len - 1]))
+            len--;
+        return title[..len];
+    }
 
     // 默认数据目录名（位于“图片”库或 LocalApplicationData 下）。统一在此定义，避免 "MeMeManagerData" 字面量散落。
     public const string DefaultMemeDataFolderName = "MeMeManagerData";

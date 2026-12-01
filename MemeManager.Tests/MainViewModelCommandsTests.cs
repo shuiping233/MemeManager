@@ -72,9 +72,13 @@ public sealed class MainViewModelCommandsTests : IDisposable
         _vm.SetAllCategoryNames(new[] { "Cats", "Dogs" });
         _vm.CurrentCategory = "Cats";
 
+        int existsNotified = 0;
+        string? invalidNotifiedName = null;
         int failedNotified = 0;
         int changedNotified = 0;
-        _vm.RenameCategoryFailedRequested = _ => failedNotified++;
+        _vm.RenameCategoryExistsRequested = _ => existsNotified++;
+        _vm.InvalidCategoryNameRequested = name => { invalidNotifiedName = name; return Task.CompletedTask; };
+        _vm.RenameCategoryFailedRequested = () => failedNotified++;
         _vm.CategoriesChangedRequested = () => changedNotified++;
 
         var catsVm = _vm.CategoryList[0];
@@ -82,13 +86,23 @@ public sealed class MainViewModelCommandsTests : IDisposable
         // 空白取消：既不弹失败也不修改
         _vm.PromptRenameCategoryRequested = _ => Task.FromResult<string?>("   ");
         await _vm.RenameCategoryCommand.ExecuteAsync(catsVm);
+        Assert.Equal(0, existsNotified);
+        Assert.Null(invalidNotifiedName);
         Assert.Equal(0, failedNotified);
         Assert.Equal(0, changedNotified);
 
-        // 与已有分类重复：触发失败提示
+        // 非法名称：触发非法名称提示，不走重名或改名
+        _vm.PromptRenameCategoryRequested = _ => Task.FromResult<string?>("bad:name");
+        await _vm.RenameCategoryCommand.ExecuteAsync(catsVm);
+        Assert.Equal("bad:name", invalidNotifiedName);
+        Assert.Equal(0, existsNotified);
+        Assert.Equal(0, changedNotified);
+
+        // 与已有分类重复：触发重名提示
         _vm.PromptRenameCategoryRequested = _ => Task.FromResult<string?>("dogs");
         await _vm.RenameCategoryCommand.ExecuteAsync(catsVm);
-        Assert.Equal(1, failedNotified);
+        Assert.Equal(1, existsNotified);
+        Assert.Equal(0, failedNotified);
         Assert.Equal(0, changedNotified);
 
         // 合法改名：同步 VM 名称、CurrentCategory 并通知刷新

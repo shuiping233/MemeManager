@@ -171,7 +171,7 @@ public class MemeDataEngine(ConfigService _config)
                     Extension = ext,
                     LocalPath = localPath,
                     Category = category,
-                    Title = kv.Value.Title,
+                    Title = AppConstants.TruncateMemeTitle(kv.Value.Title),
                     Tags = kv.Value.Tags ?? new List<string>(),
                     Priority = kv.Value.Priority
                 };
@@ -302,7 +302,7 @@ public class MemeDataEngine(ConfigService _config)
                 Extension = ext,
                 LocalPath = targetPath,
                 Category = Path.GetFileName(categoryDir),
-                Title = title ?? Path.GetFileNameWithoutExtension(sourcePath),
+                Title = AppConstants.TruncateMemeTitle(title ?? Path.GetFileNameWithoutExtension(sourcePath)),
                 Tags = tags ?? new List<string>(),
                 DateAdded = DateTime.UtcNow,
                 UsageCount = 0,
@@ -444,7 +444,7 @@ public class MemeDataEngine(ConfigService _config)
                 Extension = plan.Ext,
                 LocalPath = Path.Combine(categoryDir, plan.FileName),
                 Category = Path.GetFileName(categoryDir),
-                Title = Path.GetFileNameWithoutExtension(plan.SourcePath),
+                Title = AppConstants.TruncateMemeTitle(Path.GetFileNameWithoutExtension(plan.SourcePath)),
                 Tags = new List<string>(),
                 DateAdded = DateTime.UtcNow,
                 UsageCount = 0,
@@ -769,7 +769,7 @@ public class MemeDataEngine(ConfigService _config)
 
     public async Task RenameMemeAsync(MemeModel meme, string newTitle)
     {
-        var title = (newTitle ?? string.Empty).Trim();
+        var title = AppConstants.TruncateMemeTitle((newTitle ?? string.Empty).Trim());
         if (string.IsNullOrWhiteSpace(title) || title.Equals(meme.Title, StringComparison.OrdinalIgnoreCase))
             return;
 

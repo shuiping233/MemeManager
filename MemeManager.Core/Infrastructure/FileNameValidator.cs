@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace MemeManager.Infrastructure;
 
 /// <summary>
@@ -22,6 +24,9 @@ public static class FileNameValidator
     public static bool IsValidCategoryName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
+            return false;
+
+        if (Encoding.UTF8.GetByteCount(name) > AppConstants.MaxCategoryNameUtf8Bytes)
             return false;
 
         if (name is "." or "..")

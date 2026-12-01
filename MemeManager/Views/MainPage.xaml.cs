@@ -232,7 +232,8 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         // 2.7：重命名分类输入弹窗
         ViewModel.PromptRenameCategoryRequested = cat => DialogHelper.PromptRenameCategoryAsync(XamlRoot, cat.Name);
         // 2.7：重命名分类失败提示
-        ViewModel.RenameCategoryFailedRequested = cat => DialogHelper.ShowCategoryExistsAsync(XamlRoot, cat.Name);
+        ViewModel.RenameCategoryExistsRequested = name => DialogHelper.ShowCategoryExistsAsync(XamlRoot, name);
+        ViewModel.RenameCategoryFailedRequested = () => DialogHelper.ShowRenameCategoryFailedAsync(XamlRoot);
 
         // 2.7.1：粘贴导入（右键空白菜单 / Ctrl+V 共用，逻辑在 VM）——弹窗与批量导入依赖
         // XamlRoot / UI 编排器，留本页实现，VM 经委托回调回 Page。

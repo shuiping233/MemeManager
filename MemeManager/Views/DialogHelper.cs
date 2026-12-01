@@ -185,7 +185,8 @@ public static class DialogHelper
     // 确定按钮统一蓝色高亮（Primary + DefaultButton=Primary）。
     public static async Task<string?> PromptTextAsync(
         XamlRoot xamlRoot, string title, string placeholder, string? defaultText = null,
-        PromptTextSelectionMode selectionMode = PromptTextSelectionMode.CursorAtEnd)
+        PromptTextSelectionMode selectionMode = PromptTextSelectionMode.CursorAtEnd,
+        int maxLength = 0)
     {
         if (xamlRoot == null) return null;
         Interlocked.Increment(ref _openDialogs);
@@ -198,6 +199,7 @@ public static class DialogHelper
                 AcceptsReturn = false,
                 TextWrapping = TextWrapping.Wrap,
                 MaxHeight = Math.Clamp(xamlRoot.Size.Height * 0.45, 160, 360),
+                MaxLength = maxLength,
             };
             ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
             box.Paste += async (_, e) =>
@@ -334,7 +336,7 @@ public static class DialogHelper
     // 重命名图片输入（预填当前名）
     public static Task<string?> PromptRenameMemeAsync(XamlRoot xamlRoot, string current) =>
         PromptTextAsync(xamlRoot, Localization.Get("Dialog_Rename_Title"), Localization.Get("Dialog_Rename_Placeholder"), current,
-            PromptTextSelectionMode.SelectAll);
+            PromptTextSelectionMode.SelectAll, AppConstants.MaxMemeTitleLength);
 
     // 粘贴图片到分类输入（预填当前分类）
     public static Task<string?> PromptPasteCategoryAsync(XamlRoot xamlRoot, string current) =>
