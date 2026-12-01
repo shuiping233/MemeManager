@@ -1,6 +1,7 @@
 using MemeManager.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace MemeManager.Views;
 
@@ -193,7 +194,40 @@ public static class DialogHelper
             var box = new TextBox
             {
                 PlaceholderText = placeholder,
-                Text = defaultText ?? string.Empty,
+                Text = StripNewlines(defaultText),
+                AcceptsReturn = false,
+                TextWrapping = TextWrapping.Wrap,
+                MaxHeight = Math.Clamp(xamlRoot.Size.Height * 0.45, 160, 360),
+            };
+            ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
+            box.Paste += async (_, e) =>
+            {
+                e.Handled = true;
+                try
+                {
+                    var data = Clipboard.GetContent();
+                    if (!data.Contains(StandardDataFormats.Text)) return;
+                    var raw = await data.GetTextAsync();
+                    box.SelectedText = StripNewlines(raw);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Log($"[DialogHelper] 粘贴文本处理失败: {ex.Message}");
+                }
+            };
+            box.TextChanging += (sender, _) =>
+            {
+                var current = sender.Text;
+                if (!current.Contains('\r') && !current.Contains('\n')) return;
+                var caret = sender.SelectionStart;
+                var beforeCaret = current.AsSpan(0, Math.Min(caret, current.Length));
+                int removedBeforeCaret = 0;
+                foreach (var ch in beforeCaret)
+                {
+                    if (ch is '\r' or '\n') removedBeforeCaret++;
+                }
+                sender.Text = StripNewlines(current);
+                sender.SelectionStart = Math.Max(0, caret - removedBeforeCaret);
             };
             var dialog = new AppContentDialog
             {
@@ -215,7 +249,7 @@ public static class DialogHelper
                 else
                     box.SelectionStart = box.Text.Length;
             };
-            return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text?.Trim() : null;
+            return await dialog.ShowAsync() == ContentDialogResult.Primary ? StripNewlines(box.Text).Trim() : null;
         }
         catch (Exception ex)
         {
@@ -227,6 +261,9 @@ public static class DialogHelper
             Interlocked.Decrement(ref _openDialogs);
         }
     }
+
+    private static string StripNewlines(string? text) =>
+        string.IsNullOrEmpty(text) ? string.Empty : text.Replace("\r", string.Empty).Replace("\n", string.Empty);
 
     // 截断标签，避免冲突列表过长
     public static string TruncateLabel(string s)
