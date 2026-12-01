@@ -1,3 +1,4 @@
+using System.Text;
 using MemeManager.Infrastructure;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -186,16 +187,25 @@ public static class DialogHelper
     public static async Task<string?> PromptTextAsync(
         XamlRoot xamlRoot, string title, string placeholder, string? defaultText = null,
         PromptTextSelectionMode selectionMode = PromptTextSelectionMode.CursorAtEnd,
-        int maxLength = 0)
+        int maxLength = 0,
+        int maxUtf8Bytes = 0)
     {
         if (xamlRoot == null) return null;
         Interlocked.Increment(ref _openDialogs);
         try
         {
+            string ClampInput(string? raw)
+            {
+                var s = StripNewlines(raw);
+                if (maxLength > 0) s = AppConstants.TruncateToMaxLength(s, maxLength);
+                if (maxUtf8Bytes > 0) s = AppConstants.TruncateToMaxUtf8Bytes(s, maxUtf8Bytes);
+                return s;
+            }
+
             var box = new TextBox
             {
                 PlaceholderText = placeholder,
-                Text = StripNewlines(defaultText),
+                Text = ClampInput(defaultText),
                 AcceptsReturn = false,
                 TextWrapping = TextWrapping.Wrap,
                 MaxHeight = Math.Clamp(xamlRoot.Size.Height * 0.45, 160, 360),
@@ -210,7 +220,15 @@ public static class DialogHelper
                     var data = Clipboard.GetContent();
                     if (!data.Contains(StandardDataFormats.Text)) return;
                     var raw = await data.GetTextAsync();
-                    box.SelectedText = StripNewlines(raw);
+                    var pasted = StripNewlines(raw);
+                    var current = box.Text ?? string.Empty;
+                    int selStart = Math.Clamp(box.SelectionStart, 0, current.Length);
+                    int selLen = Math.Clamp(box.SelectionLength, 0, current.Length - selStart);
+                    var prefix = current[..selStart];
+                    var suffix = current[(selStart + selLen)..];
+                    var merged = ClampInput(prefix + pasted + suffix);
+                    box.Text = merged;
+                    box.SelectionStart = Math.Min(merged.Length, prefix.Length + pasted.Length);
                 }
                 catch (Exception ex)
                 {
@@ -220,7 +238,8 @@ public static class DialogHelper
             box.TextChanging += (sender, _) =>
             {
                 var current = sender.Text;
-                if (!current.Contains('\r') && !current.Contains('\n')) return;
+                var clamped = ClampInput(current);
+                if (clamped == current) return;
                 var caret = sender.SelectionStart;
                 var beforeCaret = current.AsSpan(0, Math.Min(caret, current.Length));
                 int removedBeforeCaret = 0;
@@ -228,8 +247,8 @@ public static class DialogHelper
                 {
                     if (ch is '\r' or '\n') removedBeforeCaret++;
                 }
-                sender.Text = StripNewlines(current);
-                sender.SelectionStart = Math.Max(0, caret - removedBeforeCaret);
+                sender.Text = clamped;
+                sender.SelectionStart = Math.Clamp(caret - removedBeforeCaret, 0, clamped.Length);
             };
             var dialog = new AppContentDialog
             {
@@ -326,21 +345,23 @@ public static class DialogHelper
 
     // 新增分类输入
     public static Task<string?> PromptNewCategoryAsync(XamlRoot xamlRoot) =>
-        PromptTextAsync(xamlRoot, Localization.Get("Dialog_NewCategory_Title"), Localization.Get("Dialog_NewCategory_Placeholder"));
+        PromptTextAsync(xamlRoot, Localization.Get("Dialog_NewCategory_Title"), Localization.Get("Dialog_NewCategory_Placeholder"),
+            maxUtf8Bytes: AppConstants.MaxCategoryNameUtf8Bytes);
 
     // 重命名分类输入（预填当前名）
     public static Task<string?> PromptRenameCategoryAsync(XamlRoot xamlRoot, string current) =>
         PromptTextAsync(xamlRoot, Localization.Get("Dialog_RenameCategory_Title"), Localization.Get("Dialog_RenameCategory_Placeholder"), current,
-            PromptTextSelectionMode.SelectAll);
+            PromptTextSelectionMode.SelectAll, maxUtf8Bytes: AppConstants.MaxCategoryNameUtf8Bytes);
 
     // 重命名图片输入（预填当前名）
     public static Task<string?> PromptRenameMemeAsync(XamlRoot xamlRoot, string current) =>
         PromptTextAsync(xamlRoot, Localization.Get("Dialog_Rename_Title"), Localization.Get("Dialog_Rename_Placeholder"), current,
-            PromptTextSelectionMode.SelectAll, AppConstants.MaxMemeTitleLength);
+            PromptTextSelectionMode.SelectAll, maxLength: AppConstants.MaxMemeTitleLength);
 
     // 粘贴图片到分类输入（预填当前分类）
     public static Task<string?> PromptPasteCategoryAsync(XamlRoot xamlRoot, string current) =>
-        PromptTextAsync(xamlRoot, Localization.Get("Dialog_PasteCategory_Title"), Localization.Get("Dialog_PasteCategory_Placeholder"), current);
+        PromptTextAsync(xamlRoot, Localization.Get("Dialog_PasteCategory_Title"), Localization.Get("Dialog_PasteCategory_Placeholder"), current,
+            maxUtf8Bytes: AppConstants.MaxCategoryNameUtf8Bytes);
 
     // 路径不存在提示（SettingsPage 复用）
     public static Task ShowPathNotFoundAsync(XamlRoot xamlRoot, string path) =>
@@ -352,10 +373,20 @@ public static class DialogHelper
         ShowMessageAsync(xamlRoot, Localization.Get("Dialog_StoragePathInvalid_Title"),
             string.Format(Localization.Get("Dialog_StoragePathInvalid_Message"), path));
 
-    // 分类名非法提示（"."/".."、路径分隔符、设备名等，FileNameValidator 校验用）
-    public static Task ShowInvalidCategoryNameAsync(XamlRoot xamlRoot, string name) =>
-        ShowMessageAsync(xamlRoot, Localization.Get("Dialog_InvalidCategoryName_Title"),
+    // 分类名非法提示（超长单独提示，其余为 "."/".."、路径分隔符、设备名等）
+    public static Task ShowInvalidCategoryNameAsync(XamlRoot xamlRoot, string name)
+    {
+        int utf8Bytes = Encoding.UTF8.GetByteCount(name);
+        if (utf8Bytes > AppConstants.MaxCategoryNameUtf8Bytes)
+        {
+            return ShowMessageAsync(xamlRoot, Localization.Get("Dialog_NameTooLong_Title"),
+                string.Format(Localization.Get("Dialog_CategoryNameTooLong_Message"),
+                    utf8Bytes, AppConstants.MaxCategoryNameUtf8Bytes, name));
+        }
+
+        return ShowMessageAsync(xamlRoot, Localization.Get("Dialog_InvalidCategoryName_Title"),
             string.Format(Localization.Get("Dialog_InvalidCategoryName_Message"), name));
+    }
 
     // 默认数据目录写入失败（无写权限等）：保证程序仍能启动，提示用户去设置里改目录。
     public static Task ShowDefaultDirWriteFailedAsync(XamlRoot xamlRoot, string dir, string detail) =>

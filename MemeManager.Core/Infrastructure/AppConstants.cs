@@ -38,15 +38,40 @@ public static class AppConstants
     public const int MaxCategoryNameUtf8Bytes = 128;
     public const int MaxMemeTitleLength = 256;
 
-    public static string TruncateMemeTitle(string? title)
-    {
-        if (string.IsNullOrEmpty(title) || title.Length <= MaxMemeTitleLength)
-            return title ?? string.Empty;
+    public static string TruncateMemeTitle(string? title) =>
+        TruncateToMaxLength(title, MaxMemeTitleLength);
 
-        int len = MaxMemeTitleLength;
-        if (char.IsHighSurrogate(title[len - 1]))
+    public static string TruncateToMaxLength(string? text, int maxChars)
+    {
+        if (string.IsNullOrEmpty(text) || maxChars <= 0 || text.Length <= maxChars)
+            return text ?? string.Empty;
+
+        int len = maxChars;
+        if (char.IsHighSurrogate(text[len - 1]))
             len--;
-        return title[..len];
+        return text[..len];
+    }
+
+    public static string TruncateToMaxUtf8Bytes(string? text, int maxBytes)
+    {
+        if (string.IsNullOrEmpty(text) || maxBytes <= 0)
+            return text ?? string.Empty;
+        if (Encoding.UTF8.GetByteCount(text) <= maxBytes)
+            return text;
+
+        int bytes = 0;
+        int len = 0;
+        for (int i = 0; i < text.Length; i++)
+        {
+            int charLen = char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]) ? 2 : 1;
+            int charBytes = Encoding.UTF8.GetByteCount(text.AsSpan(i, charLen));
+            if (bytes + charBytes > maxBytes)
+                break;
+            bytes += charBytes;
+            len += charLen;
+            if (charLen == 2) i++;
+        }
+        return text[..len];
     }
 
     // 默认数据目录名（位于“图片”库或 LocalApplicationData 下）。统一在此定义，避免 "MeMeManagerData" 字面量散落。

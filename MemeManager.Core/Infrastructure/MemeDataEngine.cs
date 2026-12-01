@@ -171,7 +171,7 @@ public class MemeDataEngine(ConfigService _config)
                     Extension = ext,
                     LocalPath = localPath,
                     Category = category,
-                    Title = AppConstants.TruncateMemeTitle(kv.Value.Title),
+                    Title = NormalizeMemeTitle(kv.Value.Title),
                     Tags = kv.Value.Tags ?? new List<string>(),
                     Priority = kv.Value.Priority
                 };
@@ -302,7 +302,7 @@ public class MemeDataEngine(ConfigService _config)
                 Extension = ext,
                 LocalPath = targetPath,
                 Category = Path.GetFileName(categoryDir),
-                Title = AppConstants.TruncateMemeTitle(title ?? Path.GetFileNameWithoutExtension(sourcePath)),
+                Title = NormalizeMemeTitle(title ?? Path.GetFileNameWithoutExtension(sourcePath)),
                 Tags = tags ?? new List<string>(),
                 DateAdded = DateTime.UtcNow,
                 UsageCount = 0,
@@ -444,7 +444,7 @@ public class MemeDataEngine(ConfigService _config)
                 Extension = plan.Ext,
                 LocalPath = Path.Combine(categoryDir, plan.FileName),
                 Category = Path.GetFileName(categoryDir),
-                Title = AppConstants.TruncateMemeTitle(Path.GetFileNameWithoutExtension(plan.SourcePath)),
+                Title = NormalizeMemeTitle(Path.GetFileNameWithoutExtension(plan.SourcePath)),
                 Tags = new List<string>(),
                 DateAdded = DateTime.UtcNow,
                 UsageCount = 0,
@@ -695,8 +695,12 @@ public class MemeDataEngine(ConfigService _config)
     /// </summary>
     public async Task<bool> RenameCategoryAsync(string oldName, string newName)
     {
+        var trimmedNew = (newName ?? string.Empty).Trim();
+        if (!IsValidCategoryName(trimmedNew))
+            return false;
+
         var safeOld = SanitizeCategory(oldName);
-        var safeNew = SanitizeCategory(newName);
+        var safeNew = SanitizeCategory(trimmedNew);
         if (string.Equals(safeOld, safeNew, StringComparison.OrdinalIgnoreCase))
             return false;
 
@@ -769,7 +773,7 @@ public class MemeDataEngine(ConfigService _config)
 
     public async Task RenameMemeAsync(MemeModel meme, string newTitle)
     {
-        var title = AppConstants.TruncateMemeTitle((newTitle ?? string.Empty).Trim());
+        var title = NormalizeMemeTitle(newTitle);
         if (string.IsNullOrWhiteSpace(title) || title.Equals(meme.Title, StringComparison.OrdinalIgnoreCase))
             return;
 
@@ -925,6 +929,12 @@ public class MemeDataEngine(ConfigService _config)
 
         return AppConstants.IsImage(Path.GetExtension(fileName));
     }
+
+    public static bool IsValidCategoryName(string? name) =>
+        FileNameValidator.IsValidCategoryName((name ?? string.Empty).Trim());
+
+    public static string NormalizeMemeTitle(string? title) =>
+        AppConstants.TruncateMemeTitle((title ?? string.Empty).Trim());
 
     private static string SanitizeCategory(string category)
     {

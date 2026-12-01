@@ -369,4 +369,17 @@ public sealed class MemeDataEngineTests : IDisposable
         Assert.Equal(AppConstants.MaxMemeTitleLength, loaded.Title.Length);
         Assert.Equal(new string('B', AppConstants.MaxMemeTitleLength), loaded.Title);
     }
+
+    [Fact]
+    public async Task RenameCategoryAsync_RejectsOverlongAndInvalidNames()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        Assert.True(await engine.AddCategoryAsync("Cats"));
+
+        var overlong = new string('a', AppConstants.MaxCategoryNameUtf8Bytes + 1);
+        Assert.False(await engine.RenameCategoryAsync("Cats", overlong));
+        Assert.False(await engine.RenameCategoryAsync("Cats", "bad:name"));
+        Assert.True(Directory.Exists(Path.Combine(_dataDir, "Cats")));
+    }
 }
