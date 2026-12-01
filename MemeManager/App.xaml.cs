@@ -296,6 +296,8 @@ public partial class App : Application
         services.AddSingleton<IUpdateServiceClient, GithubReleaseClient>();
         services.AddSingleton<IUpdateServiceClient, CnbReleaseClient>();
         services.AddSingleton<UpdateService>();
+        services.AddSingleton<IImagePixelDecoder, WicImagePixelDecoder>();
+        services.AddSingleton<IOcrService, SimdPaddleOcrService>();
         // 后台内存回收策略（窗口隐藏期间延迟 GC + 工作集裁剪）：无 UI 依赖，参数取 AppConstants。
         services.AddSingleton<IBackgroundMemoryReclaimer>(sp => new BackgroundMemoryReclaimer(
             BackgroundMemoryOptions.FromAppConstants(),

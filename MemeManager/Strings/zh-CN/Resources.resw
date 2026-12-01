@@ -742,4 +742,16 @@
   <data name="Main_CatrgorySearchToolTip.Content" xml:space="preserve">
     <value>模糊查询所有分类 (Ctrl+Shift+F)</value>
   </data>
+  <data name="Settings_AutoOcrOnImport.Text" xml:space="preserve">
+    <value>导入图片时自动使用 OCR 识别图片</value>
+  </data>
+  <data name="Settings_AutoOcrOnImportHint.Text" xml:space="preserve">
+    <value>开启后，导入单张图片并弹出重命名弹窗时，自动识别图片中的文字并填入名称框</value>
+  </data>
+  <data name="Dialog_OcrFill_Button" xml:space="preserve">
+    <value>OCR识别并填入</value>
+  </data>
+  <data name="Dialog_OcrFill_Running" xml:space="preserve">
+    <value>识别中...</value>
+  </data>
 </root>

@@ -122,4 +122,7 @@ public record AppConfig
     // 关闭后行为回到"隐藏只做 x:Load 卸载 + 一次 GC"（隐藏后 Working Set 维持 300MB 上下）。
     // 实现见 Infrastructure/BackgroundMemoryReclaimer.cs。
     public bool AggressiveBackgroundReclaim { get; set; } = true;
+
+    // 导入单张图片时是否自动使用 OCR 识别图片文字并填入重命名弹窗（默认开）。
+    public bool AutoOcrOnImport { get; set; } = true;
 }

@@ -742,4 +742,16 @@ Reverted to the previous valid path.</value>
   <data name="Main_CatrgorySearchToolTip.Content" xml:space="preserve">
     <value>Fuzzy search catorgory in the category list (Ctrl+Shift+F)</value>
   </data>
+  <data name="Settings_AutoOcrOnImport.Text" xml:space="preserve">
+    <value>Auto OCR on image import</value>
+  </data>
+  <data name="Settings_AutoOcrOnImportHint.Text" xml:space="preserve">
+    <value>When on, importing a single image automatically runs OCR and fills the recognized text into the rename dialog</value>
+  </data>
+  <data name="Dialog_OcrFill_Button" xml:space="preserve">
+    <value>OCR recognize &amp; fill</value>
+  </data>
+  <data name="Dialog_OcrFill_Running" xml:space="preserve">
+    <value>Recognizing...</value>
+  </data>
 </root>

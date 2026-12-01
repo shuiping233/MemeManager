@@ -16,6 +16,7 @@ public interface IImportExportUi
 {
     Task ShowWriteBusyAsync();
     Task ShowSingleImportDuplicateAsync(MemeModel duplicate);
+    Task PromptSingleImportRenameAsync(MemeModel imported);
 }
 
 public class ImportExportService
@@ -69,6 +70,8 @@ public class ImportExportService
             Logger.Log($"导入完成: 新增 {result.Imported} 个, 重复跳过 {result.Duplicate} 个");
             if (list.Count == 1 && result.DuplicateModel != null)
                 _ = _ui.ShowSingleImportDuplicateAsync(result.DuplicateModel);
+            else if (list.Count == 1 && result.Added.Count == 1)
+                _ = _ui.PromptSingleImportRenameAsync(result.Added[0]);
         });
     }
 

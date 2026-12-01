@@ -72,6 +72,7 @@ public sealed partial class SettingsPage : Page
         AutoCheckUpdateToggle.IsOn = cfg.AutoCheckForUpdates;
         AllowMiniModeToggle.IsOn = cfg.AllowMiniMode;
         ExplorerStyleMultiSelectToggle.IsOn = cfg.ExplorerStyleMultiSelect;
+        AutoOcrOnImportToggle.IsOn = cfg.AutoOcrOnImport;
         StorageFileDragToggle.IsOn = cfg.StorageFileDrag;
         CategorySplitterToggle.IsOn = cfg.CategorySplitterEnabled;
 
@@ -248,6 +249,11 @@ public sealed partial class SettingsPage : Page
     }
 
     private void ExplorerStyleMultiSelectToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        // 改动延后到点击“完成”时保存
+    }
+
+    private void AutoOcrOnImportToggle_Toggled(object sender, RoutedEventArgs e)
     {
         // 改动延后到点击“完成”时保存
     }
@@ -505,6 +511,7 @@ public sealed partial class SettingsPage : Page
             cfg.AutoStart = AutoStartToggle.IsOn;
             cfg.AutoCheckForUpdates = AutoCheckUpdateToggle.IsOn;
             cfg.ExplorerStyleMultiSelect = ExplorerStyleMultiSelectToggle.IsOn;
+            cfg.AutoOcrOnImport = AutoOcrOnImportToggle.IsOn;
             cfg.StorageFileDrag = StorageFileDragToggle.IsOn;
             cfg.CategorySplitterEnabled = CategorySplitterToggle.IsOn;
             cfg.AllowMiniMode = AllowMiniModeToggle.IsOn;
