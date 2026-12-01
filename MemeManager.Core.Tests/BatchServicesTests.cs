@@ -111,6 +111,7 @@ public sealed class BatchServicesTests : IDisposable
     {
         public int WriteBusyCount { get; private set; }
         public MemeModel? LastDuplicate { get; private set; }
+        public MemeModel? LastSingleImport { get; private set; }
 
         public Task ShowWriteBusyAsync()
         {
@@ -121,6 +122,12 @@ public sealed class BatchServicesTests : IDisposable
         public Task ShowSingleImportDuplicateAsync(MemeModel duplicate)
         {
             LastDuplicate = duplicate;
+            return Task.CompletedTask;
+        }
+
+        public Task PromptSingleImportRenameAsync(MemeModel imported)
+        {
+            LastSingleImport = imported;
             return Task.CompletedTask;
         }
     }

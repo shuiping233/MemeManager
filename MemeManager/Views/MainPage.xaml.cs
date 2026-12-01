@@ -243,7 +243,10 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
 
         // 2.8：表情项级命令（VM 只发请求，弹窗/批量写/选中项等依赖 Page 状态的逻辑留本页）
         ViewModel.EnterEditModeAndSelectRequested = vm => EnterEditModeAndSelect(vm);
-        ViewModel.PromptRenameMemeRequested = vm => DialogHelper.PromptRenameMemeAsync(XamlRoot, vm.Title);
+        ViewModel.PromptRenameMemeRequested = vm => DialogHelper.PromptRenameMemeAsync(
+            XamlRoot,
+            vm.Title,
+            ct => App.GetService<IOcrService>().RecognizeTextAsync(vm.Model.LocalPath, ct));
         ViewModel.DeleteMemeRequested = vm => _ = DeleteMemeCoreAsync(vm);
         ViewModel.BatchImportRequested = async () => await BatchImportCoreAsync();
         ViewModel.BatchExportRequested = async () => await BatchExportCoreAsync();

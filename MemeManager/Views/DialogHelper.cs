@@ -188,10 +188,13 @@ public static class DialogHelper
         XamlRoot xamlRoot, string title, string placeholder, string? defaultText = null,
         PromptTextSelectionMode selectionMode = PromptTextSelectionMode.CursorAtEnd,
         int maxLength = 0,
-        int maxUtf8Bytes = 0)
+        int maxUtf8Bytes = 0,
+        Func<CancellationToken, Task<string>>? ocrRecognize = null,
+        bool autoRunOcr = false)
     {
         if (xamlRoot == null) return null;
         Interlocked.Increment(ref _openDialogs);
+        using var ocrCts = new CancellationTokenSource();
         try
         {
             string ClampInput(string? raw)
@@ -201,6 +204,10 @@ public static class DialogHelper
                 if (maxUtf8Bytes > 0) s = AppConstants.TruncateToMaxUtf8Bytes(s, maxUtf8Bytes);
                 return s;
             }
+
+            bool applyingProgrammatic = false;
+            bool userEdited = false;
+            bool dialogClosed = false;
 
             var box = new TextBox
             {
@@ -215,6 +222,7 @@ public static class DialogHelper
             box.Paste += async (_, e) =>
             {
                 e.Handled = true;
+                userEdited = true;
                 try
                 {
                     var data = Clipboard.GetContent();
@@ -227,16 +235,22 @@ public static class DialogHelper
                     var prefix = current[..selStart];
                     var suffix = current[(selStart + selLen)..];
                     var merged = ClampInput(prefix + pasted + suffix);
+                    applyingProgrammatic = true;
                     box.Text = merged;
                     box.SelectionStart = Math.Min(merged.Length, prefix.Length + pasted.Length);
+                    applyingProgrammatic = false;
                 }
                 catch (Exception ex)
                 {
+                    applyingProgrammatic = false;
                     Logger.Log($"[DialogHelper] 粘贴文本处理失败: {ex.Message}");
                 }
             };
             box.TextChanging += (sender, _) =>
             {
+                if (!applyingProgrammatic)
+                    userEdited = true;
+
                 var current = sender.Text;
                 var clamped = ClampInput(current);
                 if (clamped == current) return;
@@ -247,18 +261,86 @@ public static class DialogHelper
                 {
                     if (ch is '\r' or '\n') removedBeforeCaret++;
                 }
+                applyingProgrammatic = true;
                 sender.Text = clamped;
                 sender.SelectionStart = Math.Clamp(caret - removedBeforeCaret, 0, clamped.Length);
+                applyingProgrammatic = false;
             };
+
+            object content = box;
+            Button? ocrButton = null;
+            bool ocrRunning = false;
+
+            async Task RunOcrFillAsync(bool onlyIfUnmodified)
+            {
+                if (ocrRecognize == null || ocrRunning || dialogClosed) return;
+                ocrRunning = true;
+                if (ocrButton != null)
+                {
+                    ocrButton.IsEnabled = false;
+                    ocrButton.Content = Localization.Get("Dialog_OcrFill_Running");
+                }
+                try
+                {
+                    var recognized = await ocrRecognize(ocrCts.Token);
+                    if (dialogClosed || (onlyIfUnmodified && userEdited)) return;
+                    var clamped = ClampInput(recognized);
+                    if (string.IsNullOrWhiteSpace(clamped)) return;
+
+                    applyingProgrammatic = true;
+                    box.Text = clamped;
+                    box.Focus(FocusState.Programmatic);
+                    box.SelectAll();
+                    applyingProgrammatic = false;
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                catch (Exception ex)
+                {
+                    Logger.Log($"[DialogHelper] OCR 识别失败: {ex.Message}");
+                }
+                finally
+                {
+                    applyingProgrammatic = false;
+                    ocrRunning = false;
+                    if (!dialogClosed && ocrButton != null)
+                    {
+                        ocrButton.IsEnabled = true;
+                        ocrButton.Content = Localization.Get("Dialog_OcrFill_Button");
+                    }
+                }
+            }
+
+            if (ocrRecognize != null)
+            {
+                ocrButton = new Button
+                {
+                    Content = Localization.Get("Dialog_OcrFill_Button"),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                };
+                ocrButton.Click += async (_, _) => await RunOcrFillAsync(onlyIfUnmodified: false);
+
+                var panel = new StackPanel { Spacing = 8 };
+                panel.Children.Add(ocrButton);
+                panel.Children.Add(box);
+                content = panel;
+            }
+
             var dialog = new AppContentDialog
             {
                 Title = title,
-                Content = box,
+                Content = content,
                 PrimaryButtonText = Localization.Get("Dialog_OK"),
                 CloseButtonText = Localization.Get("Dialog_Cancel"),
                 XamlRoot = xamlRoot,
                 DefaultButton = ContentDialogButton.Primary,
                 RequestedTheme = DialogTheme,
+            };
+            dialog.Closed += (_, _) =>
+            {
+                dialogClosed = true;
+                ocrCts.Cancel();
             };
             // 光标/选区必须在对话框打开后设置（构造时控件未进视觉树、操作无效）。
             // 焦点也必须给到 TextBox，否则选区存在但输入不会进框。
@@ -269,6 +351,9 @@ public static class DialogHelper
                     box.SelectAll();
                 else
                     box.SelectionStart = box.Text.Length;
+
+                if (autoRunOcr && ocrRecognize != null)
+                    _ = RunOcrFillAsync(onlyIfUnmodified: true);
             };
             return await dialog.ShowAsync() == ContentDialogResult.Primary ? StripNewlines(box.Text).Trim() : null;
         }
@@ -353,10 +438,15 @@ public static class DialogHelper
         PromptTextAsync(xamlRoot, Localization.Get("Dialog_RenameCategory_Title"), Localization.Get("Dialog_RenameCategory_Placeholder"), current,
             PromptTextSelectionMode.SelectAll, maxUtf8Bytes: AppConstants.MaxCategoryNameUtf8Bytes);
 
-    // 重命名图片输入（预填当前名）
-    public static Task<string?> PromptRenameMemeAsync(XamlRoot xamlRoot, string current) =>
+    // 重命名图片输入（预填当前名，可选提供 OCR 按钮与自动识别）
+    public static Task<string?> PromptRenameMemeAsync(
+        XamlRoot xamlRoot,
+        string current,
+        Func<CancellationToken, Task<string>>? ocrRecognize = null,
+        bool autoRunOcr = false) =>
         PromptTextAsync(xamlRoot, Localization.Get("Dialog_Rename_Title"), Localization.Get("Dialog_Rename_Placeholder"), current,
-            PromptTextSelectionMode.SelectAll, maxLength: AppConstants.MaxMemeTitleLength);
+            PromptTextSelectionMode.SelectAll, maxLength: AppConstants.MaxMemeTitleLength,
+            ocrRecognize: ocrRecognize, autoRunOcr: autoRunOcr);
 
     // 粘贴图片到分类输入（预填当前分类）
     public static Task<string?> PromptPasteCategoryAsync(XamlRoot xamlRoot, string current) =>

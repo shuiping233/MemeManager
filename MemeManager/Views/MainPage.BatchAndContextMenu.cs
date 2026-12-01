@@ -1,5 +1,6 @@
 using MemeManager.Infrastructure;
 using MemeManager.Models;
+using MemeManager.Services;
 using MemeManager.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -143,6 +144,24 @@ public sealed partial class MainPage
             this.XamlRoot,
             ImportTargetCategory,
             DialogHelper.TruncateLabel(string.IsNullOrWhiteSpace(existing.Title) ? existing.FileName : existing.Title));
+
+    // IImportExportUi：单张导入成功后弹出重命名弹窗（开启自动 OCR 时自动识别并填入）。
+    public async Task PromptSingleImportRenameAsync(MemeModel imported)
+    {
+        var newTitle = await DialogHelper.PromptRenameMemeAsync(
+            this.XamlRoot,
+            imported.Title,
+            ct => App.GetService<IOcrService>().RecognizeTextAsync(imported.LocalPath, ct),
+            autoRunOcr: ConfigService.Config.AutoOcrOnImport);
+
+        if (string.IsNullOrWhiteSpace(newTitle)) return;
+
+        await _engine.RenameMemeAsync(imported, newTitle);
+        var vm = ViewModel.MemeList.FirstOrDefault(m =>
+            ReferenceEquals(m.Model, imported) || m.Model.Hash.Equals(imported.Hash, StringComparison.OrdinalIgnoreCase));
+        if (vm != null)
+            vm.Title = imported.Title;
+    }
 
     private async Task BatchExportCoreAsync()
     {
