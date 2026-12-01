@@ -80,4 +80,35 @@ public class BatchImportViewModelTests
         Assert.Equal("OCR_b", vm.NewItems[1].Title);
         Assert.Contains("1/1", vm.OcrStatusText);
     }
+
+    [Fact]
+    public void BatchRenameMode_UsesSingleGroupAndDefaultsOverwriteTrue()
+    {
+        var items = new[]
+        {
+            new PreparedImportItem("a.png", "h1", ".png", "OldA"),
+            new PreparedImportItem("b.png", "h2", ".png", "OldB"),
+        };
+
+        var vm = new BatchImportViewModel(
+            items,
+            ["Cats"],
+            "Cats",
+            (_, _) => null,
+            new FakeOcrService(),
+            isBatchRenameMode: true,
+            defaultOverwriteDuplicates: true);
+
+        Assert.True(vm.IsBatchRenameMode);
+        Assert.False(vm.IsNotBatchRenameMode);
+        Assert.Empty(vm.NewItems);
+        Assert.Equal(2, vm.DuplicateItems.Count);
+        Assert.True(vm.DuplicateGroupOverwrite);
+        Assert.All(vm.DuplicateItems, item =>
+        {
+            Assert.True(item.OverwriteDuplicate);
+            Assert.True(item.CanEdit);
+            Assert.Equal(item.Title, item.ExistingTitle);
+        });
+    }
 }

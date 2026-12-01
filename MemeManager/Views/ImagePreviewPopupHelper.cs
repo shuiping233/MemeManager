@@ -19,7 +19,7 @@ public sealed class ImagePreviewPopupHelper : IDisposable
 
     private readonly ConfigService _configService;
     private readonly DispatcherTimer _timer = new();
-    private readonly Popup _popup = new() { IsHitTestVisible = false };
+    private readonly Popup _popup = new() { IsHitTestVisible = false, ShouldConstrainToRootBounds = false };
     private readonly Border _border;
     private readonly Image _image = new() { Stretch = Stretch.Uniform };
 
@@ -131,7 +131,7 @@ public sealed class ImagePreviewPopupHelper : IDisposable
         double popH = Math.Max(120, Math.Min(desired.Height > 0 ? desired.Height : maxH, maxH + 16));
 
         var anchorBounds = anchor.TransformToVisual(null).TransformBounds(new Rect(0, 0, anchor.ActualWidth, anchor.ActualHeight));
-        var workArea = new Rect(0, 0, anchor.XamlRoot.Size.Width, anchor.XamlRoot.Size.Height);
+        var workArea = App.MainWindow.GetWorkAreaInWindowCoords();
         var (x, y, _) = PopupPlacementHelper.PlacePopup(anchorBounds, popW, popH, workArea, Placement.Right);
 
         _popup.HorizontalOffset = x;

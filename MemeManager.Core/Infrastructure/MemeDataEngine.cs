@@ -958,6 +958,34 @@ public class MemeDataEngine(ConfigService _config)
         _cache.RenameMemeTitle(meme, title);
     }
 
+    public async Task RenameMemesAsync(IEnumerable<(MemeModel Meme, string NewTitle)> updates)
+    {
+        var list = updates
+            .Select(u => (u.Meme, Title: NormalizeMemeTitle(u.NewTitle)))
+            .Where(u => !string.IsNullOrWhiteSpace(u.Title) &&
+                        !u.Title.Equals(u.Meme.Title, StringComparison.Ordinal))
+            .ToList();
+        if (list.Count == 0) return;
+
+        foreach (var group in list.GroupBy(u => SanitizeCategory(u.Meme.Category), StringComparer.OrdinalIgnoreCase))
+        {
+            var dir = SafePath.CombineChildPath(_baseDir, group.Key);
+            var meta = await LoadCategoryMetadataAsync(dir);
+            bool changed = false;
+            foreach (var (meme, title) in group)
+            {
+                if (meta.Items.TryGetValue(meme.FileName, out var entry))
+                {
+                    entry.Title = title;
+                    changed = true;
+                }
+                _cache.RenameMemeTitle(meme, title);
+            }
+            if (changed)
+                await SaveCategoryMetadataAsync(dir, meta);
+        }
+    }
+
     public async Task DeleteMemesAsync(IEnumerable<MemeModel> memes, IProgress<BatchProgress>? progress = null)
     {
         var list = memes.ToList();

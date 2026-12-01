@@ -190,6 +190,57 @@ public sealed partial class MainPage
         return confirmed ? vm.BuildSpecs() : null;
     }
 
+    private async Task BatchRenameCoreAsync()
+    {
+        var selected = SelectedMemeViewModels();
+        if (selected.Count == 0 || this.XamlRoot == null) return;
+
+        var prepared = selected
+            .Select(m => new PreparedImportItem(m.Model.LocalPath, m.Model.Hash, m.Model.Extension, m.Title))
+            .ToList();
+        var byPath = selected.ToDictionary(m => m.Model.LocalPath, m => m, StringComparer.OrdinalIgnoreCase);
+
+        var vm = new BatchImportViewModel(
+            prepared,
+            ViewModel.AllCategoryNames,
+            ImportTargetCategory,
+            (_, _) => null,
+            App.GetService<IOcrService>(),
+            progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
+            isBatchRenameMode: true,
+            defaultOverwriteDuplicates: true);
+
+        var dialog = new BatchImportDialog(
+            vm,
+            ConfigService,
+            this.XamlRoot,
+            autoRunOcr: false);
+
+        bool confirmed = false;
+        dialog.PrimaryButtonClick += (_, _) => confirmed = true;
+        await DialogHelper.SafeShowAsync(dialog);
+        if (!confirmed) return;
+
+        var specs = vm.BuildSpecs();
+        var updates = new List<(MemeModel Meme, string NewTitle)>();
+        var targetVms = new List<MemeViewModel>();
+        foreach (var spec in specs)
+        {
+            if (!spec.OverwriteDuplicate || string.IsNullOrWhiteSpace(spec.Title)) continue;
+            if (byPath.TryGetValue(spec.SourcePath, out var itemVm) &&
+                !spec.Title.Equals(itemVm.Model.Title, StringComparison.Ordinal))
+            {
+                updates.Add((itemVm.Model, spec.Title));
+                targetVms.Add(itemVm);
+            }
+        }
+
+        if (updates.Count == 0) return;
+        await _engine.RenameMemesAsync(updates);
+        foreach (var itemVm in targetVms)
+            itemVm.Title = itemVm.Model.Title;
+    }
+
     private async Task BatchExportCoreAsync()
     {
         var selected = SelectedMemeViewModels();

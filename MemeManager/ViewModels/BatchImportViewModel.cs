@@ -106,11 +106,15 @@ public sealed partial class BatchImportViewModel : ObservableObject
         string defaultCategory,
         Func<string, string, MemeModel?> duplicateLookup,
         IOcrService ocrService,
-        Func<string, string>? formatOcrProgress = null)
+        Func<string, string>? formatOcrProgress = null,
+        bool isBatchRenameMode = false,
+        bool defaultOverwriteDuplicates = false)
     {
         _duplicateLookup = duplicateLookup;
         _ocrService = ocrService;
         _formatOcrProgress = formatOcrProgress ?? (s => s);
+        IsBatchRenameMode = isBatchRenameMode;
+        _duplicateGroupOverwrite = defaultOverwriteDuplicates;
 
         foreach (var cat in existingCategories)
         {
@@ -150,6 +154,9 @@ public sealed partial class BatchImportViewModel : ObservableObject
         SyncGroupStates();
         SyncSelectionCounts();
     }
+
+    public bool IsBatchRenameMode { get; }
+    public bool IsNotBatchRenameMode => !IsBatchRenameMode;
 
     public ObservableCollection<string> Categories { get; } = new();
     public ObservableCollection<BatchImportItemViewModel> DuplicateItems { get; } = new();
@@ -390,6 +397,16 @@ public sealed partial class BatchImportViewModel : ObservableObject
 
     private void ClassifyItem(BatchImportItemViewModel item)
     {
+        if (IsBatchRenameMode)
+        {
+            item.IsDuplicate = true;
+            item.ExistingTitle = item.Title;
+            item.OverwriteDuplicate = DuplicateGroupOverwrite;
+            if (NewItems.Contains(item)) NewItems.Remove(item);
+            if (!DuplicateItems.Contains(item)) DuplicateItems.Add(item);
+            return;
+        }
+
         var existing = _duplicateLookup(item.Category, item.FileName);
         bool isDup = existing != null;
 

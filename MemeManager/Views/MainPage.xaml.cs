@@ -255,6 +255,7 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         ViewModel.DeleteMemeRequested = vm => _ = DeleteMemeCoreAsync(vm);
         ViewModel.BatchImportRequested = async () => await BatchImportCoreAsync();
         ViewModel.BatchExportRequested = async () => await BatchExportCoreAsync();
+        ViewModel.BatchRenameRequested = async () => await BatchRenameCoreAsync();
         ViewModel.BatchDeleteRequested = async () => await DeleteSelectedMemesAsync();
         // 2.9：单击表情项转发到 VM 命令；隐藏预览浮窗、发送到外部窗口等 UI 行为留本页
         ViewModel.HidePreviewRequested = () => HidePreviewPopup(reason: "Tapped");
