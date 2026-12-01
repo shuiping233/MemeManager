@@ -13,106 +13,121 @@
         <x:Double x:Key="ContentDialogMaxHeight">780</x:Double>
     </local:AppContentDialog.Resources>
 
-    <Grid RowSpacing="10" MinWidth="780">
+    <Grid x:Name="RootGrid" RowSpacing="10">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- 顶部全局工具栏 -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <CheckBox l:Uids.Uid="BatchImport_SelectAll"
-                      IsChecked="{x:Bind ViewModel.IsAllChecked, Mode=TwoWay}"
-                      MinWidth="0" Padding="4,0"/>
-            <ComboBox ItemsSource="{x:Bind ViewModel.Categories}"
-                      SelectedItem="{x:Bind ViewModel.TopBatchCategory, Mode=TwoWay}"
-                      SelectionChanged="TopCategoryCombo_SelectionChanged"
-                      MinWidth="130" MaxWidth="180"/>
-            <Button l:Uids.Uid="BatchImport_NewCategory">
-                <Button.Flyout>
-                    <Flyout x:Name="NewCategoryFlyout" Opened="NewCategoryFlyout_Opened">
-                        <StackPanel Spacing="8" MinWidth="220">
-                            <TextBox x:Name="NewCategoryBox"
-                                     l:Uids.Uid="BatchImport_NewCategoryPlaceholder"
-                                     KeyDown="NewCategoryBox_KeyDown"/>
-                            <TextBlock x:Name="NewCategoryErrorText"
-                                       Foreground="{ThemeResource SystemErrorTextColor}"
-                                       FontSize="12"
-                                       TextWrapping="Wrap"
-                                       Visibility="Collapsed"/>
-                            <Button l:Uids.Uid="Dialog_OK"
-                                    Style="{StaticResource AccentButtonStyle}"
-                                    HorizontalAlignment="Right"
-                                    Click="ConfirmNewCategory_Click"/>
-                        </StackPanel>
-                    </Flyout>
-                </Button.Flyout>
-            </Button>
-            <Button l:Uids.Uid="BatchImport_RemoveSelected"
-                    IsEnabled="{x:Bind ViewModel.HasAnyChecked, Mode=OneWay}"
-                    Click="RemoveSelected_Click"/>
-            <Button l:Uids.Uid="BatchImport_OcrSelected"
-                    IsEnabled="{x:Bind ViewModel.HasAnyChecked, Mode=OneWay}"
-                    Click="OcrSelected_Click"/>
-            <TextBlock Text="{x:Bind ViewModel.OcrStatusText, Mode=OneWay}"
-                       VerticalAlignment="Center"
-                       Opacity="0.8"
-                       FontSize="12"/>
-        </StackPanel>
+        <!-- 顶部全局工具栏（卡片样式，右侧对齐 OCR 进度与耗时） -->
+        <Border Grid.Row="0"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12,8">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <CheckBox l:Uids.Uid="BatchImport_SelectAll"
+                              IsChecked="{x:Bind ViewModel.IsAllChecked, Mode=TwoWay}"
+                              MinWidth="0" Padding="4,0"/>
+                    <ComboBox ItemsSource="{x:Bind ViewModel.Categories}"
+                              SelectedItem="{x:Bind ViewModel.TopBatchCategory, Mode=TwoWay}"
+                              SelectionChanged="TopCategoryCombo_SelectionChanged"
+                              MinWidth="130" MaxWidth="180"/>
+                    <Button l:Uids.Uid="BatchImport_NewCategory">
+                        <Button.Flyout>
+                            <Flyout x:Name="NewCategoryFlyout" Opened="NewCategoryFlyout_Opened">
+                                <StackPanel Spacing="8" MinWidth="220">
+                                    <TextBox x:Name="NewCategoryBox"
+                                             l:Uids.Uid="BatchImport_NewCategoryPlaceholder"
+                                             KeyDown="NewCategoryBox_KeyDown"/>
+                                    <TextBlock x:Name="NewCategoryErrorText"
+                                               Foreground="{ThemeResource SystemErrorTextColor}"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Visibility="Collapsed"/>
+                                    <Button l:Uids.Uid="Dialog_OK"
+                                            Style="{StaticResource AccentButtonStyle}"
+                                            HorizontalAlignment="Right"
+                                            Click="ConfirmNewCategory_Click"/>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button l:Uids.Uid="BatchImport_RemoveSelected"
+                            IsEnabled="{x:Bind ViewModel.HasAnyChecked, Mode=OneWay}"
+                            Click="RemoveSelected_Click"/>
+                    <Button l:Uids.Uid="BatchImport_OcrSelected"
+                            IsEnabled="{x:Bind ViewModel.HasAnyChecked, Mode=OneWay}"
+                            Click="OcrSelected_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Column="1"
+                           Text="{x:Bind ViewModel.OcrStatusText, Mode=OneWay}"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           Opacity="0.8"
+                           FontSize="12"/>
+            </Grid>
+        </Border>
 
         <!-- 虚拟列表区域 -->
-        <ScrollViewer Grid.Row="1" MaxHeight="520" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="ListScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="12">
 
                 <!-- 重复项分组 -->
-                <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasDuplicateItems, Mode=OneWay}">
-                    <Grid ColumnSpacing="8" Padding="8,6"
-                          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                          CornerRadius="6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="130"/>
-                            <ColumnDefinition Width="130"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                <Expander HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch"
+                          Padding="4"
+                          IsExpanded="{x:Bind ViewModel.IsDuplicateGroupExpanded, Mode=TwoWay}"
+                          Visibility="{x:Bind ViewModel.HasDuplicateItems, Mode=OneWay}">
+                    <Expander.Header>
+                        <Grid ColumnSpacing="8" Padding="0,4" Margin="-4,0,0,0" HorizontalAlignment="Stretch">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="64"/>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="12"/>
+                            </Grid.ColumnDefinitions>
 
-                        <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
-                                  IsChecked="{x:Bind ViewModel.IsDuplicateGroupChecked, Mode=TwoWay}"/>
-                        <TextBlock Grid.Column="1" l:Uids.Uid="BatchImport_GroupDuplicate"
-                                   FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <ComboBox Grid.Column="2"
-                                  ItemsSource="{x:Bind ViewModel.Categories}"
-                                  SelectedItem="{x:Bind ViewModel.DuplicateGroupCategory, Mode=TwoWay}"
-                                  SelectionChanged="DupCategoryCombo_SelectionChanged"
-                                  HorizontalAlignment="Stretch"/>
-                        <TextBlock Grid.Column="3" l:Uids.Uid="BatchImport_ColOriginalTitle"
-                                   VerticalAlignment="Center" Opacity="0.7" FontSize="12"/>
-                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <TextBlock l:Uids.Uid="BatchImport_ColNewTitle" Opacity="0.7" FontSize="12" VerticalAlignment="Center"/>
-                            <Button l:Uids.Uid="BatchImport_GroupOcr"
-                                    IsEnabled="{x:Bind ViewModel.HasDuplicateChecked, Mode=OneWay}"
-                                    Click="DupGroupOcr_Click"
-                                    Padding="8,2" FontSize="11"/>
-                        </StackPanel>
-                        <RadioButton Grid.Column="5" l:Uids.Uid="BatchImport_Overwrite"
-                                     GroupName="DupGroupHeader" MinWidth="0"
-                                     IsChecked="{x:Bind ViewModel.DuplicateGroupOverwrite, Mode=TwoWay}"/>
-                        <RadioButton Grid.Column="6" l:Uids.Uid="BatchImport_Skip"
-                                     GroupName="DupGroupHeader" MinWidth="0"
-                                     IsChecked="{x:Bind ViewModel.DuplicateGroupSkip, Mode=TwoWay}"/>
-                        <Button Grid.Column="7" Click="ToggleDupExpand_Click" Padding="6,4">
-                            <FontIcon x:Name="DupExpandIcon" Glyph="&#xE70D;" FontSize="12"/>
-                        </Button>
-                    </Grid>
+                            <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
+                                      IsChecked="{x:Bind ViewModel.IsDuplicateGroupChecked, Mode=TwoWay}"/>
+                            <TextBlock Grid.Column="1" l:Uids.Uid="BatchImport_GroupDuplicate"
+                                       FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="2"
+                                      ItemsSource="{x:Bind ViewModel.Categories}"
+                                      SelectedItem="{x:Bind ViewModel.DuplicateGroupCategory, Mode=TwoWay}"
+                                      SelectionChanged="DupCategoryCombo_SelectionChanged"
+                                      HorizontalAlignment="Stretch"/>
+                            <TextBlock Grid.Column="3" l:Uids.Uid="BatchImport_ColOriginalTitle"
+                                       VerticalAlignment="Center" Opacity="0.7" FontSize="12"/>
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock l:Uids.Uid="BatchImport_ColNewTitle" Opacity="0.7" FontSize="12" VerticalAlignment="Center"/>
+                                <Button l:Uids.Uid="BatchImport_GroupOcr"
+                                        IsEnabled="{x:Bind ViewModel.HasDuplicateChecked, Mode=OneWay}"
+                                        Click="DupGroupOcr_Click"/>
+                            </StackPanel>
+                            <RadioButton Grid.Column="5" l:Uids.Uid="BatchImport_Overwrite"
+                                         GroupName="DupGroupHeader" MinWidth="0"
+                                         IsChecked="{x:Bind ViewModel.DuplicateGroupOverwrite, Mode=TwoWay}"/>
+                            <RadioButton Grid.Column="6" l:Uids.Uid="BatchImport_Skip"
+                                         GroupName="DupGroupHeader" MinWidth="0"
+                                         IsChecked="{x:Bind ViewModel.DuplicateGroupSkip, Mode=TwoWay}"/>
+                        </Grid>
+                    </Expander.Header>
 
                     <ListView ItemsSource="{x:Bind ViewModel.DuplicateItems}"
-                              SelectionMode="None"
-                              Visibility="{x:Bind ViewModel.IsDuplicateGroupExpanded, Mode=OneWay}">
+                              SelectionMode="None">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -126,14 +141,14 @@
                                       Background="{ThemeResource LayerFillColorDefaultBrush}"
                                       CornerRadius="6">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="24"/>
                                         <ColumnDefinition Width="64"/>
                                         <ColumnDefinition Width="130"/>
                                         <ColumnDefinition Width="130"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="34"/>
                                     </Grid.ColumnDefinitions>
 
                                     <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
@@ -179,52 +194,51 @@
                                                  VerticalAlignment="Center"
                                                  IsChecked="{x:Bind SkipDuplicate, Mode=TwoWay}"/>
                                     <Button Grid.Column="7" VerticalAlignment="Center"
-                                            Padding="6,4" Click="RemoveItem_Click">
-                                        <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                                            Background="Transparent" BorderThickness="0"
+                                            Padding="8,6" Click="RemoveItem_Click">
+                                        <FontIcon Glyph="&#xE711;" FontSize="15"/>
                                     </Button>
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                </StackPanel>
+                </Expander>
 
                 <!-- 新增项分组 -->
-                <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.HasNewItems, Mode=OneWay}">
-                    <Grid ColumnSpacing="8" Padding="8,6"
-                          Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                          CornerRadius="6">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="130"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
+                <Expander HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Stretch"
+                          Padding="4"
+                          IsExpanded="{x:Bind ViewModel.IsNewGroupExpanded, Mode=TwoWay}"
+                          Visibility="{x:Bind ViewModel.HasNewItems, Mode=OneWay}">
+                    <Expander.Header>
+                        <Grid ColumnSpacing="8" Padding="0,4" Margin="-4,0,0,0" HorizontalAlignment="Stretch">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="64"/>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
 
-                        <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
-                                  IsChecked="{x:Bind ViewModel.IsNewGroupChecked, Mode=TwoWay}"/>
-                        <TextBlock Grid.Column="1" l:Uids.Uid="BatchImport_GroupNew"
-                                   FontWeight="SemiBold" VerticalAlignment="Center"/>
-                        <ComboBox Grid.Column="2"
-                                  ItemsSource="{x:Bind ViewModel.Categories}"
-                                  SelectedItem="{x:Bind ViewModel.NewGroupCategory, Mode=TwoWay}"
-                                  SelectionChanged="NewCategoryCombo_SelectionChanged"
-                                  HorizontalAlignment="Stretch"/>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                            <TextBlock l:Uids.Uid="BatchImport_ColNewTitle" Opacity="0.7" FontSize="12" VerticalAlignment="Center"/>
-                            <Button l:Uids.Uid="BatchImport_GroupOcr"
-                                    IsEnabled="{x:Bind ViewModel.HasNewChecked, Mode=OneWay}"
-                                    Click="NewGroupOcr_Click"
-                                    Padding="8,2" FontSize="11"/>
-                        </StackPanel>
-                        <Button Grid.Column="4" Click="ToggleNewExpand_Click" Padding="6,4">
-                            <FontIcon x:Name="NewExpandIcon" Glyph="&#xE70D;" FontSize="12"/>
-                        </Button>
-                    </Grid>
+                            <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
+                                      IsChecked="{x:Bind ViewModel.IsNewGroupChecked, Mode=TwoWay}"/>
+                            <TextBlock Grid.Column="1" l:Uids.Uid="BatchImport_GroupNew"
+                                       FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="2"
+                                      ItemsSource="{x:Bind ViewModel.Categories}"
+                                      SelectedItem="{x:Bind ViewModel.NewGroupCategory, Mode=TwoWay}"
+                                      SelectionChanged="NewCategoryCombo_SelectionChanged"
+                                      HorizontalAlignment="Stretch"/>
+                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock l:Uids.Uid="BatchImport_ColNewTitle" Opacity="0.7" FontSize="12" VerticalAlignment="Center"/>
+                                <Button l:Uids.Uid="BatchImport_GroupOcr"
+                                        IsEnabled="{x:Bind ViewModel.HasNewChecked, Mode=OneWay}"
+                                        Click="NewGroupOcr_Click"/>
+                            </StackPanel>
+                        </Grid>
+                    </Expander.Header>
 
                     <ListView ItemsSource="{x:Bind ViewModel.NewItems}"
-                              SelectionMode="None"
-                              Visibility="{x:Bind ViewModel.IsNewGroupExpanded, Mode=OneWay}">
+                              SelectionMode="None">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -238,11 +252,11 @@
                                       Background="{ThemeResource LayerFillColorDefaultBrush}"
                                       CornerRadius="6">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="24"/>
                                         <ColumnDefinition Width="64"/>
                                         <ColumnDefinition Width="130"/>
                                         <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="34"/>
                                     </Grid.ColumnDefinitions>
 
                                     <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
@@ -272,14 +286,15 @@
                                                  Paste="TitleBox_Paste"/>
                                     </StackPanel>
                                     <Button Grid.Column="4" VerticalAlignment="Center"
-                                            Padding="6,4" Click="RemoveItem_Click">
-                                        <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                                            Background="Transparent" BorderThickness="0"
+                                            Padding="8,6" Click="RemoveItem_Click">
+                                        <FontIcon Glyph="&#xE711;" FontSize="15"/>
                                     </Button>
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                </StackPanel>
+                </Expander>
 
             </StackPanel>
         </ScrollViewer>

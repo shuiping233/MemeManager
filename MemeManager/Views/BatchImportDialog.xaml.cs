@@ -35,6 +35,12 @@ public sealed partial class BatchImportDialog : AppContentDialog
 
         InitializeComponent();
 
+        Resources["ContentDialogMaxWidth"] = AppConstants.BatchDialogMaxWidth;
+        Resources["ContentDialogMaxHeight"] = AppConstants.BatchDialogMaxHeight;
+        RootGrid.MinWidth = AppConstants.BatchDialogMinWidth;
+        ListScrollViewer.MinHeight = AppConstants.BatchDialogListMinHeight;
+        ListScrollViewer.MaxHeight = AppConstants.BatchDialogListMaxHeight;
+
         Title = Localization.Get("BatchImport_Title");
         PrimaryButtonText = Localization.Get("BatchImport_Confirm");
         CloseButtonText = Localization.Get("Dialog_Cancel");
@@ -143,18 +149,6 @@ public sealed partial class BatchImportDialog : AppContentDialog
     {
         if (sender is FrameworkElement { DataContext: BatchImportItemViewModel item })
             _ = ViewModel.RunOcrForItemAsync(item, _ocrCts.Token);
-    }
-
-    private void ToggleDupExpand_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel.IsDuplicateGroupExpanded = !ViewModel.IsDuplicateGroupExpanded;
-        DupExpandIcon.Glyph = ViewModel.IsDuplicateGroupExpanded ? "\uE70D" : "\uE76C";
-    }
-
-    private void ToggleNewExpand_Click(object sender, RoutedEventArgs e)
-    {
-        ViewModel.IsNewGroupExpanded = !ViewModel.IsNewGroupExpanded;
-        NewExpandIcon.Glyph = ViewModel.IsNewGroupExpanded ? "\uE70D" : "\uE76C";
     }
 
     private void Thumb_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
