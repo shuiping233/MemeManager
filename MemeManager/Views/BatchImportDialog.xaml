@@ -130,8 +130,10 @@
                         </Grid>
                     </Expander.Header>
 
-                    <ListView ItemsSource="{x:Bind ViewModel.DuplicateItems}"
-                              SelectionMode="None">
+                    <ListView x:Name="DuplicateListView"
+                              ItemsSource="{x:Bind ViewModel.DuplicateItems}"
+                              IsMultiSelectCheckBoxEnabled="False"
+                              SelectionChanged="GroupListView_SelectionChanged">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -242,8 +244,10 @@
                         </Grid>
                     </Expander.Header>
 
-                    <ListView ItemsSource="{x:Bind ViewModel.NewItems}"
-                              SelectionMode="None">
+                    <ListView x:Name="NewListView"
+                              ItemsSource="{x:Bind ViewModel.NewItems}"
+                              IsMultiSelectCheckBoxEnabled="False"
+                              SelectionChanged="GroupListView_SelectionChanged">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>

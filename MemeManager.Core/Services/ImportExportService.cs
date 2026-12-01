@@ -121,6 +121,7 @@ public class ImportExportService
     private async Task RunSilentOcrAsync(IReadOnlyList<MemeModel> added)
     {
         if (_ocr == null) return;
+        int processed = 0;
         foreach (var model in added)
         {
             try
@@ -133,7 +134,12 @@ public class ImportExportService
             {
                 Logger.Log($"[OCR] 静默识别失败({model.LocalPath}): {ex.Message}");
             }
+            processed++;
+            if (processed % 10 == 0)
+                GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
         }
+        if (processed >= 10)
+            GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
     }
 
     // 批量导出：copy 语义，不占用写入锁（不改缓存/源文件）。
