@@ -227,6 +227,16 @@ Mini模式时, 主窗口置顶状态跟随Full模式的置顶状态, 提供基�
 
 本程序的语言支持由 `Strings/` 目录下的资源文件驱动，新增/维护语言的详细说明请见 [Strings/README.zh-CN.md](MemeManager/Strings/README.zh-CN.md)（英文版见 [Strings/README.md](MemeManager/Strings/README.md)）。
 
+## 第三方依赖库
+
+- [Windows App SDK / WinUI 3](https://github.com/microsoft/microsoft-ui-xaml) : 桌面端 UI 框架与系统集成
+- [CommunityToolkit.Mvvm & CommunityToolkit.WinUI](https://github.com/CommunityToolkit/Windows) : MVVM 基础设施与 WinUI 扩展控件（`Segmented`、`Sizers`）
+- [WinUI3Localizer](https://github.com/AndrewKeepCoding/WinUI3Localizer) : 运行时多语言本地化切换
+- [ToolGood.Words.Pinyin](https://github.com/toolgood/ToolGood.Words) : 中文拼音与首字母检索支持
+- [Sdcb.SimdPaddleOCR](https://github.com/sdcb/SimdPaddleOCR) : 纯 C# PP-OCRv6 推理库（内置轻量中文模型 `ChineseV6Tiny`）
+- [XBindLeakFix](https://www.nuget.org/packages/XBindLeakFix) : 修复 WinUI 3 `x:Bind` 潜在内存泄漏
+- [Microsoft.Extensions.DependencyInjection](https://github.com/dotnet/runtime) : 轻量级依赖注入容器
+
 ## 鸣谢
 
 - [NightSkyTS] : 测试人员, 提供了win10测试机器, 提供和反馈了超过半数Bug和优化建议

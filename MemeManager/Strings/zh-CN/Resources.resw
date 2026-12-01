@@ -225,6 +225,18 @@
   <data name="About_Dep_Localizer.Content" xml:space="preserve">
     <value>WinUI3Localizer</value>
   </data>
+  <data name="About_Dep_CommunityToolkit.Content" xml:space="preserve">
+    <value>CommunityToolkit (Mvvm / WinUI)</value>
+  </data>
+  <data name="About_Dep_ToolGoodPinyin.Content" xml:space="preserve">
+    <value>ToolGood.Words.Pinyin</value>
+  </data>
+  <data name="About_Dep_SimdPaddleOcr.Content" xml:space="preserve">
+    <value>Sdcb.SimdPaddleOCR</value>
+  </data>
+  <data name="About_Dep_XBindLeakFix.Content" xml:space="preserve">
+    <value>XBindLeakFix</value>
+  </data>
   <data name="About_StarHint.Text" xml:space="preserve">
     <value>如果您觉得此项目好用的话，欢迎在 GitHub 上给本项目提供反馈或点一个 ⭐，感谢每一位使用本软件的人</value>
   </data>

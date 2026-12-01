@@ -66,6 +66,10 @@ public static class AboutPage
         var depUi = MakeLink("About_Dep_MicrosoftUi", "https://github.com/microsoft/microsoft-ui-xaml");
         var depSdk = MakeLink("About_Dep_AppSdk", "https://learn.microsoft.com/windows/apps/windows-app-sdk/");
         var depLoc = MakeLink("About_Dep_Localizer", "https://github.com/AndrewKeepCoding/WinUI3Localizer");
+        var depToolkit = MakeLink("About_Dep_CommunityToolkit", "https://github.com/CommunityToolkit/Windows");
+        var depPinyin = MakeLink("About_Dep_ToolGoodPinyin", "https://github.com/toolgood/ToolGood.Words");
+        var depOcr = MakeLink("About_Dep_SimdPaddleOcr", "https://github.com/sdcb/SimdPaddleOCR");
+        var depXBind = MakeLink("About_Dep_XBindLeakFix", "https://www.nuget.org/packages/XBindLeakFix");
 
         var panel = new StackPanel { Spacing = 0, MaxWidth = 350 };
         panel.Children.Add(logo);
@@ -77,6 +81,10 @@ public static class AboutPage
         panel.Children.Add(depUi);
         panel.Children.Add(depSdk);
         panel.Children.Add(depLoc);
+        panel.Children.Add(depToolkit);
+        panel.Children.Add(depPinyin);
+        panel.Children.Add(depOcr);
+        panel.Children.Add(depXBind);
 
         var dialog = new AppContentDialog
         {
