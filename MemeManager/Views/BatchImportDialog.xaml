@@ -39,10 +39,11 @@
                               VerticalContentAlignment="Center"
                               Padding="8,0,0,0"
                               MinWidth="0"/>
+                    <Grid Width="0"/>
                     <ComboBox ItemsSource="{x:Bind ViewModel.Categories}"
                               SelectedItem="{x:Bind ViewModel.TopBatchCategory, Mode=TwoWay}"
                               SelectionChanged="TopCategoryCombo_SelectionChanged"
-                              MinWidth="130" MaxWidth="180"/>
+                              MinWidth="80" MaxWidth="120"/>
                     <Button l:Uids.Uid="BatchImport_NewCategory">
                         <Button.Flyout>
                             <Flyout x:Name="NewCategoryFlyout" Opened="NewCategoryFlyout_Opened">
