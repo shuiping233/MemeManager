@@ -641,7 +641,7 @@ public sealed partial class MainWindow : Window
         // 交给后台回收策略：延迟做一次回收（总开关见 AppConfig.AggressiveBackgroundReclaim——
         // 关闭时本调用直接返回，隐藏流程即保持"只做 x:Load 卸载 + 一次 GC"的原有行为）。
         _memoryReclaimer.BeginHiddenSession();
-        App.GetService<IOcrService>().ScheduleUnload(AppConstants.WorkingSetTrimDelay);
+        App.GetService<IOcrService>().ScheduleUnload(AppConstants.OcrModelUnloadDelay);
     }
 
     /// <summary>
