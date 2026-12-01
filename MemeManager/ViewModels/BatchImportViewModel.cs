@@ -129,16 +129,23 @@ public sealed partial class BatchImportViewModel : ObservableObject
         _duplicateGroupCategory = initialCat;
         _newGroupCategory = initialCat;
 
+        LoadPreparedItems(items);
+    }
+
+    public void LoadPreparedItems(IReadOnlyList<PreparedImportItem> items)
+    {
+        _suppressGroupSync = true;
         foreach (var item in items)
         {
             var vm = new BatchImportItemViewModel(
                 item,
-                initialCat,
+                TopBatchCategory,
                 Categories,
                 OnItemCategoryChanged,
                 SyncSelectionCounts);
             ClassifyItem(vm);
         }
+        _suppressGroupSync = false;
 
         SyncGroupStates();
         SyncSelectionCounts();
@@ -191,6 +198,12 @@ public sealed partial class BatchImportViewModel : ObservableObject
 
     [ObservableProperty]
     private string _ocrStatusText = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsReady))]
+    private bool _isPreparing;
+
+    public bool IsReady => !IsPreparing;
 
     public bool HasDuplicateItems => DuplicateItems.Count > 0;
     public bool HasNewItems => NewItems.Count > 0;
@@ -333,11 +346,7 @@ public sealed partial class BatchImportViewModel : ObservableObject
                 await RunOcrForItemAsync(item, ct);
                 done++;
                 OcrStatusText = _formatOcrProgress($"{done}/{total} · {sw.Elapsed.TotalSeconds:F2} s");
-                if (done % 10 == 0)
-                    GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
             }
-            if (done >= 10)
-                GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
         }
         catch (OperationCanceledException)
         {

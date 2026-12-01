@@ -844,4 +844,7 @@
   <data name="BatchImport_Confirm" xml:space="preserve">
     <value>确认</value>
   </data>
+  <data name="BatchImport_Preparing" xml:space="preserve">
+    <value>正在读取图片并校验重复... ({0}/{1})</value>
+  </data>
 </root>
