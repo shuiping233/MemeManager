@@ -44,6 +44,7 @@ public sealed partial class BatchImportDialog : AppContentDialog
         Title = Localization.Get("BatchImport_Title");
         PrimaryButtonText = Localization.Get("BatchImport_Confirm");
         CloseButtonText = Localization.Get("Dialog_Cancel");
+        ConfirmNewCategoryButton.Content = Localization.Get("Dialog_OK");
         XamlRoot = xamlRoot;
         RequestedTheme = DialogHelper.DialogTheme;
 
