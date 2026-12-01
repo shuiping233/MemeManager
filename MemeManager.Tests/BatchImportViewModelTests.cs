@@ -1,0 +1,83 @@
+using MemeManager.Models;
+using MemeManager.Services;
+using MemeManager.ViewModels;
+using Xunit;
+
+namespace MemeManager.Tests;
+
+public class BatchImportViewModelTests
+{
+    private sealed class FakeOcrService : IOcrService
+    {
+        public Task<OcrResult> RecognizeAsync(string imagePath, string? title = null, CancellationToken ct = default) =>
+            Task.FromResult(new OcrResult(OcrStatus.Success, "OCR_" + Path.GetFileNameWithoutExtension(imagePath), TimeSpan.FromMilliseconds(10)));
+
+        public void UnloadModel() { }
+        public void ScheduleUnload(TimeSpan delay) { }
+        public void CancelScheduledUnload() { }
+    }
+
+    [Fact]
+    public void Grouping_CategoryMove_DuplicateOverwriteAndBatchOcr_WorkAsExpected()
+    {
+        var items = new[]
+        {
+            new PreparedImportItem("a.png", "h1", ".png", "TitleA"),
+            new PreparedImportItem("b.png", "h2", ".png", "TitleB"),
+        };
+
+        var existingA = new MemeModel { Hash = "h1", Extension = ".png", Category = "Cats", Title = "OldA" };
+        var vm = new BatchImportViewModel(
+            items,
+            ["Cats", "Dogs"],
+            "Cats",
+            (cat, fileName) => cat == "Cats" && fileName == "h1.png" ? existingA : null,
+            new FakeOcrService());
+
+        // h1 在 Cats 重复，默认跳过且不可编辑；h2 为新增
+        var dup = Assert.Single(vm.DuplicateItems);
+        var added = Assert.Single(vm.NewItems);
+        Assert.Equal("OldA", dup.ExistingTitle);
+        Assert.True(dup.SkipDuplicate);
+        Assert.False(dup.CanEdit);
+        Assert.True(added.CanEdit);
+
+        // 切到覆盖后可编辑，再改到 Dogs 后自动移入新增组
+        dup.OverwriteDuplicate = true;
+        Assert.True(dup.CanEdit);
+        dup.Category = "Dogs";
+        Assert.Empty(vm.DuplicateItems);
+        Assert.Equal(2, vm.NewItems.Count);
+        Assert.False(dup.IsDuplicate);
+
+        // 新建分类校验
+        Assert.False(vm.TryAddCategory("bad:name", out _));
+        Assert.True(vm.TryAddCategory("Birds", out var created));
+        Assert.Equal("Birds", created);
+        Assert.Contains("Birds", vm.Categories);
+    }
+
+    [Fact]
+    public async Task RunBatchOcrAsync_UpdatesOnlyCheckedEditableItems()
+    {
+        var items = new[]
+        {
+            new PreparedImportItem("a.png", "h1", ".png", "TitleA"),
+            new PreparedImportItem("b.png", "h2", ".png", "TitleB"),
+        };
+
+        var vm = new BatchImportViewModel(
+            items,
+            ["Cats"],
+            "Cats",
+            (_, _) => null,
+            new FakeOcrService());
+
+        vm.NewItems[0].IsChecked = false;
+        await vm.RunBatchOcrAsync(vm.GetCheckedEditableItems(), CancellationToken.None);
+
+        Assert.Equal("TitleA", vm.NewItems[0].Title);
+        Assert.Equal("OCR_b", vm.NewItems[1].Title);
+        Assert.Contains("1/1", vm.OcrStatusText);
+    }
+}

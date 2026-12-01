@@ -382,4 +382,36 @@ public sealed class MemeDataEngineTests : IDisposable
         Assert.False(await engine.RenameCategoryAsync("Cats", "bad:name"));
         Assert.True(Directory.Exists(Path.Combine(_dataDir, "Cats")));
     }
+
+    [Fact]
+    public async Task PrepareAndImportBatchSpecs_SupportsCustomCategoryTitleAndDuplicateOverwrite()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        await engine.AddCategoryAsync("Cats");
+        await engine.AddCategoryAsync("Dogs");
+
+        var f1 = Path.Combine(_rootDir, "f1.png");
+        var f2 = Path.Combine(_rootDir, "f2.png");
+        await File.WriteAllBytesAsync(f1, [1, 2, 3]);
+        await File.WriteAllBytesAsync(f2, [4, 5, 6]);
+
+        var (existing, _) = await engine.ImportMemeAsync(f1, "Cats", "OldTitle");
+        Assert.NotNull(existing);
+
+        var prepared = await engine.PrepareImportItemsAsync([f1, f2]);
+        Assert.Equal(2, prepared.Count);
+        Assert.NotNull(engine.FindExistingMemeInCategory("Cats", $"{prepared[0].Hash}{prepared[0].Extension}"));
+
+        var specs = new[]
+        {
+            new BatchImportItemSpec(prepared[0].SourcePath, prepared[0].Hash, prepared[0].Extension, "Cats", "OverwrittenTitle", true),
+            new BatchImportItemSpec(prepared[1].SourcePath, prepared[1].Hash, prepared[1].Extension, "Dogs", "NewDogTitle", false),
+        };
+        var result = await engine.ImportBatchSpecsAsync(specs);
+        Assert.Equal(2, result.Imported);
+        Assert.Equal("OverwrittenTitle", existing!.Title);
+        Assert.Single(engine.GetMemes("Dogs"));
+        Assert.Equal("NewDogTitle", engine.GetMemes("Dogs")[0].Title);
+    }
 }

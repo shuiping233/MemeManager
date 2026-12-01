@@ -24,6 +24,20 @@ public sealed record BatchProgress(
     uint Total,
     string? CurrentItemName = null);
 
+public sealed record PreparedImportItem(
+    string SourcePath,
+    string Hash,
+    string Extension,
+    string DefaultTitle);
+
+public sealed record BatchImportItemSpec(
+    string SourcePath,
+    string Hash,
+    string Extension,
+    string TargetCategory,
+    string Title,
+    bool OverwriteDuplicate);
+
 /// <summary>
 /// Core 业务服务向 UI 批量编排器请求的最小抽象接口。
 /// </summary>

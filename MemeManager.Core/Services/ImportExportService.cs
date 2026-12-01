@@ -17,6 +17,8 @@ public interface IImportExportUi
     Task ShowWriteBusyAsync();
     Task ShowSingleImportDuplicateAsync(MemeModel duplicate);
     Task PromptSingleImportRenameAsync(MemeModel imported);
+    Task<IReadOnlyList<BatchImportItemSpec>?> PromptBatchImportAsync(
+        IReadOnlyList<PreparedImportItem> items, string defaultCategory);
 }
 
 public class ImportExportService
@@ -24,12 +26,21 @@ public class ImportExportService
     private readonly MemeDataEngine _engine;
     private readonly IBatchOperationRunner _runner;
     private readonly IImportExportUi _ui;
+    private readonly ConfigService? _config;
+    private readonly IOcrService? _ocr;
 
-    public ImportExportService(MemeDataEngine engine, IBatchOperationRunner runner, IImportExportUi ui)
+    public ImportExportService(
+        MemeDataEngine engine,
+        IBatchOperationRunner runner,
+        IImportExportUi ui,
+        ConfigService? config = null,
+        IOcrService? ocr = null)
     {
         _engine = engine;
         _runner = runner;
         _ui = ui;
+        _config = config;
+        _ocr = ocr;
     }
 
     // 写操作入口守卫：若已有用户主动写任务在跑，弹提示并拒绝。返回 false 表示被拒。
@@ -57,8 +68,30 @@ public class ImportExportService
         int total = list.Count;
         if (total == 0) return;
 
-        string targetCategory = category;
+        var promptMode = _config?.Config.ImportRenamePromptMode ?? ImportRenamePromptMode.SingleAndBatch;
+        bool autoOcr = _config?.Config.AutoOcrOnImport ?? false;
 
+        if (total > 1 && promptMode == ImportRenamePromptMode.SingleAndBatch)
+        {
+            var prepared = await _engine.PrepareImportItemsAsync(list);
+            if (prepared.Count == 0) return;
+
+            var specs = await _ui.PromptBatchImportAsync(prepared, category);
+            if (specs == null || specs.Count == 0) return;
+
+            ImportResult batchResult = ImportResult.Empty;
+            await _runner.RunAsync(BatchOperationKind.Import, specs.Count, work: async progress =>
+            {
+                return batchResult = await _engine.ImportBatchSpecsAsync(specs, progress,
+                    onCategoryCreated: createdName => onCategoryCreated?.Invoke(createdName));
+            }, targetCategory: category, onUiComplete: () =>
+            {
+                Logger.Log($"批量导入完成: 新增/覆盖 {batchResult.Imported} 个, 跳过 {batchResult.Duplicate} 个");
+            });
+            return;
+        }
+
+        string targetCategory = category;
         ImportResult result = ImportResult.Empty;
 
         await _runner.RunAsync(BatchOperationKind.Import, total, work: async progress =>
@@ -69,10 +102,38 @@ public class ImportExportService
         {
             Logger.Log($"导入完成: 新增 {result.Imported} 个, 重复跳过 {result.Duplicate} 个");
             if (list.Count == 1 && result.DuplicateModel != null)
+            {
                 _ = _ui.ShowSingleImportDuplicateAsync(result.DuplicateModel);
-            else if (list.Count == 1 && result.Added.Count == 1)
+                return;
+            }
+
+            if (list.Count == 1 && result.Added.Count == 1 && promptMode != ImportRenamePromptMode.Never)
+            {
                 _ = _ui.PromptSingleImportRenameAsync(result.Added[0]);
+                return;
+            }
+
+            if (autoOcr && _ocr != null && result.Added.Count > 0)
+                _ = RunSilentOcrAsync(result.Added);
         });
+    }
+
+    private async Task RunSilentOcrAsync(IReadOnlyList<MemeModel> added)
+    {
+        if (_ocr == null) return;
+        foreach (var model in added)
+        {
+            try
+            {
+                var ocrRes = await _ocr.RecognizeAsync(model.LocalPath, model.Title);
+                if (ocrRes.Status == OcrStatus.Success && !string.IsNullOrWhiteSpace(ocrRes.Text))
+                    await _engine.RenameMemeAsync(model, ocrRes.Text);
+            }
+            catch (Exception ex)
+            {
+                Logger.Log($"[OCR] 静默识别失败({model.LocalPath}): {ex.Message}");
+            }
+        }
     }
 
     // 批量导出：copy 语义，不占用写入锁（不改缓存/源文件）。

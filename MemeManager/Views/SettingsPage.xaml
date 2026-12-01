@@ -268,6 +268,16 @@
             </StackPanel>
 
             <StackPanel Spacing="6">
+                <TextBlock l:Uids.Uid="Settings_ImportRenamePrompt" FontWeight="SemiBold"/>
+                <ComboBox x:Name="ImportRenamePromptComboBox" MinWidth="220">
+                    <ComboBoxItem l:Uids.Uid="Settings_ImportRenamePrompt_Never"/>
+                    <ComboBoxItem l:Uids.Uid="Settings_ImportRenamePrompt_SingleOnly"/>
+                    <ComboBoxItem l:Uids.Uid="Settings_ImportRenamePrompt_SingleAndBatch"/>
+                </ComboBox>
+                <TextBlock l:Uids.Uid="Settings_ImportRenamePromptHint" FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
+            </StackPanel>
+
+            <StackPanel Spacing="6">
                 <TextBlock l:Uids.Uid="Settings_ExplorerMultiSelect" FontWeight="SemiBold"/>
                 <controls:LocalizedToggleSwitch x:Name="ExplorerStyleMultiSelectToggle" Toggled="ExplorerStyleMultiSelectToggle_Toggled"/>
                 <TextBlock l:Uids.Uid="Settings_ExplorerMultiSelectHint1" FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
