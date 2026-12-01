@@ -151,7 +151,7 @@ public sealed partial class MainPage
         var newTitle = await DialogHelper.PromptRenameMemeAsync(
             this.XamlRoot,
             imported.Title,
-            ct => App.GetService<IOcrService>().RecognizeTextAsync(imported.LocalPath, ct),
+            ct => App.GetService<IOcrService>().RecognizeAsync(imported.LocalPath, imported.Title, ct),
             autoRunOcr: ConfigService.Config.AutoOcrOnImport);
 
         if (string.IsNullOrWhiteSpace(newTitle)) return;

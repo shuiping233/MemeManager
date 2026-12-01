@@ -1,14 +1,18 @@
+using System.Diagnostics;
 using MemeManager.Infrastructure;
 using Sdcb.SimdPaddleOCR;
+using Sdcb.SimdPaddleOCR.ModelProvider;
 using Sdcb.SimdPaddleOCR.Models.ChineseV6Tiny;
 
 namespace MemeManager.Services;
 
 public sealed class SimdPaddleOcrService : IOcrService, IDisposable
 {
+    private const string ModelName = "ChineseV6Tiny";
     private readonly IImagePixelDecoder _decoder;
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private PaddleOcrAll? _engine;
+    private int _activeRuns;
     private bool _disposed;
 
     public SimdPaddleOcrService(IImagePixelDecoder decoder)
@@ -16,26 +20,71 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
         _decoder = decoder;
     }
 
-    public async Task<string> RecognizeTextAsync(string imagePath, CancellationToken ct = default)
+    public async Task<OcrResult> RecognizeAsync(string imagePath, string? title = null, CancellationToken ct = default)
     {
+        var sw = Stopwatch.StartNew();
+        long? fileSize = TryGetFileSize(imagePath);
+
         if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath))
-            return string.Empty;
+        {
+            const string err = "FileNotFound";
+            sw.Stop();
+            LogOcr(title, fileSize, null, err, sw.ElapsedMilliseconds);
+            return new OcrResult(OcrStatus.Failed, string.Empty, sw.Elapsed, err);
+        }
 
-        var image = await _decoder.DecodeAsync(imagePath, ct).ConfigureAwait(false);
-        if (image is not { Pixels.Length: > 0, Width: > 0, Height: > 0 } data)
-            return string.Empty;
+        try
+        {
+            var image = await _decoder.DecodeAsync(imagePath, title, ct).ConfigureAwait(false);
+            if (image is not { Pixels.Length: > 0, Width: > 0, Height: > 0 } data)
+            {
+                const string err = "DecodeFailed";
+                sw.Stop();
+                LogOcr(title, fileSize, null, err, sw.ElapsedMilliseconds);
+                return new OcrResult(OcrStatus.Failed, string.Empty, sw.Elapsed, err);
+            }
 
-        var engine = await GetOrCreateEngineAsync(ct).ConfigureAwait(false);
-        var pixelFormat = MapFormat(data.Format);
+            var engine = await GetOrCreateEngineAsync(ct).ConfigureAwait(false);
+            var pixelFormat = MapFormat(data.Format);
 
-        var result = await Task.Run(
-            () => engine.Run(data.Pixels, data.Width, data.Height, data.Stride, pixelFormat),
-            ct).ConfigureAwait(false);
+            Interlocked.Increment(ref _activeRuns);
+            PaddleOcrResult? result;
+            try
+            {
+                result = await Task.Run(
+                    () => engine.Run(data.Pixels, data.Width, data.Height, data.Stride, pixelFormat),
+                    ct).ConfigureAwait(false);
+            }
+            finally
+            {
+                if (Interlocked.Decrement(ref _activeRuns) == 0 && !ReferenceEquals(_engine, engine))
+                    engine.Dispose();
+            }
 
-        if (result?.Lines is null || result.Lines.Length == 0)
-            return string.Empty;
+            sw.Stop();
+            var text = (result?.Lines is { Length: > 0 })
+                ? FormatLines(result.Lines.Select(l => l.Text))
+                : string.Empty;
 
-        return FormatLines(result.Lines.Select(l => l.Text));
+            if (string.IsNullOrEmpty(text))
+            {
+                LogOcr(title, fileSize, null, null, sw.ElapsedMilliseconds);
+                return new OcrResult(OcrStatus.Empty, string.Empty, sw.Elapsed);
+            }
+
+            LogOcr(title, fileSize, text, null, sw.ElapsedMilliseconds);
+            return new OcrResult(OcrStatus.Success, text, sw.Elapsed);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            sw.Stop();
+            LogOcr(title, fileSize, null, ex.Message, sw.ElapsedMilliseconds);
+            return new OcrResult(OcrStatus.Failed, string.Empty, sw.Elapsed, ex.Message);
+        }
     }
 
     public static string FormatLines(IEnumerable<string?> lines)
@@ -59,8 +108,12 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
             if (_engine is not null)
                 return _engine;
 
-            _engine = await PaddleOcrAll.LoadAsync(ChineseV6TinyModels.Default, cancellationToken: ct)
-                .ConfigureAwait(false);
+            var sw = Stopwatch.StartNew();
+            var bundle = ChineseV6TinyModels.Default;
+            long? modelBytes = TryGetModelSizeBytes(bundle);
+            _engine = await PaddleOcrAll.LoadAsync(bundle, cancellationToken: ct).ConfigureAwait(false);
+            sw.Stop();
+            Logger.Log($"[OCR] 模型加载完成: model={ModelName}, sizeBytes={(modelBytes?.ToString() ?? "null")}, elapsedMs={sw.ElapsedMilliseconds}");
             return _engine;
         }
         finally
@@ -68,6 +121,47 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
             _initLock.Release();
         }
     }
+
+    private static long? TryGetModelSizeBytes(PaddleOcrModelBundle bundle)
+    {
+        try
+        {
+            long total = 0;
+            foreach (var provider in new[] { bundle.Detection, bundle.Recognition, bundle.Dictionary })
+            {
+                if (provider is null) continue;
+                using var stream = provider.OpenRead();
+                total += stream.Length;
+            }
+            return total;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static long? TryGetFileSize(string? path)
+    {
+        try
+        {
+            return !string.IsNullOrWhiteSpace(path) && File.Exists(path) ? new FileInfo(path).Length : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void LogOcr(string? title, long? fileSize, string? result, string? error, long elapsedMs) =>
+        Logger.Log($"[OCR] 识别日志: title={Fmt(title)}, fileSize={Fmt(fileSize)}, result={Fmt(result)}, error={Fmt(error)}, elapsedMs={elapsedMs}");
+
+    private static string Fmt(object? value) => value switch
+    {
+        null => "null",
+        string s when string.IsNullOrEmpty(s) => "null",
+        _ => value.ToString() ?? "null"
+    };
 
     private static ImagePixelFormat MapFormat(OcrPixelFormat format) => format switch
     {
@@ -77,6 +171,25 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
         OcrPixelFormat.Rgba32 => ImagePixelFormat.Rgba32,
         _ => ImagePixelFormat.Bgra32
     };
+
+    public void UnloadModel()
+    {
+        if (_disposed || _engine is null) return;
+        if (!_initLock.Wait(0)) return;
+        try
+        {
+            var old = _engine;
+            if (old is null) return;
+            _engine = null;
+            if (Volatile.Read(ref _activeRuns) == 0)
+                old.Dispose();
+            Logger.Log($"[OCR] 模型已卸载释放: model={ModelName}");
+        }
+        finally
+        {
+            _initLock.Release();
+        }
+    }
 
     public void Dispose()
     {

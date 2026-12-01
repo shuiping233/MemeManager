@@ -754,4 +754,16 @@ Reverted to the previous valid path.</value>
   <data name="Dialog_OcrFill_Running" xml:space="preserve">
     <value>Recognizing...</value>
   </data>
+  <data name="Dialog_OcrStatus_Success" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="Dialog_OcrStatus_Empty" xml:space="preserve">
+    <value>No text</value>
+  </data>
+  <data name="Dialog_OcrStatus_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Dialog_OcrElapsed_Format" xml:space="preserve">
+    <value>Elapsed: {0:F2} s</value>
+  </data>
 </root>
