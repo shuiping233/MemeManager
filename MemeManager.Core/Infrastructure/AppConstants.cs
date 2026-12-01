@@ -163,8 +163,8 @@ public static class AppConstants
     /// </summary>
     public static readonly TimeSpan WorkingSetTrimDelay = TimeSpan.FromSeconds(5);
 
-    /// <summary>窗口隐藏后延迟多久卸载 OCR 模型（避开短时间切出再切回的冷重载）；&lt;= TimeSpan.Zero 表示立即卸载。</summary>
-    public static readonly TimeSpan OcrModelUnloadDelay = WorkingSetTrimDelay;
+    /// <summary>窗口隐藏后延迟多久卸载 OCR 模型（懒汉式按需加载，&lt;= TimeSpan.Zero 表示隐藏时立即卸载）。</summary>
+    public static readonly TimeSpan OcrModelUnloadDelay = TimeSpan.Zero;
 
     /// <summary>滚动期间累计释放缩略图达到该数量后，在滚动静默期触发一次非阻塞轻量 GC；&lt;= 0 表示禁用。</summary>
     public const int ScrollIdleGcReleaseThreshold = 32;
