@@ -778,4 +778,70 @@
   <data name="Dialog_OcrElapsed_Format" xml:space="preserve">
     <value>耗时: {0:F2} s</value>
   </data>
+  <data name="Settings_ImportRenamePrompt.Text" xml:space="preserve">
+    <value>导入图片时弹出重命名提示框</value>
+  </data>
+  <data name="Settings_ImportRenamePromptHint.Text" xml:space="preserve">
+    <value>控制拖拽、粘贴、导入按钮导入图片时是否弹出重命名/批量导入框；不弹出且开启自动 OCR 时将在后台静默识别并命名</value>
+  </data>
+  <data name="Settings_ImportRenamePrompt_Never.Content" xml:space="preserve">
+    <value>不弹出</value>
+  </data>
+  <data name="Settings_ImportRenamePrompt_SingleOnly.Content" xml:space="preserve">
+    <value>仅单张导入时弹出</value>
+  </data>
+  <data name="Settings_ImportRenamePrompt_SingleAndBatch.Content" xml:space="preserve">
+    <value>单张和多张导入时弹出</value>
+  </data>
+  <data name="BatchImport_Title" xml:space="preserve">
+    <value>批量导入图片</value>
+  </data>
+  <data name="BatchImport_SelectAll.Content" xml:space="preserve">
+    <value>全选</value>
+  </data>
+  <data name="BatchImport_NewCategory.Content" xml:space="preserve">
+    <value>新增分类</value>
+  </data>
+  <data name="BatchImport_NewCategoryPlaceholder.PlaceholderText" xml:space="preserve">
+    <value>输入新分类名称...</value>
+  </data>
+  <data name="BatchImport_RemoveSelected.Content" xml:space="preserve">
+    <value>移除选中</value>
+  </data>
+  <data name="BatchImport_OcrSelected.Content" xml:space="preserve">
+    <value>OCR 选中</value>
+  </data>
+  <data name="BatchImport_OcrProgressPrefix" xml:space="preserve">
+    <value>OCR {0}</value>
+  </data>
+  <data name="BatchImport_GroupDuplicate.Text" xml:space="preserve">
+    <value>重复项</value>
+  </data>
+  <data name="BatchImport_GroupNew.Text" xml:space="preserve">
+    <value>新增项</value>
+  </data>
+  <data name="BatchImport_ColOriginalTitle.Text" xml:space="preserve">
+    <value>原名称</value>
+  </data>
+  <data name="BatchImport_ColNewTitle.Text" xml:space="preserve">
+    <value>图片名称</value>
+  </data>
+  <data name="BatchImport_GroupOcr.Content" xml:space="preserve">
+    <value>批量 OCR</value>
+  </data>
+  <data name="BatchImport_Overwrite.Content" xml:space="preserve">
+    <value>覆盖</value>
+  </data>
+  <data name="BatchImport_Skip.Content" xml:space="preserve">
+    <value>跳过</value>
+  </data>
+  <data name="BatchImport_ItemOcr.Content" xml:space="preserve">
+    <value>OCR 识别</value>
+  </data>
+  <data name="BatchImport_InvalidCategory" xml:space="preserve">
+    <value>分类名无效或超过 128 字节限制</value>
+  </data>
+  <data name="BatchImport_Confirm" xml:space="preserve">
+    <value>确认</value>
+  </data>
 </root>

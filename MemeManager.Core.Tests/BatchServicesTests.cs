@@ -130,6 +130,10 @@ public sealed class BatchServicesTests : IDisposable
             LastSingleImport = imported;
             return Task.CompletedTask;
         }
+
+        public Task<IReadOnlyList<BatchImportItemSpec>?> PromptBatchImportAsync(
+            IReadOnlyList<PreparedImportItem> items, string defaultCategory) =>
+            Task.FromResult<IReadOnlyList<BatchImportItemSpec>?>(null);
     }
 
     [Fact]

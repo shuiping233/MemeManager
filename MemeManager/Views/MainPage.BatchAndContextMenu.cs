@@ -163,6 +163,32 @@ public sealed partial class MainPage
             vm.Title = imported.Title;
     }
 
+    // IImportExportUi：批量导入（≥2 张）弹出多图编辑/重命名/OCR 对话框。
+    public async Task<IReadOnlyList<BatchImportItemSpec>?> PromptBatchImportAsync(
+        IReadOnlyList<PreparedImportItem> items, string defaultCategory)
+    {
+        if (this.XamlRoot == null || items.Count == 0) return null;
+
+        var vm = new BatchImportViewModel(
+            items,
+            ViewModel.AllCategoryNames,
+            defaultCategory,
+            (cat, fileName) => _engine.FindExistingMemeInCategory(cat, fileName),
+            App.GetService<IOcrService>(),
+            progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress));
+
+        var dialog = new BatchImportDialog(
+            vm,
+            ConfigService,
+            this.XamlRoot,
+            autoRunOcr: ConfigService.Config.AutoOcrOnImport);
+
+        bool confirmed = false;
+        dialog.PrimaryButtonClick += (_, _) => confirmed = true;
+        await DialogHelper.SafeShowAsync(dialog);
+        return confirmed ? vm.BuildSpecs() : null;
+    }
+
     private async Task BatchExportCoreAsync()
     {
         var selected = SelectedMemeViewModels();

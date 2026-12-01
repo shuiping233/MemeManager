@@ -16,6 +16,14 @@ public enum AppMode
     Mini = 1
 }
 
+// 导入图片时重命名提示框的弹出时机
+public enum ImportRenamePromptMode
+{
+    Never = 0,
+    SingleOnly = 1,
+    SingleAndBatch = 2
+}
+
 // Model 层不引用 WinUI，映射在 UI 层完成。
 public enum ImageStretchMode
 {
@@ -125,4 +133,7 @@ public record AppConfig
 
     // 导入单张图片时是否自动使用 OCR 识别图片文字并填入重命名弹窗（默认开）。
     public bool AutoOcrOnImport { get; set; } = true;
+
+    // 导入图片（拖拽/粘贴/批量导入按钮）时重命名提示框的弹出时机（默认单张和多张均弹出）。
+    public ImportRenamePromptMode ImportRenamePromptMode { get; set; } = ImportRenamePromptMode.SingleAndBatch;
 }

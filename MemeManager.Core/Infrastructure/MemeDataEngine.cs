@@ -468,6 +468,170 @@ public class MemeDataEngine(ConfigService _config)
         return new ImportResult(imported, duplicate, duplicateModel, added);
     }
 
+    public async Task<IReadOnlyList<PreparedImportItem>> PrepareImportItemsAsync(IEnumerable<string> sourcePaths)
+    {
+        var list = sourcePaths.Where(p => File.Exists(p) && AppConstants.IsImage(Path.GetExtension(p))).ToList();
+        if (list.Count == 0) return Array.Empty<PreparedImportItem>();
+
+        var results = new PreparedImportItem?[list.Count];
+        var po = new ParallelOptions { MaxDegreeOfParallelism = ImportParallelism };
+        await Parallel.ForEachAsync(Enumerable.Range(0, list.Count), po, async (index, _) =>
+        {
+            var sourcePath = list[index];
+            try
+            {
+                var hash = await CalculateSha256Async(sourcePath);
+                var ext = Path.GetExtension(sourcePath);
+                var defaultTitle = NormalizeMemeTitle(Path.GetFileNameWithoutExtension(sourcePath));
+                results[index] = new PreparedImportItem(sourcePath, hash, ext, defaultTitle);
+            }
+            catch (Exception ex)
+            {
+                Logger.Log($"[Engine] 预计算导入哈希失败: {sourcePath} {ex.Message}");
+            }
+        });
+
+        return results.Where(r => r != null).Select(r => r!).ToList();
+    }
+
+    public MemeModel? FindExistingMemeInCategory(string category, string fileName)
+    {
+        var safeTarget = SanitizeCategory(category);
+        var map = _cache.GetCategoryFileMap(safeTarget);
+        return map.TryGetValue(fileName, out var existing) && File.Exists(existing.LocalPath)
+            ? existing
+            : null;
+    }
+
+    public async Task<ImportResult> ImportBatchSpecsAsync(
+        IEnumerable<BatchImportItemSpec> specs,
+        IProgress<BatchProgress>? progress = null,
+        Action<string>? onCategoryCreated = null)
+    {
+        var list = specs.ToList();
+        uint total = (uint)list.Count;
+        if (total == 0) return ImportResult.Empty;
+
+        int imported = 0, duplicate = 0;
+        var added = new List<MemeModel>();
+        long ioDone = 0;
+
+        foreach (var group in list.GroupBy(s => SanitizeCategory(s.TargetCategory), StringComparer.OrdinalIgnoreCase))
+        {
+            var safeTarget = group.Key;
+            var categoryDir = SafePath.CombineChildPath(_baseDir, safeTarget);
+            bool created = !Directory.Exists(categoryDir);
+            Directory.CreateDirectory(categoryDir);
+            if (created) onCategoryCreated?.Invoke(safeTarget);
+
+            var meta = await LoadCategoryMetadataAsync(categoryDir);
+            var existingByFile = _cache.GetCategoryFileMap(safeTarget);
+            var copyItems = new List<(BatchImportItemSpec Spec, string FileName, bool Zombie)>();
+
+            foreach (var spec in group)
+            {
+                var fileName = $"{spec.Hash}{spec.Extension}";
+                if (existingByFile.TryGetValue(fileName, out var existing))
+                {
+                    if (File.Exists(existing.LocalPath))
+                    {
+                        if (spec.OverwriteDuplicate)
+                        {
+                            var newTitle = NormalizeMemeTitle(spec.Title);
+                            if (!string.IsNullOrWhiteSpace(newTitle) &&
+                                !newTitle.Equals(existing.Title, StringComparison.Ordinal))
+                            {
+                                if (meta.Items.TryGetValue(fileName, out var entry))
+                                    entry.Title = newTitle;
+                                _cache.RenameMemeTitle(existing, newTitle);
+                            }
+                            imported++;
+                        }
+                        else
+                        {
+                            duplicate++;
+                        }
+                        var d = (uint)Interlocked.Increment(ref ioDone);
+                        progress?.Report(new BatchProgress(d, total));
+                        continue;
+                    }
+                    copyItems.Add((spec, fileName, true));
+                }
+                else
+                {
+                    copyItems.Add((spec, fileName, false));
+                }
+            }
+
+            if (copyItems.Count == 0)
+            {
+                await SaveCategoryMetadataAsync(categoryDir, meta);
+                continue;
+            }
+
+            var copiedFlags = new bool[copyItems.Count];
+            var copyPo = new ParallelOptions { MaxDegreeOfParallelism = ImportParallelism };
+            await Parallel.ForEachAsync(Enumerable.Range(0, copyItems.Count), copyPo, async (idx, _) =>
+            {
+                var (spec, fileName, _) = copyItems[idx];
+                try
+                {
+                    await EcoQos.RunAsync(() =>
+                        File.Copy(spec.SourcePath, Path.Combine(categoryDir, fileName), overwrite: true));
+                    copiedFlags[idx] = true;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Log($"[Engine] 批量导入复制失败: {spec.SourcePath} {ex.Message}");
+                }
+                var d = (uint)Interlocked.Increment(ref ioDone);
+                progress?.Report(new BatchProgress(d, total));
+            });
+
+            uint maxPriority = 0;
+            foreach (var entry in meta.Items.Values)
+                if (entry.Priority > maxPriority) maxPriority = entry.Priority;
+
+            for (int i = 0; i < copyItems.Count; i++)
+            {
+                if (!copiedFlags[i]) continue;
+                var (spec, fileName, zombie) = copyItems[i];
+                if (zombie && existingByFile.TryGetValue(fileName, out var dead))
+                {
+                    _cache.RemoveMeme(dead);
+                    existingByFile.Remove(fileName);
+                }
+
+                var model = new MemeModel
+                {
+                    Hash = spec.Hash,
+                    Extension = spec.Extension,
+                    LocalPath = Path.Combine(categoryDir, fileName),
+                    Category = Path.GetFileName(categoryDir),
+                    Title = NormalizeMemeTitle(spec.Title),
+                    Tags = new List<string>(),
+                    DateAdded = DateTime.UtcNow,
+                    UsageCount = 0,
+                    Priority = ++maxPriority
+                };
+                meta.Items[fileName] = new MemeMetaEntry
+                {
+                    Title = model.Title,
+                    Tags = model.Tags,
+                    Priority = model.Priority
+                };
+                _cache.AddMeme(model);
+                existingByFile[fileName] = model;
+                imported++;
+                added.Add(model);
+            }
+
+            await SaveCategoryMetadataAsync(categoryDir, meta);
+        }
+
+        return new ImportResult(imported, duplicate, null, added);
+    }
+
     /// <summary>
     /// 带“写忙”守卫的导入入口：同一时刻仅允许一个导入写任务进行（数据安全）。
     /// 已在进行中时直接返回空结果表示被拒（UI 据此提示“导入进行中”并忽略本次拖入）。

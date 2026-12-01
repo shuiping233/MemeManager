@@ -79,7 +79,12 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
             RemoveFromCurrentView = RemoveFromCurrentView,
         });
 
-        _importExport = new ImportExportService(_engine, _batchRunner, this);
+        _importExport = new ImportExportService(
+            _engine,
+            _batchRunner,
+            this,
+            ConfigService,
+            App.GetService<IOcrService>());
         _memeOps = new MemeOperationService(_engine, _batchRunner, this);
 
         ApplyMiniModeVisibilityFromConfig();

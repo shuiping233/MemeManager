@@ -1,0 +1,420 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using CommunityToolkit.Mvvm.ComponentModel;
+using MemeManager.Infrastructure;
+using MemeManager.Models;
+using MemeManager.Services;
+
+namespace MemeManager.ViewModels;
+
+public sealed partial class BatchImportItemViewModel : ObservableObject
+{
+    private readonly Action<BatchImportItemViewModel>? _onCategoryChanged;
+    private readonly Action? _onSelectionChanged;
+
+    public BatchImportItemViewModel(
+        PreparedImportItem item,
+        string initialCategory,
+        ObservableCollection<string> categories,
+        Action<BatchImportItemViewModel>? onCategoryChanged = null,
+        Action? onSelectionChanged = null)
+    {
+        SourcePath = item.SourcePath;
+        Hash = item.Hash;
+        Extension = item.Extension;
+        _category = initialCategory;
+        _title = item.DefaultTitle;
+        Categories = categories;
+        _onCategoryChanged = onCategoryChanged;
+        _onSelectionChanged = onSelectionChanged;
+    }
+
+    public string SourcePath { get; }
+    public string Hash { get; }
+    public string Extension { get; }
+    public string RowId { get; } = Guid.NewGuid().ToString("N");
+    public string FileName => $"{Hash}{Extension}";
+    public ObservableCollection<string> Categories { get; }
+
+    [ObservableProperty]
+    private bool _isChecked = true;
+
+    [ObservableProperty]
+    private string _category;
+
+    [ObservableProperty]
+    private string _title;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    private bool _isDuplicate;
+
+    [ObservableProperty]
+    private string? _existingTitle;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SkipDuplicate))]
+    [NotifyPropertyChangedFor(nameof(CanEdit))]
+    private bool _overwriteDuplicate;
+
+    [ObservableProperty]
+    private bool _isOcrRunning;
+
+    public bool SkipDuplicate
+    {
+        get => !OverwriteDuplicate;
+        set
+        {
+            if (OverwriteDuplicate == !value) return;
+            OverwriteDuplicate = !value;
+        }
+    }
+
+    public bool CanEdit => !IsDuplicate || OverwriteDuplicate;
+
+    partial void OnIsCheckedChanged(bool value) => _onSelectionChanged?.Invoke();
+
+    partial void OnCategoryChanged(string value) => _onCategoryChanged?.Invoke(this);
+
+    partial void OnTitleChanged(string value)
+    {
+        var sanitized = SanitizeTitle(value);
+        if (!string.Equals(sanitized, value, StringComparison.Ordinal))
+            _title = sanitized;
+    }
+
+    public static string SanitizeTitle(string? raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return string.Empty;
+        var noNewlines = raw.Replace("\r", string.Empty).Replace("\n", string.Empty);
+        return AppConstants.TruncateToMaxLength(noNewlines, AppConstants.MaxMemeTitleLength);
+    }
+}
+
+public sealed partial class BatchImportViewModel : ObservableObject
+{
+    private readonly Func<string, string, MemeModel?> _duplicateLookup;
+    private readonly IOcrService _ocrService;
+    private readonly Func<string, string> _formatOcrProgress;
+    private bool _suppressGroupSync;
+
+    public BatchImportViewModel(
+        IReadOnlyList<PreparedImportItem> items,
+        IEnumerable<string> existingCategories,
+        string defaultCategory,
+        Func<string, string, MemeModel?> duplicateLookup,
+        IOcrService ocrService,
+        Func<string, string>? formatOcrProgress = null)
+    {
+        _duplicateLookup = duplicateLookup;
+        _ocrService = ocrService;
+        _formatOcrProgress = formatOcrProgress ?? (s => s);
+
+        foreach (var cat in existingCategories)
+        {
+            if (!string.IsNullOrWhiteSpace(cat) && !Categories.Contains(cat, StringComparer.OrdinalIgnoreCase))
+                Categories.Add(cat);
+        }
+
+        var initialCat = string.IsNullOrWhiteSpace(defaultCategory)
+            ? (Categories.FirstOrDefault() ?? AppConstants.DefaultCategory)
+            : defaultCategory;
+
+        if (!Categories.Contains(initialCat, StringComparer.OrdinalIgnoreCase))
+            Categories.Insert(0, initialCat);
+
+        _topBatchCategory = initialCat;
+        _duplicateGroupCategory = initialCat;
+        _newGroupCategory = initialCat;
+
+        foreach (var item in items)
+        {
+            var vm = new BatchImportItemViewModel(
+                item,
+                initialCat,
+                Categories,
+                OnItemCategoryChanged,
+                SyncSelectionCounts);
+            ClassifyItem(vm);
+        }
+
+        SyncGroupStates();
+        SyncSelectionCounts();
+    }
+
+    public ObservableCollection<string> Categories { get; } = new();
+    public ObservableCollection<BatchImportItemViewModel> DuplicateItems { get; } = new();
+    public ObservableCollection<BatchImportItemViewModel> NewItems { get; } = new();
+
+    [ObservableProperty]
+    private bool _isAllChecked = true;
+
+    [ObservableProperty]
+    private bool _isDuplicateGroupChecked = true;
+
+    [ObservableProperty]
+    private bool _isNewGroupChecked = true;
+
+    [ObservableProperty]
+    private bool _isDuplicateGroupExpanded = true;
+
+    [ObservableProperty]
+    private bool _isNewGroupExpanded = true;
+
+    [ObservableProperty]
+    private string _topBatchCategory;
+
+    [ObservableProperty]
+    private string _duplicateGroupCategory;
+
+    [ObservableProperty]
+    private string _newGroupCategory;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DuplicateGroupSkip))]
+    private bool _duplicateGroupOverwrite;
+
+    public bool DuplicateGroupSkip
+    {
+        get => !DuplicateGroupOverwrite;
+        set
+        {
+            if (DuplicateGroupOverwrite == !value) return;
+            DuplicateGroupOverwrite = !value;
+        }
+    }
+
+    [ObservableProperty]
+    private bool _isBatchOcrRunning;
+
+    [ObservableProperty]
+    private string _ocrStatusText = string.Empty;
+
+    public bool HasDuplicateItems => DuplicateItems.Count > 0;
+    public bool HasNewItems => NewItems.Count > 0;
+    public bool HasAnyChecked => DuplicateItems.Any(i => i.IsChecked) || NewItems.Any(i => i.IsChecked);
+    public bool HasDuplicateChecked => DuplicateItems.Any(i => i.IsChecked);
+    public bool HasNewChecked => NewItems.Any(i => i.IsChecked);
+
+    partial void OnIsAllCheckedChanged(bool value)
+    {
+        if (_suppressGroupSync) return;
+        _suppressGroupSync = true;
+        foreach (var item in DuplicateItems) item.IsChecked = value;
+        foreach (var item in NewItems) item.IsChecked = value;
+        IsDuplicateGroupChecked = value;
+        IsNewGroupChecked = value;
+        _suppressGroupSync = false;
+        SyncSelectionCounts();
+    }
+
+    partial void OnIsDuplicateGroupCheckedChanged(bool value)
+    {
+        if (_suppressGroupSync) return;
+        _suppressGroupSync = true;
+        foreach (var item in DuplicateItems) item.IsChecked = value;
+        _suppressGroupSync = false;
+        SyncSelectionCounts();
+    }
+
+    partial void OnIsNewGroupCheckedChanged(bool value)
+    {
+        if (_suppressGroupSync) return;
+        _suppressGroupSync = true;
+        foreach (var item in NewItems) item.IsChecked = value;
+        _suppressGroupSync = false;
+        SyncSelectionCounts();
+    }
+
+    partial void OnDuplicateGroupOverwriteChanged(bool value)
+    {
+        foreach (var item in DuplicateItems)
+            item.OverwriteDuplicate = value;
+    }
+
+    public bool TryAddCategory(string? rawName, out string trimmed)
+    {
+        var candidate = (rawName ?? string.Empty).Trim();
+        if (!FileNameValidator.IsValidCategoryName(candidate))
+        {
+            trimmed = candidate;
+            return false;
+        }
+
+        var existing = Categories.FirstOrDefault(c => c.Equals(candidate, StringComparison.OrdinalIgnoreCase));
+        if (existing != null)
+        {
+            trimmed = existing;
+            return true;
+        }
+
+        Categories.Add(candidate);
+        TopBatchCategory = candidate;
+        trimmed = candidate;
+        return true;
+    }
+
+    public void ApplyCategoryToChecked(string category)
+    {
+        if (string.IsNullOrWhiteSpace(category)) return;
+        var targets = DuplicateItems.Where(i => i.IsChecked && i.CanEdit)
+            .Concat(NewItems.Where(i => i.IsChecked))
+            .ToList();
+        foreach (var item in targets)
+            item.Category = category;
+    }
+
+    public void ApplyCategoryToDuplicateChecked(string category)
+    {
+        if (string.IsNullOrWhiteSpace(category)) return;
+        foreach (var item in DuplicateItems.Where(i => i.IsChecked && i.CanEdit).ToList())
+            item.Category = category;
+    }
+
+    public void ApplyCategoryToNewChecked(string category)
+    {
+        if (string.IsNullOrWhiteSpace(category)) return;
+        foreach (var item in NewItems.Where(i => i.IsChecked).ToList())
+            item.Category = category;
+    }
+
+    public void RemoveChecked()
+    {
+        foreach (var item in DuplicateItems.Where(i => i.IsChecked).ToList())
+            DuplicateItems.Remove(item);
+        foreach (var item in NewItems.Where(i => i.IsChecked).ToList())
+            NewItems.Remove(item);
+        SyncGroupStates();
+        SyncSelectionCounts();
+    }
+
+    public void RemoveItem(BatchImportItemViewModel item)
+    {
+        DuplicateItems.Remove(item);
+        NewItems.Remove(item);
+        SyncGroupStates();
+        SyncSelectionCounts();
+    }
+
+    public async Task RunOcrForItemAsync(BatchImportItemViewModel item, CancellationToken ct)
+    {
+        if (!item.CanEdit || item.IsOcrRunning) return;
+        item.IsOcrRunning = true;
+        try
+        {
+            var res = await _ocrService.RecognizeAsync(item.SourcePath, item.Title, ct);
+            if (!ct.IsCancellationRequested && res.Status == OcrStatus.Success && !string.IsNullOrWhiteSpace(res.Text))
+                item.Title = BatchImportItemViewModel.SanitizeTitle(res.Text);
+        }
+        finally
+        {
+            item.IsOcrRunning = false;
+        }
+    }
+
+    public async Task RunBatchOcrAsync(IReadOnlyList<BatchImportItemViewModel> targets, CancellationToken ct)
+    {
+        var list = targets.Where(t => t.CanEdit).ToList();
+        if (list.Count == 0 || IsBatchOcrRunning) return;
+
+        IsBatchOcrRunning = true;
+        var sw = Stopwatch.StartNew();
+        int done = 0;
+        int total = list.Count;
+        OcrStatusText = _formatOcrProgress($"{done}/{total} · {sw.Elapsed.TotalSeconds:F2} s");
+
+        try
+        {
+            foreach (var item in list)
+            {
+                if (ct.IsCancellationRequested) break;
+                await RunOcrForItemAsync(item, ct);
+                done++;
+                OcrStatusText = _formatOcrProgress($"{done}/{total} · {sw.Elapsed.TotalSeconds:F2} s");
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        finally
+        {
+            sw.Stop();
+            OcrStatusText = _formatOcrProgress($"{done}/{total} · {sw.Elapsed.TotalSeconds:F2} s");
+            IsBatchOcrRunning = false;
+        }
+    }
+
+    public IReadOnlyList<BatchImportItemViewModel> GetCheckedEditableItems() =>
+        DuplicateItems.Where(i => i.IsChecked && i.CanEdit)
+            .Concat(NewItems.Where(i => i.IsChecked))
+            .ToList();
+
+    public IReadOnlyList<BatchImportItemViewModel> GetCheckedDuplicateEditableItems() =>
+        DuplicateItems.Where(i => i.IsChecked && i.CanEdit).ToList();
+
+    public IReadOnlyList<BatchImportItemViewModel> GetCheckedNewItems() =>
+        NewItems.Where(i => i.IsChecked).ToList();
+
+    public IReadOnlyList<BatchImportItemSpec> BuildSpecs() =>
+        DuplicateItems.Concat(NewItems)
+            .Select(i => new BatchImportItemSpec(
+                i.SourcePath,
+                i.Hash,
+                i.Extension,
+                i.Category,
+                BatchImportItemViewModel.SanitizeTitle(i.Title),
+                i.IsDuplicate && i.OverwriteDuplicate))
+            .ToList();
+
+    private void OnItemCategoryChanged(BatchImportItemViewModel item)
+    {
+        ClassifyItem(item);
+        SyncGroupStates();
+        SyncSelectionCounts();
+    }
+
+    private void ClassifyItem(BatchImportItemViewModel item)
+    {
+        var existing = _duplicateLookup(item.Category, item.FileName);
+        bool isDup = existing != null;
+
+        if (isDup)
+        {
+            item.IsDuplicate = true;
+            item.ExistingTitle = string.IsNullOrWhiteSpace(existing!.Title) ? existing.FileName : existing.Title;
+            item.OverwriteDuplicate = DuplicateGroupOverwrite;
+            if (NewItems.Contains(item)) NewItems.Remove(item);
+            if (!DuplicateItems.Contains(item)) DuplicateItems.Add(item);
+        }
+        else
+        {
+            item.IsDuplicate = false;
+            item.ExistingTitle = null;
+            item.OverwriteDuplicate = false;
+            if (DuplicateItems.Contains(item)) DuplicateItems.Remove(item);
+            if (!NewItems.Contains(item)) NewItems.Add(item);
+        }
+    }
+
+    private void SyncGroupStates()
+    {
+        OnPropertyChanged(nameof(HasDuplicateItems));
+        OnPropertyChanged(nameof(HasNewItems));
+    }
+
+    private void SyncSelectionCounts()
+    {
+        if (_suppressGroupSync) return;
+        _suppressGroupSync = true;
+        IsDuplicateGroupChecked = DuplicateItems.Count > 0 && DuplicateItems.All(i => i.IsChecked);
+        IsNewGroupChecked = NewItems.Count > 0 && NewItems.All(i => i.IsChecked);
+        IsAllChecked = (DuplicateItems.Count + NewItems.Count) > 0
+            && DuplicateItems.All(i => i.IsChecked)
+            && NewItems.All(i => i.IsChecked);
+        _suppressGroupSync = false;
+
+        OnPropertyChanged(nameof(HasAnyChecked));
+        OnPropertyChanged(nameof(HasDuplicateChecked));
+        OnPropertyChanged(nameof(HasNewChecked));
+    }
+}

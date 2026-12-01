@@ -73,6 +73,7 @@ public sealed partial class SettingsPage : Page
         AllowMiniModeToggle.IsOn = cfg.AllowMiniMode;
         ExplorerStyleMultiSelectToggle.IsOn = cfg.ExplorerStyleMultiSelect;
         AutoOcrOnImportToggle.IsOn = cfg.AutoOcrOnImport;
+        ImportRenamePromptComboBox.SelectedIndex = Math.Clamp((int)cfg.ImportRenamePromptMode, 0, 2);
         StorageFileDragToggle.IsOn = cfg.StorageFileDrag;
         CategorySplitterToggle.IsOn = cfg.CategorySplitterEnabled;
 
@@ -512,6 +513,9 @@ public sealed partial class SettingsPage : Page
             cfg.AutoCheckForUpdates = AutoCheckUpdateToggle.IsOn;
             cfg.ExplorerStyleMultiSelect = ExplorerStyleMultiSelectToggle.IsOn;
             cfg.AutoOcrOnImport = AutoOcrOnImportToggle.IsOn;
+            cfg.ImportRenamePromptMode = ImportRenamePromptComboBox.SelectedIndex is >= 0 and <= 2
+                ? (ImportRenamePromptMode)ImportRenamePromptComboBox.SelectedIndex
+                : ImportRenamePromptMode.SingleAndBatch;
             cfg.StorageFileDrag = StorageFileDragToggle.IsOn;
             cfg.CategorySplitterEnabled = CategorySplitterToggle.IsOn;
             cfg.AllowMiniMode = AllowMiniModeToggle.IsOn;
