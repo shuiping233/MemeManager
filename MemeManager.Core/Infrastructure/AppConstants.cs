@@ -151,6 +151,13 @@ public static class AppConstants
     public const int MiniModeWidth = 280;
     public const int MiniModeHeight = 100;
 
+    // 批量操作弹窗（批量导入/重命名/导出等）尺寸约束（DIP），防止分组折叠时底部按钮大幅跳动。
+    public const double BatchDialogMinWidth = 780;
+    public const double BatchDialogMaxWidth = 1080;
+    public const double BatchDialogMaxHeight = 780;
+    public const double BatchDialogListMinHeight = 240;
+    public const double BatchDialogListMaxHeight = 520;
+
     public static readonly TimeSpan HttpClientTimeout = TimeSpan.FromSeconds(15);
 
     /// <summary>内存诊断总开关：只影响 <see cref="MemoryDiagnostics.Log"/> 是否输出（业务路径不打点，排查时手动加一行）。</summary>
