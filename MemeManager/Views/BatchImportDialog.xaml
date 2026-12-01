@@ -1,4 +1,4 @@
-<local:AppContentDialog
+﻿<local:AppContentDialog
     x:Class="MemeManager.Views.BatchImportDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -52,7 +52,7 @@
                                                FontSize="12"
                                                TextWrapping="Wrap"
                                                Visibility="Collapsed"/>
-                                    <Button l:Uids.Uid="Dialog_OK"
+                                    <Button x:Name="ConfirmNewCategoryButton"
                                             Style="{StaticResource AccentButtonStyle}"
                                             HorizontalAlignment="Right"
                                             Click="ConfirmNewCategory_Click"/>
@@ -92,12 +92,12 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="64"/>
-                                <ColumnDefinition Width="130"/>
-                                <ColumnDefinition Width="130"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="140"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
                             <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
@@ -143,12 +143,12 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="24"/>
                                         <ColumnDefinition Width="64"/>
-                                        <ColumnDefinition Width="130"/>
-                                        <ColumnDefinition Width="130"/>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="140"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="34"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
 
                                     <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
@@ -182,7 +182,7 @@
                                                  IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
                                                  TextWrapping="Wrap"
                                                  AcceptsReturn="False"
-                                                 MaxHeight="72"
+                                                 MaxHeight="50"
                                                  Paste="TitleBox_Paste"/>
                                     </StackPanel>
                                     <RadioButton Grid.Column="5" l:Uids.Uid="BatchImport_Overwrite"
@@ -195,7 +195,8 @@
                                                  IsChecked="{x:Bind SkipDuplicate, Mode=TwoWay}"/>
                                     <Button Grid.Column="7" VerticalAlignment="Center"
                                             Background="Transparent" BorderThickness="0"
-                                            Padding="8,6" Click="RemoveItem_Click">
+                                            Margin="4,0"
+                                            Padding="6,6" Click="RemoveItem_Click">
                                         <FontIcon Glyph="&#xE711;" FontSize="15"/>
                                     </Button>
                                 </Grid>
@@ -215,8 +216,8 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="64"/>
-                                <ColumnDefinition Width="130"/>
-                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="80"/>
+                                <ColumnDefinition Width="140"/>
                             </Grid.ColumnDefinitions>
 
                             <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
