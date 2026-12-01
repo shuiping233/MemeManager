@@ -626,6 +626,7 @@ public sealed partial class MainWindow : Window
         // 所有控件访问完成后，最后卸载表情网格/分类面板整棵子树。
         // 必须放在 SuspendWindowInteractions 之后——它内部要写 MemeGridView/CategoryList 的拖拽开关
         CurrentMainPage?.SetUiLoaded(false);
+        App.GetService<IOcrService>().UnloadModel();
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect();

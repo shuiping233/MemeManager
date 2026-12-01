@@ -754,4 +754,16 @@
   <data name="Dialog_OcrFill_Running" xml:space="preserve">
     <value>识别中...</value>
   </data>
+  <data name="Dialog_OcrStatus_Success" xml:space="preserve">
+    <value>成功</value>
+  </data>
+  <data name="Dialog_OcrStatus_Empty" xml:space="preserve">
+    <value>无文本</value>
+  </data>
+  <data name="Dialog_OcrStatus_Failed" xml:space="preserve">
+    <value>失败</value>
+  </data>
+  <data name="Dialog_OcrElapsed_Format" xml:space="preserve">
+    <value>耗时: {0:F2} s</value>
+  </data>
 </root>

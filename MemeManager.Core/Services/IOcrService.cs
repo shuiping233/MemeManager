@@ -8,6 +8,13 @@ public enum OcrPixelFormat
     Rgba32
 }
 
+public enum OcrStatus
+{
+    Success,
+    Empty,
+    Failed
+}
+
 public readonly record struct OcrImageData(
     byte[] Pixels,
     int Width,
@@ -15,12 +22,19 @@ public readonly record struct OcrImageData(
     int Stride,
     OcrPixelFormat Format);
 
+public readonly record struct OcrResult(
+    OcrStatus Status,
+    string Text,
+    TimeSpan Elapsed,
+    string? Error = null);
+
 public interface IImagePixelDecoder
 {
-    Task<OcrImageData?> DecodeAsync(string imagePath, CancellationToken ct = default);
+    Task<OcrImageData?> DecodeAsync(string imagePath, string? title = null, CancellationToken ct = default);
 }
 
 public interface IOcrService
 {
-    Task<string> RecognizeTextAsync(string imagePath, CancellationToken ct = default);
+    Task<OcrResult> RecognizeAsync(string imagePath, string? title = null, CancellationToken ct = default);
+    void UnloadModel();
 }

@@ -9,7 +9,7 @@ public class SimdPaddleOcrServiceTests
 {
     private sealed class NullDecoder : IImagePixelDecoder
     {
-        public Task<OcrImageData?> DecodeAsync(string imagePath, CancellationToken ct = default) =>
+        public Task<OcrImageData?> DecodeAsync(string imagePath, string? title = null, CancellationToken ct = default) =>
             Task.FromResult<OcrImageData?>(null);
     }
 
@@ -25,15 +25,21 @@ public class SimdPaddleOcrServiceTests
     }
 
     [Fact]
-    public async Task RecognizeTextAsync_ReturnsEmptyWhenFileMissingOrDecodeFails()
+    public async Task RecognizeAsync_ReturnsFailedWhenFileMissingOrDecodeFails()
     {
         using var ocr = new SimdPaddleOcrService(new NullDecoder());
-        Assert.Equal(string.Empty, await ocr.RecognizeTextAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".png")));
+        var missing = await ocr.RecognizeAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".png"), "Missing");
+        Assert.Equal(OcrStatus.Failed, missing.Status);
+        Assert.Equal(string.Empty, missing.Text);
+        Assert.Equal("FileNotFound", missing.Error);
 
         var tempFile = Path.GetTempFileName();
         try
         {
-            Assert.Equal(string.Empty, await ocr.RecognizeTextAsync(tempFile));
+            var decodeFailed = await ocr.RecognizeAsync(tempFile, "Temp");
+            Assert.Equal(OcrStatus.Failed, decodeFailed.Status);
+            Assert.Equal(string.Empty, decodeFailed.Text);
+            Assert.Equal("DecodeFailed", decodeFailed.Error);
         }
         finally
         {
@@ -46,5 +52,13 @@ public class SimdPaddleOcrServiceTests
     {
         var cfg = new AppConfig();
         Assert.True(cfg.AutoOcrOnImport);
+    }
+
+    [Fact]
+    public void UnloadModel_IsSafeWhenNotLoaded()
+    {
+        using var ocr = new SimdPaddleOcrService(new NullDecoder());
+        ocr.UnloadModel();
+        ocr.UnloadModel();
     }
 }

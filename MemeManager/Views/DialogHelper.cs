@@ -1,7 +1,9 @@
 using System.Text;
 using MemeManager.Infrastructure;
+using MemeManager.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace MemeManager.Views;
@@ -189,7 +191,7 @@ public static class DialogHelper
         PromptTextSelectionMode selectionMode = PromptTextSelectionMode.CursorAtEnd,
         int maxLength = 0,
         int maxUtf8Bytes = 0,
-        Func<CancellationToken, Task<string>>? ocrRecognize = null,
+        Func<CancellationToken, Task<OcrResult>>? ocrRecognize = null,
         bool autoRunOcr = false)
     {
         if (xamlRoot == null) return null;
@@ -269,7 +271,44 @@ public static class DialogHelper
 
             object content = box;
             Button? ocrButton = null;
+            TextBlock? ocrStatusText = null;
+            TextBlock? ocrElapsedText = null;
             bool ocrRunning = false;
+
+            static Brush? ResolveThemeBrush(string key) =>
+                Application.Current?.Resources is { } res && res.TryGetValue(key, out var val) && val is Brush b
+                    ? b
+                    : null;
+
+            void UpdateOcrStatusUi(OcrResult res)
+            {
+                if (ocrStatusText == null || ocrElapsedText == null) return;
+                ocrStatusText.Visibility = Visibility.Visible;
+                ocrElapsedText.Visibility = Visibility.Visible;
+                ocrElapsedText.Text = string.Format(Localization.Get("Dialog_OcrElapsed_Format"), res.Elapsed.TotalSeconds);
+
+                switch (res.Status)
+                {
+                    case OcrStatus.Success:
+                        ocrStatusText.Text = Localization.Get("Dialog_OcrStatus_Success");
+                        if (ResolveThemeBrush("SystemFillColorSuccessBrush") is { } okBrush)
+                            ocrStatusText.Foreground = okBrush;
+                        else
+                            ocrStatusText.ClearValue(TextBlock.ForegroundProperty);
+                        break;
+                    case OcrStatus.Empty:
+                        ocrStatusText.Text = Localization.Get("Dialog_OcrStatus_Empty");
+                        ocrStatusText.ClearValue(TextBlock.ForegroundProperty);
+                        break;
+                    case OcrStatus.Failed:
+                        ocrStatusText.Text = Localization.Get("Dialog_OcrStatus_Failed");
+                        if ((ResolveThemeBrush("SystemFillColorCriticalBrush") ?? ResolveThemeBrush("SystemErrorTextColor")) is { } errBrush)
+                            ocrStatusText.Foreground = errBrush;
+                        else
+                            ocrStatusText.ClearValue(TextBlock.ForegroundProperty);
+                        break;
+                }
+            }
 
             async Task RunOcrFillAsync(bool onlyIfUnmodified)
             {
@@ -282,9 +321,12 @@ public static class DialogHelper
                 }
                 try
                 {
-                    var recognized = await ocrRecognize(ocrCts.Token);
-                    if (dialogClosed || (onlyIfUnmodified && userEdited)) return;
-                    var clamped = ClampInput(recognized);
+                    var res = await ocrRecognize(ocrCts.Token);
+                    if (dialogClosed) return;
+                    UpdateOcrStatusUi(res);
+
+                    if (res.Status != OcrStatus.Success || (onlyIfUnmodified && userEdited)) return;
+                    var clamped = ClampInput(res.Text);
                     if (string.IsNullOrWhiteSpace(clamped)) return;
 
                     applyingProgrammatic = true;
@@ -299,6 +341,8 @@ public static class DialogHelper
                 catch (Exception ex)
                 {
                     Logger.Log($"[DialogHelper] OCR 识别失败: {ex.Message}");
+                    if (!dialogClosed)
+                        UpdateOcrStatusUi(new OcrResult(OcrStatus.Failed, string.Empty, TimeSpan.Zero, ex.Message));
                 }
                 finally
                 {
@@ -321,8 +365,29 @@ public static class DialogHelper
                 };
                 ocrButton.Click += async (_, _) => await RunOcrFillAsync(onlyIfUnmodified: false);
 
+                ocrStatusText = new TextBlock
+                {
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Visibility = Visibility.Collapsed,
+                };
+                ocrElapsedText = new TextBlock
+                {
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Opacity = 0.75,
+                    Visibility = Visibility.Collapsed,
+                };
+
+                var topRow = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 10,
+                };
+                topRow.Children.Add(ocrButton);
+                topRow.Children.Add(ocrStatusText);
+                topRow.Children.Add(ocrElapsedText);
+
                 var panel = new StackPanel { Spacing = 8 };
-                panel.Children.Add(ocrButton);
+                panel.Children.Add(topRow);
                 panel.Children.Add(box);
                 content = panel;
             }
@@ -442,7 +507,7 @@ public static class DialogHelper
     public static Task<string?> PromptRenameMemeAsync(
         XamlRoot xamlRoot,
         string current,
-        Func<CancellationToken, Task<string>>? ocrRecognize = null,
+        Func<CancellationToken, Task<OcrResult>>? ocrRecognize = null,
         bool autoRunOcr = false) =>
         PromptTextAsync(xamlRoot, Localization.Get("Dialog_Rename_Title"), Localization.Get("Dialog_Rename_Placeholder"), current,
             PromptTextSelectionMode.SelectAll, maxLength: AppConstants.MaxMemeTitleLength,
