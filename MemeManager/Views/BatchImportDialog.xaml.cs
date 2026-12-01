@@ -53,7 +53,11 @@ public sealed partial class BatchImportDialog : AppContentDialog
         ViewModel.SelectionSynced += OnViewModelSelectionSynced;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
 
-        Title = Localization.Get("BatchImport_Title");
+        Title = ViewModel.IsBatchRenameMode
+            ? Localization.Get("BatchRename_Title")
+            : Localization.Get("BatchImport_Title");
+        if (ViewModel.IsBatchRenameMode)
+            DupGroupTitleText.Text = Localization.Get("BatchRename_GroupTitle");
         PrimaryButtonText = Localization.Get("BatchImport_Confirm");
         CloseButtonText = Localization.Get("Dialog_Cancel");
         ConfirmNewCategoryButton.Content = Localization.Get("Dialog_OK");

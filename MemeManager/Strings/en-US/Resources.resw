@@ -847,4 +847,13 @@ Reverted to the previous valid path.</value>
   <data name="BatchImport_Preparing" xml:space="preserve">
     <value>Preparing images &amp; checking duplicates... ({0}/{1})</value>
   </data>
+  <data name="Meme_BatchRename.Content" xml:space="preserve">
+    <value>Batch rename</value>
+  </data>
+  <data name="BatchRename_Title" xml:space="preserve">
+    <value>Batch rename images</value>
+  </data>
+  <data name="BatchRename_GroupTitle" xml:space="preserve">
+    <value>Items</value>
+  </data>
 </root>

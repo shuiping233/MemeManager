@@ -414,4 +414,23 @@ public sealed class MemeDataEngineTests : IDisposable
         Assert.Single(engine.GetMemes("Dogs"));
         Assert.Equal("NewDogTitle", engine.GetMemes("Dogs")[0].Title);
     }
+
+    [Fact]
+    public async Task RenameMemesAsync_UpdatesMultipleTitlesInMetadataAndCache()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        await engine.AddCategoryAsync("Cats");
+
+        var f1 = Path.Combine(_rootDir, "r1.png");
+        var f2 = Path.Combine(_rootDir, "r2.png");
+        await File.WriteAllBytesAsync(f1, [1, 2, 3]);
+        await File.WriteAllBytesAsync(f2, [4, 5, 6]);
+        var (m1, _) = await engine.ImportMemeAsync(f1, "Cats", "Old1");
+        var (m2, _) = await engine.ImportMemeAsync(f2, "Cats", "Old2");
+
+        await engine.RenameMemesAsync([(m1!, "New1"), (m2!, "New2")]);
+        Assert.Equal("New1", m1!.Title);
+        Assert.Equal("New2", m2!.Title);
+    }
 }

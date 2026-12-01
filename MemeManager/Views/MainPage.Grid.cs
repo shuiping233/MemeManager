@@ -137,6 +137,7 @@ public sealed partial class MainPage
     {
         bool anySelected = MemeGridView.SelectedItems.Count > 0;
         if (BatchExportButton != null) BatchExportButton.IsEnabled = anySelected;
+        if (BatchRenameButton != null) BatchRenameButton.IsEnabled = anySelected;
         if (BatchMoveButton != null) BatchMoveButton.IsEnabled = anySelected;
         if (DeleteButton != null) DeleteButton.IsEnabled = anySelected;
     }

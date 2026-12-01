@@ -217,9 +217,10 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
     private void DeleteMeme(MemeViewModel vm)
         => DeleteMemeRequested?.Invoke(vm);
 
-    // 批量操作按钮：导入/导出/删除（涉及文件选择器、选中项、batchRunner，留 Page 层）
+    // 批量操作按钮：导入/导出/重命名/删除（涉及文件选择器、选中项、batchRunner，留 Page 层）
     public Action? BatchImportRequested { get; set; }
     public Action? BatchExportRequested { get; set; }
+    public Action? BatchRenameRequested { get; set; }
     public Action? BatchDeleteRequested { get; set; }
 
     [RelayCommand]
@@ -227,6 +228,9 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
 
     [RelayCommand]
     private void BatchExport() => BatchExportRequested?.Invoke();
+
+    [RelayCommand]
+    private void BatchRename() => BatchRenameRequested?.Invoke();
 
     [RelayCommand]
     private void BatchDelete() => BatchDeleteRequested?.Invoke();
