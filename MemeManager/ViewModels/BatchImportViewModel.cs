@@ -98,6 +98,8 @@ public sealed partial class BatchImportViewModel : ObservableObject
     private readonly Func<string, string> _formatOcrProgress;
     private bool _suppressGroupSync;
 
+    public event Action? SelectionSynced;
+
     public BatchImportViewModel(
         IReadOnlyList<PreparedImportItem> items,
         IEnumerable<string> existingCategories,
@@ -331,7 +333,11 @@ public sealed partial class BatchImportViewModel : ObservableObject
                 await RunOcrForItemAsync(item, ct);
                 done++;
                 OcrStatusText = _formatOcrProgress($"{done}/{total} · {sw.Elapsed.TotalSeconds:F2} s");
+                if (done % 10 == 0)
+                    GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
             }
+            if (done >= 10)
+                GC.Collect(2, GCCollectionMode.Optimized, blocking: false);
         }
         catch (OperationCanceledException)
         {
@@ -416,5 +422,6 @@ public sealed partial class BatchImportViewModel : ObservableObject
         OnPropertyChanged(nameof(HasAnyChecked));
         OnPropertyChanged(nameof(HasDuplicateChecked));
         OnPropertyChanged(nameof(HasNewChecked));
+        SelectionSynced?.Invoke();
     }
 }

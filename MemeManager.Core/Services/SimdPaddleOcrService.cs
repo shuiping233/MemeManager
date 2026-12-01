@@ -48,17 +48,24 @@ public sealed class SimdPaddleOcrService : IOcrService, IDisposable
 
             var engine = await GetOrCreateEngineAsync(ct).ConfigureAwait(false);
             var pixelFormat = MapFormat(data.Format);
+            var pixels = data.Pixels;
+            int width = data.Width;
+            int height = data.Height;
+            int stride = data.Stride;
+            image = null;
+            data = default;
 
             Interlocked.Increment(ref _activeRuns);
             PaddleOcrResult? result;
             try
             {
                 result = await Task.Run(
-                    () => engine.Run(data.Pixels, data.Width, data.Height, data.Stride, pixelFormat),
+                    () => engine.Run(pixels, width, height, stride, pixelFormat),
                     ct).ConfigureAwait(false);
             }
             finally
             {
+                pixels = Array.Empty<byte>();
                 if (Interlocked.Decrement(ref _activeRuns) == 0 && !ReferenceEquals(_engine, engine))
                     engine.Dispose();
             }

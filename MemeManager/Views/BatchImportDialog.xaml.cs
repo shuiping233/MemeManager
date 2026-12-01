@@ -19,6 +19,7 @@ public sealed partial class BatchImportDialog : AppContentDialog
     private readonly CancellationTokenSource _ocrCts = new();
     private readonly bool _autoRunOcr;
     private bool _suppressComboApply = true;
+    private bool _syncingSelection;
 
     public BatchImportViewModel ViewModel { get; }
 
@@ -41,6 +42,13 @@ public sealed partial class BatchImportDialog : AppContentDialog
         ListScrollViewer.MinHeight = AppConstants.BatchDialogListMinHeight;
         ListScrollViewer.MaxHeight = AppConstants.BatchDialogListMaxHeight;
 
+        var selectionMode = configService.Config.ExplorerStyleMultiSelect
+            ? ListViewSelectionMode.Extended
+            : ListViewSelectionMode.Multiple;
+        DuplicateListView.SelectionMode = selectionMode;
+        NewListView.SelectionMode = selectionMode;
+        ViewModel.SelectionSynced += OnViewModelSelectionSynced;
+
         Title = Localization.Get("BatchImport_Title");
         PrimaryButtonText = Localization.Get("BatchImport_Confirm");
         CloseButtonText = Localization.Get("Dialog_Cancel");
@@ -52,6 +60,7 @@ public sealed partial class BatchImportDialog : AppContentDialog
         Closing += (_, _) => _previewHelper.Hide();
         Closed += (_, _) =>
         {
+            ViewModel.SelectionSynced -= OnViewModelSelectionSynced;
             _ocrCts.Cancel();
             _ocrCts.Dispose();
             _previewHelper.Dispose();
@@ -69,8 +78,59 @@ public sealed partial class BatchImportDialog : AppContentDialog
     private void OnDialogOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
     {
         _suppressComboApply = false;
+        OnViewModelSelectionSynced();
         if (_autoRunOcr)
             _ = ViewModel.RunBatchOcrAsync(ViewModel.GetCheckedEditableItems(), _ocrCts.Token);
+    }
+
+    private void OnViewModelSelectionSynced()
+    {
+        if (_syncingSelection) return;
+        _syncingSelection = true;
+        try
+        {
+            SyncListViewSelection(DuplicateListView, ViewModel.DuplicateItems);
+            SyncListViewSelection(NewListView, ViewModel.NewItems);
+        }
+        finally
+        {
+            _syncingSelection = false;
+        }
+    }
+
+    private static void SyncListViewSelection(ListView listView, IEnumerable<BatchImportItemViewModel> items)
+    {
+        foreach (var item in items)
+        {
+            bool selected = listView.SelectedItems.Contains(item);
+            if (item.IsChecked && !selected)
+                listView.SelectedItems.Add(item);
+            else if (!item.IsChecked && selected)
+                listView.SelectedItems.Remove(item);
+        }
+    }
+
+    private void GroupListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingSelection) return;
+        _syncingSelection = true;
+        try
+        {
+            foreach (var obj in e.AddedItems)
+            {
+                if (obj is BatchImportItemViewModel item)
+                    item.IsChecked = true;
+            }
+            foreach (var obj in e.RemovedItems)
+            {
+                if (obj is BatchImportItemViewModel item)
+                    item.IsChecked = false;
+            }
+        }
+        finally
+        {
+            _syncingSelection = false;
+        }
     }
 
     private void TopCategoryCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
