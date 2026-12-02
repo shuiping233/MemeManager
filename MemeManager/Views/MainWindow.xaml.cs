@@ -17,6 +17,7 @@ public sealed partial class MainWindow : Window
     private readonly IntPtr _hWnd;
     private readonly MemeDataEngine _engine;
     private readonly IBackgroundMemoryReclaimer _memoryReclaimer;
+    private BatchImportDialog? _activeBatchOverlay;
     private readonly ConfigService ConfigService = App.GetService<ConfigService>();
 
     private AppWindow? _appWindow;
@@ -451,6 +452,22 @@ public sealed partial class MainWindow : Window
         return fallback;
     }
 
+    public async Task<bool> ShowBatchOverlayAsync(BatchImportDialog overlay)
+    {
+        if (_activeBatchOverlay != null) return false;
+        _activeBatchOverlay = overlay;
+        DialogHelper.EnterExternalModal();
+        try
+        {
+            return await overlay.ShowAsync(RootContainer);
+        }
+        finally
+        {
+            _activeBatchOverlay = null;
+            DialogHelper.ExitExternalModal();
+        }
+    }
+
     // 置顶开关（由页面上的置顶按钮/托盘等调用），仅会话内存有效，不持久化。
     public void SetTopMost(bool topMost)
     {
@@ -611,6 +628,7 @@ public sealed partial class MainWindow : Window
         // Hide() 走与手动关闭相同的路径（SaveAsync + Content=null + Detach）；浮窗本就关着时是 no-op。
         // 放在 SW_HIDE 之前：此时页面状态完好，SaveAsync 的取控件值/构造补丁先同步跑完。
         CurrentMainPage?.CloseSettingsFlyout();
+        _activeBatchOverlay?.Dismiss();
 
         NativeMethods.ShowWindow(_hWnd, NativeMethods.SW_HIDE);
         _isVisible = false;
