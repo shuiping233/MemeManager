@@ -140,6 +140,10 @@ public class BatchImportViewModelTests
 
         await vm.RunOcrForItemAsync(vm.NewItems[0], CancellationToken.None);
         Assert.Equal("你好世界！", vm.NewItems[0].Title);
+        Assert.Equal(OcrStatus.Success, vm.NewItems[0].LastOcrStatus);
+        Assert.NotNull(vm.NewItems[0].OcrElapsedSeconds);
+        Assert.False(vm.NewItems[0].IsOcrRunning);
+        Assert.True(vm.NewItems[0].CanClickOcr);
 
         vm.OcrRemoveEnglishPunctuation = true;
         vm.OcrRemoveChinesePunctuation = true;
@@ -147,6 +151,7 @@ public class BatchImportViewModelTests
 
         await vm.RunOcrForItemAsync(vm.NewItems[1], CancellationToken.None);
         Assert.Equal(string.Empty, vm.NewItems[1].Title);
+        Assert.Equal(OcrStatus.Success, vm.NewItems[1].LastOcrStatus);
     }
 
     private sealed class StubOcrService(Func<string, string> recognize) : IOcrService

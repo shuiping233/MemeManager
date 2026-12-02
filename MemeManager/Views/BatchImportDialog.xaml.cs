@@ -95,6 +95,42 @@ public sealed partial class BatchImportDialog : UserControl
 
     public void Dismiss() => CloseOverlay(confirmed: false);
 
+    public static string FormatOcrStatus(OcrStatus? status, bool isRunning)
+    {
+        if (isRunning) return Localization.Get("Dialog_OcrFill_Running");
+        return status switch
+        {
+            OcrStatus.Success => Localization.Get("Dialog_OcrStatus_Success"),
+            OcrStatus.Empty => Localization.Get("Dialog_OcrStatus_Empty"),
+            OcrStatus.Failed => Localization.Get("Dialog_OcrStatus_Failed"),
+            _ => string.Empty
+        };
+    }
+
+    public static Brush? FormatOcrStatusBrush(OcrStatus? status, bool isRunning)
+    {
+        var resources = Application.Current?.Resources;
+        if (resources == null) return null;
+
+        if (!isRunning && status == OcrStatus.Success &&
+            resources.TryGetValue("SystemFillColorSuccessBrush", out var okObj) && okObj is Brush okBrush)
+            return okBrush;
+
+        if (!isRunning && status == OcrStatus.Failed &&
+            ((resources.TryGetValue("SystemFillColorCriticalBrush", out var errObj) && errObj is Brush errBrush) ||
+             (resources.TryGetValue("SystemErrorTextColor", out var fallbackObj) && fallbackObj is Brush errFallback)))
+        {
+            return (resources.TryGetValue("SystemFillColorCriticalBrush", out var b1) ? b1 : resources["SystemErrorTextColor"]) as Brush;
+        }
+
+        return resources.TryGetValue("TextFillColorSecondaryBrush", out var defObj) ? defObj as Brush : null;
+    }
+
+    public static string FormatOcrElapsed(double? seconds, bool isRunning) =>
+        isRunning || seconds is not { } s
+            ? string.Empty
+            : string.Format(Localization.Get("Dialog_OcrElapsed_Format"), s);
+
     private static Stretch ToStretch(ImageStretchMode mode) => mode switch
     {
         ImageStretchMode.None => Stretch.None,
