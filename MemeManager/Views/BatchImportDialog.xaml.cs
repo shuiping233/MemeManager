@@ -40,10 +40,11 @@ public sealed partial class BatchImportDialog : AppContentDialog
         InitializeComponent();
 
         Resources["ContentDialogMaxWidth"] = AppConstants.BatchDialogMaxWidth;
-        Resources["ContentDialogMaxHeight"] = AppConstants.BatchDialogMaxHeight;
+        Resources["ContentDialogMaxHeight"] = Math.Min(AppConstants.BatchDialogMaxHeight, Math.Max(360, xamlRoot.Size.Height - 24));
         RootGrid.MinWidth = AppConstants.BatchDialogMinWidth;
-        ListContainerGrid.MinHeight = AppConstants.BatchDialogListMinHeight;
+        ListContainerGrid.MinHeight = Math.Min(AppConstants.BatchDialogListMinHeight, Math.Max(140, xamlRoot.Size.Height - 280));
         UpdateGroupListMaxHeights();
+        SizeChanged += OnDialogSizeChanged;
 
         var selectionMode = configService.Config.ExplorerStyleMultiSelect
             ? ListViewSelectionMode.Extended
@@ -74,6 +75,7 @@ public sealed partial class BatchImportDialog : AppContentDialog
         Closing += (_, _) => _previewHelper.Hide();
         Closed += (_, _) =>
         {
+            SizeChanged -= OnDialogSizeChanged;
             ViewModel.SelectionSynced -= OnViewModelSelectionSynced;
             ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _ocrCts.Cancel();
@@ -143,11 +145,18 @@ public sealed partial class BatchImportDialog : AppContentDialog
         }
     }
 
+    private void OnDialogSizeChanged(object sender, SizeChangedEventArgs e) =>
+        UpdateGroupListMaxHeights();
+
     private void UpdateGroupListMaxHeights()
     {
         bool dupVisible = ViewModel.HasDuplicateItems && ViewModel.IsDuplicateGroupExpanded;
         bool newVisible = ViewModel.HasNewItems && ViewModel.IsNewGroupExpanded;
-        double totalMax = AppConstants.BatchDialogListMaxHeight - 80;
+        double headerOverhead = (dupVisible && newVisible) ? 390 : 320;
+        double windowBudget = XamlRoot != null
+            ? Math.Max(140, XamlRoot.Size.Height - headerOverhead)
+            : AppConstants.BatchDialogListMaxHeight - 80;
+        double totalMax = Math.Min(AppConstants.BatchDialogListMaxHeight - 80, windowBudget);
         if (dupVisible && newVisible)
         {
             DuplicateListView.MaxHeight = totalMax * 0.48;
