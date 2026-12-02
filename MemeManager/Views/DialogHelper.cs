@@ -1,5 +1,6 @@
 using System.Text;
 using MemeManager.Infrastructure;
+using MemeManager.Models;
 using MemeManager.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -194,7 +195,8 @@ public static class DialogHelper
         int maxLength = 0,
         int maxUtf8Bytes = 0,
         Func<CancellationToken, Task<OcrResult>>? ocrRecognize = null,
-        bool autoRunOcr = false)
+        bool autoRunOcr = false,
+        IReadOnlyDictionary<string, OcrRuleConfig>? initialOcrRules = null)
     {
         if (xamlRoot == null) return null;
         Interlocked.Increment(ref _openDialogs);
@@ -312,6 +314,12 @@ public static class DialogHelper
                 }
             }
 
+            bool removeSpaces = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveSpacesRule);
+            bool removeEnglishPunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveEnglishPunctuationRule);
+            bool removeChinesePunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveChinesePunctuationRule);
+            bool removeEnglishLetters = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveEnglishLettersRule);
+            bool removeDigits = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveDigitsRule);
+
             async Task RunOcrFillAsync(bool onlyIfUnmodified)
             {
                 if (ocrRecognize == null || ocrRunning || dialogClosed) return;
@@ -327,9 +335,15 @@ public static class DialogHelper
                     if (dialogClosed) return;
                     UpdateOcrStatusUi(res);
 
-                    if (res.Status != OcrStatus.Success || (onlyIfUnmodified && userEdited)) return;
-                    var clamped = ClampInput(res.Text);
-                    if (string.IsNullOrWhiteSpace(clamped)) return;
+                    if (res.Status != OcrStatus.Success || string.IsNullOrWhiteSpace(res.Text) || (onlyIfUnmodified && userEdited)) return;
+                    var processed = OcrTextPostProcessor.Apply(
+                        res.Text,
+                        removeSpaces,
+                        removeEnglishPunctuation,
+                        removeChinesePunctuation,
+                        removeEnglishLetters,
+                        removeDigits);
+                    var clamped = ClampInput(processed);
 
                     applyingProgrammatic = true;
                     box.Text = clamped;
@@ -379,6 +393,36 @@ public static class DialogHelper
                     Visibility = Visibility.Collapsed,
                 };
 
+                CheckBox MakeRuleCheckBox(string uid, bool initial, Action<bool> onChanged)
+                {
+                    var cb = new CheckBox
+                    {
+                        Content = Localization.Get($"{uid}.Content"),
+                        IsChecked = initial,
+                    };
+                    cb.Checked += (_, _) => onChanged(true);
+                    cb.Unchecked += (_, _) => onChanged(false);
+                    return cb;
+                }
+
+                var rulesStack = new StackPanel { Spacing = 6 };
+                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveSpaces", removeSpaces, v => removeSpaces = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveEnglishPunctuation", removeEnglishPunctuation, v => removeEnglishPunctuation = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveChinesePunctuation", removeChinesePunctuation, v => removeChinesePunctuation = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveEnglishLetters", removeEnglishLetters, v => removeEnglishLetters = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveDigits", removeDigits, v => removeDigits = v));
+
+                var rulesButton = new DropDownButton
+                {
+                    Content = Localization.Get("BatchImport_OcrRules.Content"),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Flyout = new Flyout
+                    {
+                        Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft,
+                        Content = rulesStack,
+                    },
+                };
+
                 var topRow = new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
@@ -389,6 +433,7 @@ public static class DialogHelper
                 topRow.Children.Add(ocrElapsedText);
 
                 var panel = new StackPanel { Spacing = 8 };
+                panel.Children.Add(rulesButton);
                 panel.Children.Add(topRow);
                 panel.Children.Add(box);
                 content = panel;
@@ -510,10 +555,11 @@ public static class DialogHelper
         XamlRoot xamlRoot,
         string current,
         Func<CancellationToken, Task<OcrResult>>? ocrRecognize = null,
-        bool autoRunOcr = false) =>
+        bool autoRunOcr = false,
+        IReadOnlyDictionary<string, OcrRuleConfig>? initialOcrRules = null) =>
         PromptTextAsync(xamlRoot, Localization.Get("Dialog_Rename_Title"), Localization.Get("Dialog_Rename_Placeholder"), current,
             PromptTextSelectionMode.SelectAll, maxLength: AppConstants.MaxMemeTitleLength,
-            ocrRecognize: ocrRecognize, autoRunOcr: autoRunOcr);
+            ocrRecognize: ocrRecognize, autoRunOcr: autoRunOcr, initialOcrRules: initialOcrRules);
 
     // 粘贴图片到分类输入（预填当前分类）
     public static Task<string?> PromptPasteCategoryAsync(XamlRoot xamlRoot, string current) =>

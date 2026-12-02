@@ -463,6 +463,12 @@ public sealed partial class BatchImportDialog : UserControl
     private void Thumb_PointerExited(object sender, PointerRoutedEventArgs e) =>
         _previewHelper.OnAnchorPointerExited();
 
+    private void TitleBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is VirtualKey.Up or VirtualKey.Down)
+            e.Handled = true;
+    }
+
     private async void TitleBox_Paste(object sender, TextControlPasteEventArgs e)
     {
         if (sender is not TextBox box) return;
