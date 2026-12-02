@@ -120,8 +120,8 @@
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="64"/>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="60"/>
-                                <ColumnDefinition Width="*" MinWidth="140"/>
+                                <ColumnDefinition Width="1*" MinWidth="60"/>
+                                <ColumnDefinition Width="2*" MinWidth="140"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -173,8 +173,8 @@
                                         <ColumnDefinition Width="24"/>
                                         <ColumnDefinition Width="64"/>
                                         <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="60"/>
-                                        <ColumnDefinition Width="*" MinWidth="140"/>
+                                        <ColumnDefinition Width="1*" MinWidth="60"/>
+                                        <ColumnDefinition Width="2*" MinWidth="140"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="47"/>
