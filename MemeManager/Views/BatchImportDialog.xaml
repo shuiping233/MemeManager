@@ -302,6 +302,7 @@
                                                      TextWrapping="Wrap"
                                                      AcceptsReturn="False"
                                                      MaxHeight="50"
+                                                     KeyDown="TitleBox_KeyDown"
                                                      Paste="TitleBox_Paste"/>
                                         </StackPanel>
                                         <RadioButton Grid.Column="5" l:Uids.Uid="BatchImport_Overwrite"
@@ -415,6 +416,7 @@
                                                      TextWrapping="Wrap"
                                                      AcceptsReturn="False"
                                                      MaxHeight="50"
+                                                     KeyDown="TitleBox_KeyDown"
                                                      Paste="TitleBox_Paste"/>
                                         </StackPanel>
                                         <Button Grid.Column="4" VerticalAlignment="Center"
