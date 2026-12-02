@@ -198,7 +198,7 @@ public sealed partial class BatchImportDialog : UserControl
             ? BackdropGrid.ActualHeight
             : (XamlRoot?.Size.Height ?? 750);
 
-        double maxCardHeight = Math.Min(AppConstants.BatchDialogMaxHeight, Math.Max(320, hostHeight - 48));
+        double maxCardHeight = Math.Min(AppConstants.BatchDialogMaxHeight, Math.Max(320, hostHeight));
         CardBorder.MaxHeight = maxCardHeight;
 
         double titleH = DialogTitleText.ActualHeight > 0 ? DialogTitleText.ActualHeight : 28;
