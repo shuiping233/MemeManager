@@ -152,7 +152,7 @@ public sealed partial class BatchImportDialog : AppContentDialog
     {
         bool dupVisible = ViewModel.HasDuplicateItems && ViewModel.IsDuplicateGroupExpanded;
         bool newVisible = ViewModel.HasNewItems && ViewModel.IsNewGroupExpanded;
-        double headerOverhead = (dupVisible && newVisible) ? 390 : 320;
+        double headerOverhead = (dupVisible && newVisible) ? 430 : 360;
         double windowBudget = XamlRoot != null
             ? Math.Max(140, XamlRoot.Size.Height - headerOverhead)
             : AppConstants.BatchDialogListMaxHeight - 80;
