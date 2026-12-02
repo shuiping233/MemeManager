@@ -6,7 +6,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
-using WinUI3Localizer;
 
 namespace MemeManager.Views;
 
@@ -394,27 +393,28 @@ public static class DialogHelper
                     Visibility = Visibility.Collapsed,
                 };
 
-                CheckBox MakeRuleCheckBox(string uid, bool initial, Action<bool> onChanged)
+                CheckBox MakeRuleCheckBox(string key, bool initial, Action<bool> onChanged)
                 {
                     var cb = new CheckBox
                     {
+                        Content = Localization.Get(key),
                         IsChecked = initial,
                     };
-                    Uids.SetUid(cb, uid);
                     cb.Checked += (_, _) => onChanged(true);
                     cb.Unchecked += (_, _) => onChanged(false);
                     return cb;
                 }
 
                 var rulesStack = new StackPanel { Spacing = 6 };
-                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveSpaces", removeSpaces, v => removeSpaces = v));
-                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveEnglishPunctuation", removeEnglishPunctuation, v => removeEnglishPunctuation = v));
-                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveChinesePunctuation", removeChinesePunctuation, v => removeChinesePunctuation = v));
-                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveEnglishLetters", removeEnglishLetters, v => removeEnglishLetters = v));
-                rulesStack.Children.Add(MakeRuleCheckBox("OcrRule_RemoveDigits", removeDigits, v => removeDigits = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveSpaces", removeSpaces, v => removeSpaces = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveEnglishPunctuation", removeEnglishPunctuation, v => removeEnglishPunctuation = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveChinesePunctuation", removeChinesePunctuation, v => removeChinesePunctuation = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveEnglishLetters", removeEnglishLetters, v => removeEnglishLetters = v));
+                rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveDigits", removeDigits, v => removeDigits = v));
 
                 var rulesButton = new DropDownButton
                 {
+                    Content = Localization.Get("Dialog_OcrRules"),
                     HorizontalAlignment = HorizontalAlignment.Left,
                     Flyout = new Flyout
                     {
@@ -422,7 +422,6 @@ public static class DialogHelper
                         Content = rulesStack,
                     },
                 };
-                Uids.SetUid(rulesButton, "BatchImport_OcrRules");
 
                 var topRow = new StackPanel
                 {

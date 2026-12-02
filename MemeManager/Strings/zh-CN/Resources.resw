@@ -859,6 +859,24 @@
   <data name="BatchImport_OcrRules.Content" xml:space="preserve">
     <value>OCR 策略</value>
   </data>
+  <data name="Dialog_OcrRules" xml:space="preserve">
+    <value>OCR 策略</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveSpaces" xml:space="preserve">
+    <value>移除所有空格</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveEnglishPunctuation" xml:space="preserve">
+    <value>移除所有英文符号</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveChinesePunctuation" xml:space="preserve">
+    <value>移除所有中文符号</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveEnglishLetters" xml:space="preserve">
+    <value>移除所有英文大小写字母</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveDigits" xml:space="preserve">
+    <value>移除阿拉伯数字</value>
+  </data>
   <data name="OcrRule_RemoveSpaces.Content" xml:space="preserve">
     <value>移除所有空格</value>
   </data>
