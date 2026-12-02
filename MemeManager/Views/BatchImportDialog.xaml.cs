@@ -29,6 +29,10 @@ public sealed partial class BatchImportDialog : UserControl
     private bool _confirmed;
 
     public BatchImportViewModel ViewModel { get; }
+    private double DialogMinWidth => AppConstants.BatchDialogMinWidth;
+    private double DialogMaxWidth => AppConstants.BatchDialogMaxWidth;
+    private double DialogMaxHeight => AppConstants.BatchDialogMaxHeight;
+    private double DialogListMinHeight => AppConstants.BatchDialogListMinHeight;
 
     public BatchImportDialog(
         BatchImportViewModel viewModel,
@@ -45,10 +49,6 @@ public sealed partial class BatchImportDialog : UserControl
         InitializeComponent();
 
         RequestedTheme = DialogHelper.DialogTheme;
-        CardBorder.MaxWidth = AppConstants.BatchDialogMaxWidth;
-        CardBorder.MaxHeight = AppConstants.BatchDialogMaxHeight;
-        RootGrid.MinWidth = AppConstants.BatchDialogMinWidth;
-        ListContainerGrid.MinHeight = AppConstants.BatchDialogListMinHeight;
 
         DialogTitleText.Text = ViewModel.IsBatchRenameMode
             ? Localization.Get("BatchRename_Title")
