@@ -868,6 +868,12 @@ Reverted to the previous valid path.</value>
   <data name="OcrRule_RemoveChinesePunctuation.Content" xml:space="preserve">
     <value>Remove Chinese punctuation</value>
   </data>
+  <data name="OcrRule_RemoveEnglishLetters.Content" xml:space="preserve">
+    <value>Remove English letters</value>
+  </data>
+  <data name="OcrRule_RemoveDigits.Content" xml:space="preserve">
+    <value>Remove digits</value>
+  </data>
   <data name="Settings_OcrPostProcessRules.Text" xml:space="preserve">
     <value>Default OCR text cleanup rules</value>
   </data>

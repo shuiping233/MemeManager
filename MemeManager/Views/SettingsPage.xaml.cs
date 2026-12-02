@@ -79,6 +79,10 @@ public sealed partial class SettingsPage : Page
             cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveEnglishPunctuationRule);
         OcrRuleRemoveChinesePunctuationCheckBox.IsChecked = OcrTextPostProcessor.IsRuleEnabled(
             cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveChinesePunctuationRule);
+        OcrRuleRemoveEnglishLettersCheckBox.IsChecked = OcrTextPostProcessor.IsRuleEnabled(
+            cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveEnglishLettersRule);
+        OcrRuleRemoveDigitsCheckBox.IsChecked = OcrTextPostProcessor.IsRuleEnabled(
+            cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveDigitsRule);
         ImportRenamePromptComboBox.SelectedIndex = Math.Clamp((int)cfg.ImportRenamePromptMode, 0, 2);
         StorageFileDragToggle.IsOn = cfg.StorageFileDrag;
         CategorySplitterToggle.IsOn = cfg.CategorySplitterEnabled;
@@ -523,6 +527,8 @@ public sealed partial class SettingsPage : Page
             rules[OcrTextPostProcessor.RemoveSpacesRule].Enabled = OcrRuleRemoveSpacesCheckBox.IsChecked == true;
             rules[OcrTextPostProcessor.RemoveEnglishPunctuationRule].Enabled = OcrRuleRemoveEnglishPunctuationCheckBox.IsChecked == true;
             rules[OcrTextPostProcessor.RemoveChinesePunctuationRule].Enabled = OcrRuleRemoveChinesePunctuationCheckBox.IsChecked == true;
+            rules[OcrTextPostProcessor.RemoveEnglishLettersRule].Enabled = OcrRuleRemoveEnglishLettersCheckBox.IsChecked == true;
+            rules[OcrTextPostProcessor.RemoveDigitsRule].Enabled = OcrRuleRemoveDigitsCheckBox.IsChecked == true;
             cfg.OcrPostProcessRules = rules;
             cfg.ImportRenamePromptMode = ImportRenamePromptComboBox.SelectedIndex is >= 0 and <= 2
                 ? (ImportRenamePromptMode)ImportRenamePromptComboBox.SelectedIndex

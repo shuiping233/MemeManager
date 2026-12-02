@@ -58,10 +58,18 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SkipDuplicate))]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(CanClickOcr))]
     private bool _overwriteDuplicate;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanClickOcr))]
     private bool _isOcrRunning;
+
+    [ObservableProperty]
+    private OcrStatus? _lastOcrStatus;
+
+    [ObservableProperty]
+    private double? _ocrElapsedSeconds;
 
     public bool SkipDuplicate
     {
@@ -74,6 +82,7 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
     }
 
     public bool CanEdit => !IsDuplicate || OverwriteDuplicate;
+    public bool CanClickOcr => CanEdit && !IsOcrRunning;
 
     partial void OnIsCheckedChanged(bool value) => _onSelectionChanged?.Invoke();
 
@@ -122,6 +131,8 @@ public sealed partial class BatchImportViewModel : ObservableObject
         _ocrRemoveSpaces = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveSpacesRule);
         _ocrRemoveEnglishPunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveEnglishPunctuationRule);
         _ocrRemoveChinesePunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveChinesePunctuationRule);
+        _ocrRemoveEnglishLetters = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveEnglishLettersRule);
+        _ocrRemoveDigits = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveDigitsRule);
 
         foreach (var cat in existingCategories)
         {
@@ -226,6 +237,12 @@ public sealed partial class BatchImportViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _ocrRemoveChinesePunctuation;
+
+    [ObservableProperty]
+    private bool _ocrRemoveEnglishLetters;
+
+    [ObservableProperty]
+    private bool _ocrRemoveDigits;
 
     public bool IsReady => !IsPreparing;
 
@@ -342,15 +359,30 @@ public sealed partial class BatchImportViewModel : ObservableObject
         try
         {
             var res = await _ocrService.RecognizeAsync(item.SourcePath, item.Title, ct);
-            if (!ct.IsCancellationRequested && res.Status == OcrStatus.Success && !string.IsNullOrWhiteSpace(res.Text))
+            if (ct.IsCancellationRequested) return;
+
+            item.LastOcrStatus = res.Status;
+            item.OcrElapsedSeconds = res.Elapsed.TotalSeconds;
+
+            if (res.Status == OcrStatus.Success && !string.IsNullOrWhiteSpace(res.Text))
             {
                 var processed = OcrTextPostProcessor.Apply(
                     res.Text,
                     OcrRemoveSpaces,
                     OcrRemoveEnglishPunctuation,
-                    OcrRemoveChinesePunctuation);
+                    OcrRemoveChinesePunctuation,
+                    OcrRemoveEnglishLetters,
+                    OcrRemoveDigits);
                 item.Title = BatchImportItemViewModel.SanitizeTitle(processed);
             }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch
+        {
+            item.LastOcrStatus = OcrStatus.Failed;
+            item.OcrElapsedSeconds = null;
         }
         finally
         {

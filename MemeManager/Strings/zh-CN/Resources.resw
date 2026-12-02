@@ -860,13 +860,19 @@
     <value>OCR 策略</value>
   </data>
   <data name="OcrRule_RemoveSpaces.Content" xml:space="preserve">
-    <value>剔除所有空格</value>
+    <value>移除所有空格</value>
   </data>
   <data name="OcrRule_RemoveEnglishPunctuation.Content" xml:space="preserve">
     <value>移除所有英文符号</value>
   </data>
   <data name="OcrRule_RemoveChinesePunctuation.Content" xml:space="preserve">
     <value>移除所有中文符号</value>
+  </data>
+  <data name="OcrRule_RemoveEnglishLetters.Content" xml:space="preserve">
+    <value>移除所有英文大小写字母</value>
+  </data>
+  <data name="OcrRule_RemoveDigits.Content" xml:space="preserve">
+    <value>移除阿拉伯数字</value>
   </data>
   <data name="Settings_OcrPostProcessRules.Text" xml:space="preserve">
     <value>OCR 结果处理默认策略</value>

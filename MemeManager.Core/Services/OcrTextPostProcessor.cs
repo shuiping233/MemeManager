@@ -8,12 +8,16 @@ public static class OcrTextPostProcessor
     public const string RemoveSpacesRule = "RemoveSpaces";
     public const string RemoveEnglishPunctuationRule = "RemoveEnglishPunctuation";
     public const string RemoveChinesePunctuationRule = "RemoveChinesePunctuation";
+    public const string RemoveEnglishLettersRule = "RemoveEnglishLetters";
+    public const string RemoveDigitsRule = "RemoveDigits";
 
     public static Dictionary<string, OcrRuleConfig> CreateDefaultRules() => new(StringComparer.Ordinal)
     {
         [RemoveSpacesRule] = new OcrRuleConfig { Enabled = false },
         [RemoveEnglishPunctuationRule] = new OcrRuleConfig { Enabled = false },
         [RemoveChinesePunctuationRule] = new OcrRuleConfig { Enabled = false },
+        [RemoveEnglishLettersRule] = new OcrRuleConfig { Enabled = false },
+        [RemoveDigitsRule] = new OcrRuleConfig { Enabled = false },
     };
 
     public static Dictionary<string, OcrRuleConfig> EnsureDefaultRules(IDictionary<string, OcrRuleConfig>? rules)
@@ -28,6 +32,10 @@ public static class OcrTextPostProcessor
             result[RemoveEnglishPunctuationRule] = new OcrRuleConfig { Enabled = false };
         if (!result.ContainsKey(RemoveChinesePunctuationRule))
             result[RemoveChinesePunctuationRule] = new OcrRuleConfig { Enabled = false };
+        if (!result.ContainsKey(RemoveEnglishLettersRule))
+            result[RemoveEnglishLettersRule] = new OcrRuleConfig { Enabled = false };
+        if (!result.ContainsKey(RemoveDigitsRule))
+            result[RemoveDigitsRule] = new OcrRuleConfig { Enabled = false };
 
         return result;
     }
@@ -42,17 +50,21 @@ public static class OcrTextPostProcessor
             text,
             IsRuleEnabled(rules, RemoveSpacesRule),
             IsRuleEnabled(rules, RemoveEnglishPunctuationRule),
-            IsRuleEnabled(rules, RemoveChinesePunctuationRule));
+            IsRuleEnabled(rules, RemoveChinesePunctuationRule),
+            IsRuleEnabled(rules, RemoveEnglishLettersRule),
+            IsRuleEnabled(rules, RemoveDigitsRule));
     }
 
     public static string Apply(
         string? text,
         bool removeSpaces,
         bool removeEnglishPunctuation,
-        bool removeChinesePunctuation)
+        bool removeChinesePunctuation,
+        bool removeEnglishLetters = false,
+        bool removeDigits = false)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;
-        if (!removeSpaces && !removeEnglishPunctuation && !removeChinesePunctuation)
+        if (!removeSpaces && !removeEnglishPunctuation && !removeChinesePunctuation && !removeEnglishLetters && !removeDigits)
             return text;
 
         var sb = new StringBuilder(text.Length);
@@ -64,10 +76,20 @@ public static class OcrTextPostProcessor
                 continue;
             if (removeChinesePunctuation && IsChinesePunctuationOrSymbol(ch))
                 continue;
+            if (removeEnglishLetters && IsEnglishLetter(ch))
+                continue;
+            if (removeDigits && IsAsciiDigit(ch))
+                continue;
             sb.Append(ch);
         }
         return sb.ToString();
     }
+
+    private static bool IsEnglishLetter(char ch) =>
+        ch is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z');
+
+    private static bool IsAsciiDigit(char ch) =>
+        ch is >= '0' and <= '9';
 
     private static bool IsEnglishPunctuationOrSymbol(char ch) =>
         ch <= 0x7F && !char.IsWhiteSpace(ch) && (char.IsPunctuation(ch) || char.IsSymbol(ch));

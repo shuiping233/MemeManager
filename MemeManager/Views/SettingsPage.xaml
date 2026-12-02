@@ -270,6 +270,8 @@
                     <CheckBox x:Name="OcrRuleRemoveSpacesCheckBox" l:Uids.Uid="OcrRule_RemoveSpaces"/>
                     <CheckBox x:Name="OcrRuleRemoveEnglishPunctuationCheckBox" l:Uids.Uid="OcrRule_RemoveEnglishPunctuation"/>
                     <CheckBox x:Name="OcrRuleRemoveChinesePunctuationCheckBox" l:Uids.Uid="OcrRule_RemoveChinesePunctuation"/>
+                    <CheckBox x:Name="OcrRuleRemoveEnglishLettersCheckBox" l:Uids.Uid="OcrRule_RemoveEnglishLetters"/>
+                    <CheckBox x:Name="OcrRuleRemoveDigitsCheckBox" l:Uids.Uid="OcrRule_RemoveDigits"/>
                 </StackPanel>
             </StackPanel>
 
