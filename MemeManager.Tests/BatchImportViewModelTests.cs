@@ -106,6 +106,7 @@ public class BatchImportViewModelTests
         Assert.True(vm.DuplicateGroupOverwrite);
         Assert.All(vm.DuplicateItems, item =>
         {
+            Assert.False(item.IsNotBatchRenameMode);
             Assert.True(item.OverwriteDuplicate);
             Assert.True(item.CanEdit);
             Assert.Equal(item.Title, item.ExistingTitle);

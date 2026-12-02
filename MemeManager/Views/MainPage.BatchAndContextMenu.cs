@@ -163,11 +163,11 @@ public sealed partial class MainPage
             vm.Title = imported.Title;
     }
 
-    // IImportExportUi：批量导入（≥2 张）立即弹出多图编辑/重命名/OCR 对话框（哈希预计算在弹窗内异步带进度条执行）。
+    // IImportExportUi：批量导入（≥2 张）立即弹出主窗口内模态遮罩（哈希预计算在内部异步带进度条执行）。
     public async Task<IReadOnlyList<BatchImportItemSpec>?> PromptBatchImportAsync(
         IReadOnlyList<string> imagePaths, string defaultCategory)
     {
-        if (this.XamlRoot == null || imagePaths.Count == 0) return null;
+        if (imagePaths.Count == 0) return null;
 
         var vm = new BatchImportViewModel(
             Array.Empty<PreparedImportItem>(),
@@ -177,23 +177,20 @@ public sealed partial class MainPage
             App.GetService<IOcrService>(),
             progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress));
 
-        var dialog = new BatchImportDialog(
+        var overlay = new BatchImportDialog(
             vm,
             ConfigService,
-            this.XamlRoot,
             autoRunOcr: ConfigService.Config.AutoOcrOnImport,
             prepareWork: (progress, ct) => _engine.PrepareImportItemsAsync(imagePaths, progress, ct));
 
-        bool confirmed = false;
-        dialog.PrimaryButtonClick += (_, _) => confirmed = true;
-        await DialogHelper.SafeShowAsync(dialog);
+        bool confirmed = await App.MainWindow.ShowBatchOverlayAsync(overlay);
         return confirmed ? vm.BuildSpecs() : null;
     }
 
     private async Task BatchRenameCoreAsync()
     {
         var selected = SelectedMemeViewModels();
-        if (selected.Count == 0 || this.XamlRoot == null) return;
+        if (selected.Count == 0) return;
 
         var prepared = selected
             .Select(m => new PreparedImportItem(m.Model.LocalPath, m.Model.Hash, m.Model.Extension, m.Title))
@@ -210,16 +207,12 @@ public sealed partial class MainPage
             isBatchRenameMode: true,
             defaultOverwriteDuplicates: true);
 
-        var dialog = new BatchImportDialog(
+        var overlay = new BatchImportDialog(
             vm,
             ConfigService,
-            this.XamlRoot,
             autoRunOcr: false);
 
-        bool confirmed = false;
-        dialog.PrimaryButtonClick += (_, _) => confirmed = true;
-        await DialogHelper.SafeShowAsync(dialog);
-        if (!confirmed) return;
+        if (!await App.MainWindow.ShowBatchOverlayAsync(overlay)) return;
 
         var specs = vm.BuildSpecs();
         var updates = new List<(MemeModel Meme, string NewTitle)>();

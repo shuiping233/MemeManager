@@ -68,6 +68,8 @@ public static class DialogHelper
 
     // 是否有任意模态弹窗正打开（未关闭）。入口层可据此拦截其它用户输入。
     public static bool IsModalOpen => _openDialogs > 0;
+    internal static void EnterExternalModal() => Interlocked.Increment(ref _openDialogs);
+    internal static void ExitExternalModal() => Interlocked.Decrement(ref _openDialogs);
 
     // ---------- 基础方法（不直接对外暴露文案，仅内部复用） ----------
 

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using MemeManager.Infrastructure;
 using MemeManager.Models;
 using MemeManager.Services;
@@ -12,22 +13,26 @@ using Windows.System;
 
 namespace MemeManager.Views;
 
-public sealed partial class BatchImportDialog : AppContentDialog
+public sealed partial class BatchImportDialog : UserControl
 {
     private readonly ImagePreviewPopupHelper _previewHelper;
     private readonly Stretch _thumbnailStretch;
     private readonly CancellationTokenSource _ocrCts = new();
     private readonly bool _autoRunOcr;
     private readonly Func<IProgress<BatchProgress>, CancellationToken, Task<IReadOnlyList<PreparedImportItem>>>? _prepareWork;
+    private readonly TaskCompletionSource<bool> _tcs = new();
+
+    private Panel? _hostContainer;
     private bool _suppressComboApply = true;
     private bool _syncingSelection;
+    private bool _closed;
+    private bool _confirmed;
 
     public BatchImportViewModel ViewModel { get; }
 
     public BatchImportDialog(
         BatchImportViewModel viewModel,
         ConfigService configService,
-        XamlRoot xamlRoot,
         bool autoRunOcr,
         Func<IProgress<BatchProgress>, CancellationToken, Task<IReadOnlyList<PreparedImportItem>>>? prepareWork = null)
     {
@@ -39,50 +44,49 @@ public sealed partial class BatchImportDialog : AppContentDialog
 
         InitializeComponent();
 
-        Resources["ContentDialogMaxWidth"] = AppConstants.BatchDialogMaxWidth;
-        Resources["ContentDialogMaxHeight"] = Math.Min(AppConstants.BatchDialogMaxHeight, Math.Max(360, xamlRoot.Size.Height - 24));
+        RequestedTheme = DialogHelper.DialogTheme;
+        CardBorder.MaxWidth = AppConstants.BatchDialogMaxWidth;
+        CardBorder.MaxHeight = AppConstants.BatchDialogMaxHeight;
         RootGrid.MinWidth = AppConstants.BatchDialogMinWidth;
-        ListContainerGrid.MinHeight = Math.Min(AppConstants.BatchDialogListMinHeight, Math.Max(140, xamlRoot.Size.Height - 280));
-        UpdateGroupListMaxHeights();
-        SizeChanged += OnDialogSizeChanged;
+        ListContainerGrid.MinHeight = AppConstants.BatchDialogListMinHeight;
+
+        DialogTitleText.Text = ViewModel.IsBatchRenameMode
+            ? Localization.Get("BatchRename_Title")
+            : Localization.Get("BatchImport_Title");
+        if (ViewModel.IsBatchRenameMode)
+            DupGroupTitleText.Text = Localization.Get("BatchRename_GroupTitle");
+
+        ConfirmButton.Content = Localization.Get("BatchImport_Confirm");
+        CancelButton.Content = Localization.Get("Dialog_Cancel");
+        ConfirmNewCategoryButton.Content = Localization.Get("Dialog_OK");
 
         var selectionMode = configService.Config.ExplorerStyleMultiSelect
             ? ListViewSelectionMode.Extended
             : ListViewSelectionMode.Multiple;
         DuplicateListView.SelectionMode = selectionMode;
         NewListView.SelectionMode = selectionMode;
+
         ViewModel.SelectionSynced += OnViewModelSelectionSynced;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-
-        Title = ViewModel.IsBatchRenameMode
-            ? Localization.Get("BatchRename_Title")
-            : Localization.Get("BatchImport_Title");
-        if (ViewModel.IsBatchRenameMode)
-            DupGroupTitleText.Text = Localization.Get("BatchRename_GroupTitle");
-        PrimaryButtonText = Localization.Get("BatchImport_Confirm");
-        CloseButtonText = Localization.Get("Dialog_Cancel");
-        ConfirmNewCategoryButton.Content = Localization.Get("Dialog_OK");
-        XamlRoot = xamlRoot;
-        RequestedTheme = DialogHelper.DialogTheme;
+        BackdropGrid.SizeChanged += OnOverlaySizeChanged;
 
         if (_prepareWork != null)
         {
             ViewModel.IsPreparing = true;
-            IsPrimaryButtonEnabled = false;
+            ConfirmButton.IsEnabled = false;
         }
 
-        Opened += OnDialogOpened;
-        Closing += (_, _) => _previewHelper.Hide();
-        Closed += (_, _) =>
-        {
-            SizeChanged -= OnDialogSizeChanged;
-            ViewModel.SelectionSynced -= OnViewModelSelectionSynced;
-            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
-            _ocrCts.Cancel();
-            _ocrCts.Dispose();
-            _previewHelper.Dispose();
-        };
+        Loaded += OnOverlayLoaded;
     }
+
+    public Task<bool> ShowAsync(Panel hostContainer)
+    {
+        _hostContainer = hostContainer;
+        hostContainer.Children.Add(this);
+        return _tcs.Task;
+    }
+
+    public void Dismiss() => CloseOverlay(confirmed: false);
 
     private static Stretch ToStretch(ImageStretchMode mode) => mode switch
     {
@@ -92,9 +96,12 @@ public sealed partial class BatchImportDialog : AppContentDialog
         _ => Stretch.UniformToFill
     };
 
-    private async void OnDialogOpened(ContentDialog sender, ContentDialogOpenedEventArgs args)
+    private async void OnOverlayLoaded(object sender, RoutedEventArgs e)
     {
+        Loaded -= OnOverlayLoaded;
         _suppressComboApply = false;
+        UpdateGroupListMaxHeights();
+
         if (_prepareWork != null)
         {
             try
@@ -115,7 +122,7 @@ public sealed partial class BatchImportDialog : AppContentDialog
                     PreparingStatusText.Text = string.Format(Localization.Get("BatchImport_Preparing"), p.Completed, p.Total);
                 });
                 var prepared = await _prepareWork(progress, _ocrCts.Token);
-                if (_ocrCts.IsCancellationRequested) return;
+                if (_ocrCts.IsCancellationRequested || _closed) return;
                 ViewModel.LoadPreparedItems(prepared);
             }
             catch (OperationCanceledException)
@@ -125,16 +132,36 @@ public sealed partial class BatchImportDialog : AppContentDialog
             finally
             {
                 ViewModel.IsPreparing = false;
-                IsPrimaryButtonEnabled = (ViewModel.DuplicateItems.Count + ViewModel.NewItems.Count) > 0;
+                ConfirmButton.IsEnabled = (ViewModel.DuplicateItems.Count + ViewModel.NewItems.Count) > 0;
+                UpdateGroupListMaxHeights();
             }
         }
 
         OnViewModelSelectionSynced();
-        if (_autoRunOcr)
+        if (_autoRunOcr && !_closed)
             _ = ViewModel.RunBatchOcrAsync(ViewModel.GetCheckedEditableItems(), _ocrCts.Token);
     }
 
-    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void CloseOverlay(bool confirmed)
+    {
+        if (_closed) return;
+        _closed = true;
+        _confirmed = confirmed;
+
+        BackdropGrid.SizeChanged -= OnOverlaySizeChanged;
+        ViewModel.SelectionSynced -= OnViewModelSelectionSynced;
+        ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+
+        _ocrCts.Cancel();
+        _ocrCts.Dispose();
+        _previewHelper.Dispose();
+
+        _hostContainer?.Children.Remove(this);
+        _hostContainer = null;
+        _tcs.TrySetResult(_confirmed);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(BatchImportViewModel.HasDuplicateItems)
             or nameof(BatchImportViewModel.HasNewItems)
@@ -145,18 +172,33 @@ public sealed partial class BatchImportDialog : AppContentDialog
         }
     }
 
-    private void OnDialogSizeChanged(object sender, SizeChangedEventArgs e) =>
+    private void OnOverlaySizeChanged(object sender, SizeChangedEventArgs e) =>
         UpdateGroupListMaxHeights();
 
     private void UpdateGroupListMaxHeights()
     {
+        double hostHeight = BackdropGrid.ActualHeight > 0
+            ? BackdropGrid.ActualHeight
+            : (XamlRoot?.Size.Height ?? 750);
+
+        double maxCardHeight = Math.Min(AppConstants.BatchDialogMaxHeight, Math.Max(320, hostHeight - 48));
+        CardBorder.MaxHeight = maxCardHeight;
+
+        double titleH = DialogTitleText.ActualHeight > 0 ? DialogTitleText.ActualHeight : 28;
+        double topH = TopToolbarCard.ActualHeight > 0 ? TopToolbarCard.ActualHeight : 52;
+        double bottomH = BottomBar.ActualHeight > 0 ? BottomBar.ActualHeight : 36;
+        // Card padding (48) + 3 RowSpacings (36) = 84
+        double availableForLists = maxCardHeight - titleH - topH - bottomH - 84;
+
         bool dupVisible = ViewModel.HasDuplicateItems && ViewModel.IsDuplicateGroupExpanded;
         bool newVisible = ViewModel.HasNewItems && ViewModel.IsNewGroupExpanded;
-        double headerOverhead = (dupVisible && newVisible) ? 430 : 360;
-        double windowBudget = XamlRoot != null
-            ? Math.Max(140, XamlRoot.Size.Height - headerOverhead)
-            : AppConstants.BatchDialogListMaxHeight - 80;
-        double totalMax = Math.Min(AppConstants.BatchDialogListMaxHeight - 80, windowBudget);
+        int expandedHeaders = (dupVisible ? 1 : 0) + (newVisible ? 1 : 0);
+        double totalMax = Math.Min(
+            AppConstants.BatchDialogListMaxHeight,
+            Math.Max(120, availableForLists - expandedHeaders * 58 - (dupVisible && newVisible ? 10 : 0)));
+
+        ListContainerGrid.MinHeight = Math.Min(AppConstants.BatchDialogListMinHeight, totalMax);
+
         if (dupVisible && newVisible)
         {
             DuplicateListView.MaxHeight = totalMax * 0.48;
@@ -364,6 +406,19 @@ public sealed partial class BatchImportDialog : AppContentDialog
         catch (Exception ex)
         {
             Logger.Log($"[BatchImport] 粘贴标题失败: {ex.Message}");
+        }
+    }
+
+    private void Confirm_Click(object sender, RoutedEventArgs e) => CloseOverlay(confirmed: true);
+
+    private void Cancel_Click(object sender, RoutedEventArgs e) => CloseOverlay(confirmed: false);
+
+    private void BackdropGrid_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Escape)
+        {
+            e.Handled = true;
+            CloseOverlay(confirmed: false);
         }
     }
 }
