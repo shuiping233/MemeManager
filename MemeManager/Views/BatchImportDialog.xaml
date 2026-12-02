@@ -47,7 +47,7 @@
     <Grid x:Name="BackdropGrid"
           Background="{ThemeResource SmokeFillColorDefaultBrush}"
           Opacity="0"
-          KeyDown="BackdropGrid_KeyDown">
+          PreviewKeyDown="BackdropGrid_PreviewKeyDown">
         <Border x:Name="CardBorder"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"

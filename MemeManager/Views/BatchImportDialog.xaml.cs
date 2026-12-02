@@ -24,6 +24,7 @@ public sealed partial class BatchImportDialog : UserControl
     private readonly TaskCompletionSource<bool> _tcs = new();
 
     private Panel? _hostContainer;
+    private Control? _previousFocus;
     private bool _suppressComboApply = true;
     private bool _syncingSelection;
     private bool _closed;
@@ -83,6 +84,9 @@ public sealed partial class BatchImportDialog : UserControl
     public Task<bool> ShowAsync(Panel hostContainer)
     {
         _hostContainer = hostContainer;
+        _previousFocus = hostContainer.XamlRoot != null
+            ? FocusManager.GetFocusedElement(hostContainer.XamlRoot) as Control
+            : null;
         hostContainer.Children.Add(this);
         return _tcs.Task;
     }
@@ -103,6 +107,7 @@ public sealed partial class BatchImportDialog : UserControl
         _suppressComboApply = false;
         UpdateGroupListMaxHeights();
         ((Storyboard)Resources["OverlayShowStoryboard"]).Begin();
+        FocusDefaultActionButton();
 
         if (_prepareWork != null)
         {
@@ -136,6 +141,8 @@ public sealed partial class BatchImportDialog : UserControl
                 ViewModel.IsPreparing = false;
                 ConfirmButton.IsEnabled = (ViewModel.DuplicateItems.Count + ViewModel.NewItems.Count) > 0;
                 UpdateGroupListMaxHeights();
+                if (!_closed)
+                    FocusDefaultActionButton();
             }
         }
 
@@ -171,10 +178,21 @@ public sealed partial class BatchImportDialog : UserControl
 
     private void OverlayHideStoryboard_Completed(object? sender, object e) => FinishCloseOverlay();
 
+    private void FocusDefaultActionButton()
+    {
+        if (ConfirmButton.IsEnabled)
+            ConfirmButton.Focus(FocusState.Programmatic);
+        else
+            CancelButton.Focus(FocusState.Programmatic);
+    }
+
     private void FinishCloseOverlay()
     {
         _hostContainer?.Children.Remove(this);
         _hostContainer = null;
+        if (_previousFocus is { IsLoaded: true })
+            _previousFocus.Focus(FocusState.Programmatic);
+        _previousFocus = null;
         _tcs.TrySetResult(_confirmed);
     }
 
@@ -430,9 +448,13 @@ public sealed partial class BatchImportDialog : UserControl
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => CloseOverlay(confirmed: false);
 
-    private void BackdropGrid_KeyDown(object sender, KeyRoutedEventArgs e)
+    private void BackdropGrid_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Handled) return;
+
+        var focused = XamlRoot != null ? FocusManager.GetFocusedElement(XamlRoot) : null;
+        if (focused is ComboBox { IsDropDownOpen: true } or ComboBoxItem)
+            return;
 
         if (e.Key == VirtualKey.Escape)
         {
@@ -443,8 +465,7 @@ public sealed partial class BatchImportDialog : UserControl
 
         if (e.Key == VirtualKey.Enter && ConfirmButton.IsEnabled)
         {
-            var focused = XamlRoot != null ? FocusManager.GetFocusedElement(XamlRoot) : null;
-            if (focused is Button or ComboBox { IsDropDownOpen: true } or ComboBoxItem)
+            if (focused is Button)
                 return;
 
             e.Handled = true;
