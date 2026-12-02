@@ -5,13 +5,54 @@
     xmlns:vm="using:MemeManager.ViewModels"
     xmlns:l="using:WinUI3Localizer">
 
+    <UserControl.Resources>
+        <Storyboard x:Key="OverlayShowStoryboard">
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="CardScaleTransform" Storyboard.TargetProperty="ScaleX">
+                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.05"/>
+                <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}"
+                                      KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
+                                      Value="1.0"/>
+            </DoubleAnimationUsingKeyFrames>
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="CardScaleTransform" Storyboard.TargetProperty="ScaleY">
+                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.05"/>
+                <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}"
+                                      KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
+                                      Value="1.0"/>
+            </DoubleAnimationUsingKeyFrames>
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BackdropGrid" Storyboard.TargetProperty="Opacity">
+                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="0.0"/>
+                <LinearDoubleKeyFrame KeyTime="{StaticResource ControlFasterAnimationDuration}" Value="1.0"/>
+            </DoubleAnimationUsingKeyFrames>
+        </Storyboard>
+        <Storyboard x:Key="OverlayHideStoryboard" Completed="OverlayHideStoryboard_Completed">
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="CardScaleTransform" Storyboard.TargetProperty="ScaleX">
+                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0"/>
+                <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}"
+                                      KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
+                                      Value="1.05"/>
+            </DoubleAnimationUsingKeyFrames>
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="CardScaleTransform" Storyboard.TargetProperty="ScaleY">
+                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0"/>
+                <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}"
+                                      KeySpline="{StaticResource ControlFastOutSlowInKeySpline}"
+                                      Value="1.05"/>
+            </DoubleAnimationUsingKeyFrames>
+            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BackdropGrid" Storyboard.TargetProperty="Opacity">
+                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0"/>
+                <LinearDoubleKeyFrame KeyTime="{StaticResource ControlFasterAnimationDuration}" Value="0.0"/>
+            </DoubleAnimationUsingKeyFrames>
+        </Storyboard>
+    </UserControl.Resources>
+
     <Grid x:Name="BackdropGrid"
           Background="{ThemeResource SmokeFillColorDefaultBrush}"
+          Opacity="0"
           Padding="24"
           KeyDown="BackdropGrid_KeyDown">
         <Border x:Name="CardBorder"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
+                RenderTransformOrigin="0.5,0.5"
                 MaxWidth="{x:Bind DialogMaxWidth}"
                 MaxHeight="{x:Bind DialogMaxHeight}"
                 Background="{ThemeResource ContentDialogBackground}"
@@ -19,6 +60,9 @@
                 BorderThickness="1"
                 CornerRadius="8"
                 Padding="24">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="CardScaleTransform" ScaleX="1.05" ScaleY="1.05"/>
+            </Border.RenderTransform>
             <Grid x:Name="RootGrid"
                   MinWidth="{x:Bind DialogMinWidth}"
                   RowSpacing="12">
