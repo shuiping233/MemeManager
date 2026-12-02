@@ -17,8 +17,7 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
         string initialCategory,
         ObservableCollection<string> categories,
         Action<BatchImportItemViewModel>? onCategoryChanged = null,
-        Action? onSelectionChanged = null,
-        bool isNotBatchRenameMode = true)
+        Action? onSelectionChanged = null)
     {
         SourcePath = item.SourcePath;
         Hash = item.Hash;
@@ -28,7 +27,6 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
         Categories = categories;
         _onCategoryChanged = onCategoryChanged;
         _onSelectionChanged = onSelectionChanged;
-        IsNotBatchRenameMode = isNotBatchRenameMode;
     }
 
     public string SourcePath { get; }
@@ -36,7 +34,6 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
     public string Extension { get; }
     public string RowId { get; } = Guid.NewGuid().ToString("N");
     public string FileName => $"{Hash}{Extension}";
-    public bool IsNotBatchRenameMode { get; }
     public ObservableCollection<string> Categories { get; }
 
     [ObservableProperty]
@@ -149,8 +146,7 @@ public sealed partial class BatchImportViewModel : ObservableObject
                 TopBatchCategory,
                 Categories,
                 OnItemCategoryChanged,
-                SyncSelectionCounts,
-                IsNotBatchRenameMode);
+                SyncSelectionCounts);
             ClassifyItem(vm);
         }
         _suppressGroupSync = false;
