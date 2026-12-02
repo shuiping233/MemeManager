@@ -101,6 +101,7 @@ public static class OcrTextPostProcessor
 
         return ch switch
         {
+            '\u00B7' => true,
             >= '\u2010' and <= '\u2027' => true,
             >= '\u2030' and <= '\u205E' => true,
             >= '\u3000' and <= '\u303F' => true,
