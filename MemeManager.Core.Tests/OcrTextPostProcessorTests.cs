@@ -57,4 +57,12 @@ public sealed class OcrTextPostProcessorTests
         var cleaned = OcrTextPostProcessor.Apply("  ...，，！？  ", true, true, true);
         Assert.Equal(string.Empty, cleaned);
     }
+
+    [Fact]
+    public void Apply_RemovesChineseMiddleDotWithChinesePunctuationRule()
+    {
+        const string input = "亚历山大·大帝";
+        Assert.Equal(input, OcrTextPostProcessor.Apply(input, false, removeEnglishPunctuation: true, removeChinesePunctuation: false));
+        Assert.Equal("亚历山大大帝", OcrTextPostProcessor.Apply(input, false, removeEnglishPunctuation: false, removeChinesePunctuation: true));
+    }
 }
