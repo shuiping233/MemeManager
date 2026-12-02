@@ -35,6 +35,7 @@ public sealed partial class BatchImportDialog : UserControl
     private double DialogMaxWidth => AppConstants.BatchDialogMaxWidth;
     private double DialogMaxHeight => AppConstants.BatchDialogMaxHeight;
     private double DialogListMinHeight => AppConstants.BatchDialogListMinHeight;
+    private double DialogListMaxHeight => AppConstants.BatchDialogListMaxHeight;
 
     public BatchImportDialog(
         BatchImportViewModel viewModel,
@@ -87,6 +88,7 @@ public sealed partial class BatchImportDialog : UserControl
         _previousFocus = hostContainer.XamlRoot != null
             ? FocusManager.GetFocusedElement(hostContainer.XamlRoot) as Control
             : null;
+        UpdateGroupListMaxHeights(hostContainer.ActualHeight);
         hostContainer.Children.Add(this);
         return _tcs.Task;
     }
@@ -210,11 +212,11 @@ public sealed partial class BatchImportDialog : UserControl
     private void OnOverlaySizeChanged(object sender, SizeChangedEventArgs e) =>
         UpdateGroupListMaxHeights();
 
-    private void UpdateGroupListMaxHeights()
+    private void UpdateGroupListMaxHeights(double? knownHostHeight = null)
     {
         double hostHeight = BackdropGrid.ActualHeight > 0
             ? BackdropGrid.ActualHeight
-            : (XamlRoot?.Size.Height ?? 750);
+            : (knownHostHeight is > 0 ? knownHostHeight.Value : (XamlRoot?.Size.Height ?? 750));
 
         double maxCardHeight = Math.Min(AppConstants.BatchDialogMaxHeight, Math.Max(320, hostHeight));
         CardBorder.MaxHeight = maxCardHeight;
@@ -390,16 +392,21 @@ public sealed partial class BatchImportDialog : UserControl
 
     private void Thumb_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
     {
-        if (sender is not Border { Child: Image img } || args.NewValue is not BatchImportItemViewModel item)
+        if (sender is not Border { Child: Image img })
             return;
+
+        if (args.NewValue is not BatchImportItemViewModel item)
+        {
+            img.Source = null;
+            return;
+        }
 
         img.Stretch = _thumbnailStretch;
         if (File.Exists(item.SourcePath))
         {
             img.Source = new BitmapImage(new Uri(item.SourcePath))
             {
-                DecodePixelWidth = 96,
-                CreateOptions = BitmapCreateOptions.IgnoreImageCache
+                DecodePixelWidth = 96
             };
         }
         else

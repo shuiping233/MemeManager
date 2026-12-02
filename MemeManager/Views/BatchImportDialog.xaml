@@ -214,6 +214,7 @@
                         </Expander.Header>
 
                         <ListView x:Name="DuplicateListView"
+                                  MaxHeight="{x:Bind DialogListMaxHeight}"
                                   ItemsSource="{x:Bind ViewModel.DuplicateItems}"
                                   IsMultiSelectCheckBoxEnabled="False"
                                   SelectionChanged="GroupListView_SelectionChanged">
@@ -331,6 +332,7 @@
                         </Expander.Header>
 
                         <ListView x:Name="NewListView"
+                                  MaxHeight="{x:Bind DialogListMaxHeight}"
                                   ItemsSource="{x:Bind ViewModel.NewItems}"
                                   IsMultiSelectCheckBoxEnabled="False"
                                   SelectionChanged="GroupListView_SelectionChanged">

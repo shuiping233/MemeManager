@@ -151,7 +151,7 @@ public sealed partial class BatchImportViewModel : ObservableObject
                 OnItemCategoryChanged,
                 SyncSelectionCounts,
                 IsNotBatchRenameMode);
-            ClassifyItem(vm);
+            ClassifyItem(vm, isNewItem: true);
         }
         _suppressGroupSync = false;
 
@@ -399,36 +399,42 @@ public sealed partial class BatchImportViewModel : ObservableObject
         SyncSelectionCounts();
     }
 
-    private void ClassifyItem(BatchImportItemViewModel item)
+    private void ClassifyItem(BatchImportItemViewModel item, bool isNewItem = false)
     {
+        void PlaceIn(ObservableCollection<BatchImportItemViewModel> target, ObservableCollection<BatchImportItemViewModel> other)
+        {
+            if (isNewItem)
+            {
+                target.Add(item);
+                return;
+            }
+            if (other.Contains(item)) other.Remove(item);
+            if (!target.Contains(item)) target.Add(item);
+        }
+
         if (IsBatchRenameMode)
         {
             item.IsDuplicate = true;
             item.ExistingTitle = item.Title;
             item.OverwriteDuplicate = DuplicateGroupOverwrite;
-            if (NewItems.Contains(item)) NewItems.Remove(item);
-            if (!DuplicateItems.Contains(item)) DuplicateItems.Add(item);
+            PlaceIn(DuplicateItems, NewItems);
             return;
         }
 
         var existing = _duplicateLookup(item.Category, item.FileName);
-        bool isDup = existing != null;
-
-        if (isDup)
+        if (existing != null)
         {
             item.IsDuplicate = true;
-            item.ExistingTitle = string.IsNullOrWhiteSpace(existing!.Title) ? existing.FileName : existing.Title;
+            item.ExistingTitle = string.IsNullOrWhiteSpace(existing.Title) ? existing.FileName : existing.Title;
             item.OverwriteDuplicate = DuplicateGroupOverwrite;
-            if (NewItems.Contains(item)) NewItems.Remove(item);
-            if (!DuplicateItems.Contains(item)) DuplicateItems.Add(item);
+            PlaceIn(DuplicateItems, NewItems);
         }
         else
         {
             item.IsDuplicate = false;
             item.ExistingTitle = null;
             item.OverwriteDuplicate = false;
-            if (DuplicateItems.Contains(item)) DuplicateItems.Remove(item);
-            if (!NewItems.Contains(item)) NewItems.Add(item);
+            PlaceIn(NewItems, DuplicateItems);
         }
     }
 
