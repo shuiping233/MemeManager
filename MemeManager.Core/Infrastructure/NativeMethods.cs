@@ -7,6 +7,7 @@ internal static partial class NativeMethods
     public const int WM_MOUSEACTIVATE = 0x0021;
 
     public const int GWL_EXSTYLE = -20;
+    public const int GWLP_HWNDPARENT = -8;
     public const int WS_EX_TOPMOST = 0x00000008;
 
     public const int WM_HOTKEY = 0x0312;
@@ -39,6 +40,9 @@ internal static partial class NativeMethods
 
     [LibraryImport("user32.dll", SetLastError = true)]
     public static partial int SetWindowLongW(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    [LibraryImport("user32.dll", SetLastError = true)]
+    public static partial IntPtr SetWindowLongPtrW(IntPtr hWnd, int nIndex, IntPtr dwNewLong);
 
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
