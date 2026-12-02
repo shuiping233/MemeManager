@@ -434,9 +434,20 @@ public sealed partial class MainPage
             return;
         }
 
-        // F2：重命名当前选中的分类（聚焦分类控件时）
+        // F2：编辑模式下批量重命名已选中的表情（无选中则不响应）；
+        // 非编辑模式下重命名当前选中的分类。
         if (e.Key == VirtualKey.F2)
         {
+            if (ViewModel.EditMode)
+            {
+                if (SelectedMemeViewModels().Count > 0)
+                {
+                    e.Handled = true;
+                    await BatchRenameCoreAsync();
+                }
+                return;
+            }
+
             if (CategoryList.SelectedItem is CategoryViewModel selCat)
             {
                 e.Handled = true;
