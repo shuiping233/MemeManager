@@ -859,6 +859,24 @@ Reverted to the previous valid path.</value>
   <data name="BatchImport_OcrRules.Content" xml:space="preserve">
     <value>OCR Rules</value>
   </data>
+  <data name="Dialog_OcrRules" xml:space="preserve">
+    <value>OCR Rules</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveSpaces" xml:space="preserve">
+    <value>Remove all spaces</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveEnglishPunctuation" xml:space="preserve">
+    <value>Remove English punctuation</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveChinesePunctuation" xml:space="preserve">
+    <value>Remove Chinese punctuation</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveEnglishLetters" xml:space="preserve">
+    <value>Remove English letters</value>
+  </data>
+  <data name="Dialog_OcrRule_RemoveDigits" xml:space="preserve">
+    <value>Remove digits</value>
+  </data>
   <data name="OcrRule_RemoveSpaces.Content" xml:space="preserve">
     <value>Remove all spaces</value>
   </data>
