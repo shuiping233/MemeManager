@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.ApplicationModel.DataTransfer;
+using WinUI3Localizer;
 
 namespace MemeManager.Views;
 
@@ -397,9 +398,9 @@ public static class DialogHelper
                 {
                     var cb = new CheckBox
                     {
-                        Content = Localization.Get($"{uid}.Content"),
                         IsChecked = initial,
                     };
+                    Uids.SetUid(cb, uid);
                     cb.Checked += (_, _) => onChanged(true);
                     cb.Unchecked += (_, _) => onChanged(false);
                     return cb;
@@ -414,7 +415,6 @@ public static class DialogHelper
 
                 var rulesButton = new DropDownButton
                 {
-                    Content = Localization.Get("BatchImport_OcrRules.Content"),
                     HorizontalAlignment = HorizontalAlignment.Left,
                     Flyout = new Flyout
                     {
@@ -422,6 +422,7 @@ public static class DialogHelper
                         Content = rulesStack,
                     },
                 };
+                Uids.SetUid(rulesButton, "BatchImport_OcrRules");
 
                 var topRow = new StackPanel
                 {
