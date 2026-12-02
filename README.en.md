@@ -30,6 +30,7 @@ A high-performance tool for managing and using your meme/sticker collection, bui
 - **Minimal background footprint**: The main window releases most controls when closed, and resident background threads consume zero CPU/GPU resources. After the window is hidden, the "Background memory reclamation" strategy (configurable in Settings) waits briefly and performs a forced GC + working set trim—in measurements, background private working set can be reduced to single-digit MB and managed heap to ~3–4 MB, while the remaining ~140 MB commit size belongs to the WinUI 3 / Windows App SDK framework baseline.
 - **Keyboard shortcut support**: As many common Windows shortcuts as possible are supported, aiming to provide a Windows Explorer-style shortcut experience. See [Keyboard Shortcuts](#keyboard-shortcuts) below for details.
 - **Mini mode**: A `334x117` mini window that takes little screen space while still offering basic importing and usage of memes. See [Mini Mode](#mini-mode) below for details.
+- **Batch & single-image OCR**: Powered by `Sdcb.SimdPaddleOCR` (`ChineseV6Tiny`), supporting automatic text recognition and naming on single/batch import with configurable post-processing rules (spaces, English/Chinese punctuation, English letters, and digits). CPU overhead is minimal, with measured throughput of 25–30 images/sec and only ~200 MB of extra working set memory while the model is active.
 
 ## User Guide
 
@@ -79,7 +80,7 @@ In edit mode you can multi-select images to operate on, and drag & drop is still
 
 After multi-selecting, you can also drag the selected images directly onto a category in the left bar to move the whole batch to a new category.
 
-In edit mode, the bottom shows `Select all`, `Batch import`, `Batch export`, `Batch move`, and `Delete` buttons — their functions are exactly as named.
+In edit mode, the bottom shows `Select all`, `Batch import`, `Batch export`, `Batch rename`, `Batch move`, and `Delete` buttons — their functions are exactly as named.
 
 Edit mode supports `Ctrl` to invert selection and `Shift` for batch multi-select. You can enable or disable `Explorer-style multi-select mode` in Settings to change the multi-select behavior.
 
@@ -116,7 +117,7 @@ All configuration is saved in `%LOCALAPPDATA%/MemeManager/config.json`. Imported
   - `Ctrl`+`I`: open/close the main window settings page
   - `Ctrl`+`T`: toggle the main window's always-on-top state
   - `F5` : refresh page
-  - `F2` : rename the current category
+  - `F2` : rename the current category; in edit mode, batch rename the selected images
   - `Delete` : delete the current category; in edit mode, delete the selected images.
 
 ## Mini Mode
@@ -130,7 +131,7 @@ Apart from the global summon shortcut, no other shortcuts are currently supporte
 > [!TIP]
 > The button area in Mini mode is the window title bar; click and drag with the mouse to move the window (even if you click and drag on a button).
 
-## Single-Instance Enforcement
+## Application-Level Instance Lock
 
 The app already implements the behavior where launching it a second time notifies the existing process to show its main window.
 
@@ -211,6 +212,17 @@ Simply open `MemeManager.sln` at the repository root with Visual Studio to build
 ### Internationalization (i18n)
 
 The app's languages are driven by resource files under `Strings/`. For details on adding or maintaining languages, see [Strings/README.md](MemeManager/Strings/README.md) (Chinese version: [Strings/README.zh-CN.md](MemeManager/Strings/README.zh-CN.md)).
+
+## Third-Party Libraries
+
+- [Windows App SDK / WinUI 3](https://github.com/microsoft/microsoft-ui-xaml) : Desktop UI framework and system integration
+- [CommunityToolkit.Mvvm & CommunityToolkit.WinUI](https://github.com/CommunityToolkit/Windows) : MVVM infrastructure and WinUI extension controls (`Segmented`, `Sizers`)
+- [WinUI3Localizer](https://github.com/AndrewKeepCoding/WinUI3Localizer) : Runtime multi-language localization switching
+- [ToolGood.Words.Pinyin](https://github.com/toolgood/ToolGood.Words) : Chinese Pinyin and initial-letter search support
+- [Sdcb.SimdPaddleOCR](https://github.com/sdcb/SimdPaddleOCR) : Pure C# PP-OCRv6 inference library (with built-in lightweight Chinese model `ChineseV6Tiny`)
+- [XBindLeakFix](https://www.nuget.org/packages/XBindLeakFix) : Mitigates potential WinUI 3 `x:Bind` memory leaks
+- [Microsoft.Extensions.DependencyInjection](https://github.com/dotnet/runtime) : Lightweight dependency injection container
+- [xUnit](https://github.com/xunit/xunit) : Unit testing framework for core logic and ViewModels
 
 ## Acknowledgements
 
