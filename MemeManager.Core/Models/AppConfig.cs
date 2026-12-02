@@ -1,4 +1,5 @@
 using MemeManager.Infrastructure;
+using MemeManager.Services;
 
 namespace MemeManager.Models;
 
@@ -136,4 +137,7 @@ public record AppConfig
 
     // 导入图片（拖拽/粘贴/批量导入按钮）时重命名提示框的弹出时机（默认单张和多张均弹出）。
     public ImportRenamePromptMode ImportRenamePromptMode { get; set; } = ImportRenamePromptMode.SingleAndBatch;
+
+    // OCR 文本后处理默认规则（如 RemoveSpaces / RemoveEnglishPunctuation / RemoveChinesePunctuation）。
+    public Dictionary<string, OcrRuleConfig> OcrPostProcessRules { get; set; } = OcrTextPostProcessor.CreateDefaultRules();
 }

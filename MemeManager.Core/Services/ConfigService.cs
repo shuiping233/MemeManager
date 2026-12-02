@@ -50,6 +50,8 @@ public class ConfigService
         if (string.IsNullOrWhiteSpace(Config.StoragePath))
             Config.StoragePath = AppConstants.DefaultMemeDataStoragePath();
 
+        Config.OcrPostProcessRules = OcrTextPostProcessor.EnsureDefaultRules(Config.OcrPostProcessRules);
+
         _lastWrittenConfig = Config with { };
     }
 

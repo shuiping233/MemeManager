@@ -73,6 +73,12 @@ public sealed partial class SettingsPage : Page
         AllowMiniModeToggle.IsOn = cfg.AllowMiniMode;
         ExplorerStyleMultiSelectToggle.IsOn = cfg.ExplorerStyleMultiSelect;
         AutoOcrOnImportToggle.IsOn = cfg.AutoOcrOnImport;
+        OcrRuleRemoveSpacesCheckBox.IsChecked = OcrTextPostProcessor.IsRuleEnabled(
+            cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveSpacesRule);
+        OcrRuleRemoveEnglishPunctuationCheckBox.IsChecked = OcrTextPostProcessor.IsRuleEnabled(
+            cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveEnglishPunctuationRule);
+        OcrRuleRemoveChinesePunctuationCheckBox.IsChecked = OcrTextPostProcessor.IsRuleEnabled(
+            cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveChinesePunctuationRule);
         ImportRenamePromptComboBox.SelectedIndex = Math.Clamp((int)cfg.ImportRenamePromptMode, 0, 2);
         StorageFileDragToggle.IsOn = cfg.StorageFileDrag;
         CategorySplitterToggle.IsOn = cfg.CategorySplitterEnabled;
@@ -513,6 +519,11 @@ public sealed partial class SettingsPage : Page
             cfg.AutoCheckForUpdates = AutoCheckUpdateToggle.IsOn;
             cfg.ExplorerStyleMultiSelect = ExplorerStyleMultiSelectToggle.IsOn;
             cfg.AutoOcrOnImport = AutoOcrOnImportToggle.IsOn;
+            var rules = OcrTextPostProcessor.EnsureDefaultRules(cfg.OcrPostProcessRules);
+            rules[OcrTextPostProcessor.RemoveSpacesRule].Enabled = OcrRuleRemoveSpacesCheckBox.IsChecked == true;
+            rules[OcrTextPostProcessor.RemoveEnglishPunctuationRule].Enabled = OcrRuleRemoveEnglishPunctuationCheckBox.IsChecked == true;
+            rules[OcrTextPostProcessor.RemoveChinesePunctuationRule].Enabled = OcrRuleRemoveChinesePunctuationCheckBox.IsChecked == true;
+            cfg.OcrPostProcessRules = rules;
             cfg.ImportRenamePromptMode = ImportRenamePromptComboBox.SelectedIndex is >= 0 and <= 2
                 ? (ImportRenamePromptMode)ImportRenamePromptComboBox.SelectedIndex
                 : ImportRenamePromptMode.SingleAndBatch;

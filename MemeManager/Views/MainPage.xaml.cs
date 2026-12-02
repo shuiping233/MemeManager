@@ -251,7 +251,7 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
         ViewModel.PromptRenameMemeRequested = vm => DialogHelper.PromptRenameMemeAsync(
             XamlRoot,
             vm.Title,
-            ct => App.GetService<IOcrService>().RecognizeAsync(vm.Model.LocalPath, vm.Title, ct));
+            ct => RecognizeWithPostProcessAsync(vm.Model.LocalPath, vm.Title, ct));
         ViewModel.DeleteMemeRequested = vm => _ = DeleteMemeCoreAsync(vm);
         ViewModel.BatchImportRequested = async () => await BatchImportCoreAsync();
         ViewModel.BatchExportRequested = async () => await BatchExportCoreAsync();

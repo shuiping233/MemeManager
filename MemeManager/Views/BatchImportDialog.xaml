@@ -129,6 +129,20 @@
                             <Button l:Uids.Uid="BatchImport_OcrSelected"
                                     IsEnabled="{x:Bind ViewModel.HasAnyChecked, Mode=OneWay}"
                                     Click="OcrSelected_Click"/>
+                            <DropDownButton l:Uids.Uid="BatchImport_OcrRules">
+                                <DropDownButton.Flyout>
+                                    <Flyout Placement="BottomEdgeAlignedLeft">
+                                        <StackPanel Spacing="6">
+                                            <CheckBox l:Uids.Uid="OcrRule_RemoveSpaces"
+                                                      IsChecked="{x:Bind ViewModel.OcrRemoveSpaces, Mode=TwoWay}"/>
+                                            <CheckBox l:Uids.Uid="OcrRule_RemoveEnglishPunctuation"
+                                                      IsChecked="{x:Bind ViewModel.OcrRemoveEnglishPunctuation, Mode=TwoWay}"/>
+                                            <CheckBox l:Uids.Uid="OcrRule_RemoveChinesePunctuation"
+                                                      IsChecked="{x:Bind ViewModel.OcrRemoveChinesePunctuation, Mode=TwoWay}"/>
+                                        </StackPanel>
+                                    </Flyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
                         </StackPanel>
 
                         <TextBlock Grid.Column="1"

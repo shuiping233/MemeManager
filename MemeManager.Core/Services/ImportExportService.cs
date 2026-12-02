@@ -124,7 +124,11 @@ public class ImportExportService
             {
                 var ocrRes = await _ocr.RecognizeAsync(model.LocalPath, model.Title);
                 if (ocrRes.Status == OcrStatus.Success && !string.IsNullOrWhiteSpace(ocrRes.Text))
-                    await _engine.RenameMemeAsync(model, ocrRes.Text);
+                {
+                    var cleaned = OcrTextPostProcessor.Apply(ocrRes.Text, _config?.Config.OcrPostProcessRules);
+                    if (!string.IsNullOrWhiteSpace(cleaned))
+                        await _engine.RenameMemeAsync(model, cleaned);
+                }
             }
             catch (Exception ex)
             {
