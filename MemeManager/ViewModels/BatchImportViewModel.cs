@@ -111,13 +111,17 @@ public sealed partial class BatchImportViewModel : ObservableObject
         IOcrService ocrService,
         Func<string, string>? formatOcrProgress = null,
         bool isBatchRenameMode = false,
-        bool defaultOverwriteDuplicates = false)
+        bool defaultOverwriteDuplicates = false,
+        IReadOnlyDictionary<string, OcrRuleConfig>? initialOcrRules = null)
     {
         _duplicateLookup = duplicateLookup;
         _ocrService = ocrService;
         _formatOcrProgress = formatOcrProgress ?? (s => s);
         IsBatchRenameMode = isBatchRenameMode;
         _duplicateGroupOverwrite = defaultOverwriteDuplicates;
+        _ocrRemoveSpaces = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveSpacesRule);
+        _ocrRemoveEnglishPunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveEnglishPunctuationRule);
+        _ocrRemoveChinesePunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveChinesePunctuationRule);
 
         foreach (var cat in existingCategories)
         {
@@ -213,6 +217,15 @@ public sealed partial class BatchImportViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsReady))]
     private bool _isPreparing;
+
+    [ObservableProperty]
+    private bool _ocrRemoveSpaces;
+
+    [ObservableProperty]
+    private bool _ocrRemoveEnglishPunctuation;
+
+    [ObservableProperty]
+    private bool _ocrRemoveChinesePunctuation;
 
     public bool IsReady => !IsPreparing;
 
@@ -330,7 +343,14 @@ public sealed partial class BatchImportViewModel : ObservableObject
         {
             var res = await _ocrService.RecognizeAsync(item.SourcePath, item.Title, ct);
             if (!ct.IsCancellationRequested && res.Status == OcrStatus.Success && !string.IsNullOrWhiteSpace(res.Text))
-                item.Title = BatchImportItemViewModel.SanitizeTitle(res.Text);
+            {
+                var processed = OcrTextPostProcessor.Apply(
+                    res.Text,
+                    OcrRemoveSpaces,
+                    OcrRemoveEnglishPunctuation,
+                    OcrRemoveChinesePunctuation);
+                item.Title = BatchImportItemViewModel.SanitizeTitle(processed);
+            }
         }
         finally
         {

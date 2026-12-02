@@ -145,13 +145,23 @@ public sealed partial class MainPage
             ImportTargetCategory,
             DialogHelper.TruncateLabel(string.IsNullOrWhiteSpace(existing.Title) ? existing.FileName : existing.Title));
 
+    internal async Task<OcrResult> RecognizeWithPostProcessAsync(string localPath, string title, CancellationToken ct)
+    {
+        var res = await App.GetService<IOcrService>().RecognizeAsync(localPath, title, ct);
+        if (res.Status != OcrStatus.Success || string.IsNullOrWhiteSpace(res.Text))
+            return res;
+
+        var cleaned = OcrTextPostProcessor.Apply(res.Text, ConfigService.Config.OcrPostProcessRules);
+        return res with { Text = cleaned };
+    }
+
     // IImportExportUi：单张导入成功后弹出重命名弹窗（开启自动 OCR 时自动识别并填入）。
     public async Task PromptSingleImportRenameAsync(MemeModel imported)
     {
         var newTitle = await DialogHelper.PromptRenameMemeAsync(
             this.XamlRoot,
             imported.Title,
-            ct => App.GetService<IOcrService>().RecognizeAsync(imported.LocalPath, imported.Title, ct),
+            ct => RecognizeWithPostProcessAsync(imported.LocalPath, imported.Title, ct),
             autoRunOcr: ConfigService.Config.AutoOcrOnImport);
 
         if (string.IsNullOrWhiteSpace(newTitle)) return;
@@ -175,7 +185,8 @@ public sealed partial class MainPage
             defaultCategory,
             (cat, fileName) => _engine.FindExistingMemeInCategory(cat, fileName),
             App.GetService<IOcrService>(),
-            progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress));
+            progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
+            initialOcrRules: ConfigService.Config.OcrPostProcessRules);
 
         var overlay = new BatchImportDialog(
             vm,
@@ -205,7 +216,8 @@ public sealed partial class MainPage
             App.GetService<IOcrService>(),
             progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
             isBatchRenameMode: true,
-            defaultOverwriteDuplicates: true);
+            defaultOverwriteDuplicates: true,
+            initialOcrRules: ConfigService.Config.OcrPostProcessRules);
 
         var overlay = new BatchImportDialog(
             vm,

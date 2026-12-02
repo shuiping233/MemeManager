@@ -112,4 +112,49 @@ public class BatchImportViewModelTests
             Assert.Equal(item.Title, item.ExistingTitle);
         });
     }
+
+    [Fact]
+    public async Task OcrPostProcessRules_ApplyOnlyToSubsequentOcrAndAllowEmptyResult()
+    {
+        var items = new[]
+        {
+            new PreparedImportItem("a.png", "h1", ".png", "OrigA"),
+            new PreparedImportItem("b.png", "h2", ".png", "OrigB"),
+        };
+        var initialRules = new Dictionary<string, OcrRuleConfig>
+        {
+            [OcrTextPostProcessor.RemoveSpacesRule] = new OcrRuleConfig { Enabled = true },
+        };
+
+        var vm = new BatchImportViewModel(
+            items,
+            (string[])["Cats"],
+            "Cats",
+            (_, _) => null,
+            new StubOcrService(path => path == "a.png" ? "你好 世界！" : "  ...！！ "),
+            initialOcrRules: initialRules);
+
+        Assert.True(vm.OcrRemoveSpaces);
+        Assert.False(vm.OcrRemoveEnglishPunctuation);
+        Assert.False(vm.OcrRemoveChinesePunctuation);
+
+        await vm.RunOcrForItemAsync(vm.NewItems[0], CancellationToken.None);
+        Assert.Equal("你好世界！", vm.NewItems[0].Title);
+
+        vm.OcrRemoveEnglishPunctuation = true;
+        vm.OcrRemoveChinesePunctuation = true;
+        Assert.Equal("你好世界！", vm.NewItems[0].Title);
+
+        await vm.RunOcrForItemAsync(vm.NewItems[1], CancellationToken.None);
+        Assert.Equal(string.Empty, vm.NewItems[1].Title);
+    }
+
+    private sealed class StubOcrService(Func<string, string> recognize) : IOcrService
+    {
+        public Task<OcrResult> RecognizeAsync(string imagePath, string? title = null, CancellationToken ct = default) =>
+            Task.FromResult(new OcrResult(OcrStatus.Success, recognize(imagePath), TimeSpan.FromMilliseconds(1)));
+        public void UnloadModel() { }
+        public void ScheduleUnload(TimeSpan delay) { }
+        public void CancelScheduledUnload() { }
+    }
 }

@@ -265,6 +265,12 @@
                 <TextBlock l:Uids.Uid="Settings_AutoOcrOnImport" FontWeight="SemiBold"/>
                 <controls:LocalizedToggleSwitch x:Name="AutoOcrOnImportToggle" Toggled="AutoOcrOnImportToggle_Toggled"/>
                 <TextBlock l:Uids.Uid="Settings_AutoOcrOnImportHint" FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
+                <TextBlock l:Uids.Uid="Settings_OcrPostProcessRules" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                <StackPanel Spacing="4">
+                    <CheckBox x:Name="OcrRuleRemoveSpacesCheckBox" l:Uids.Uid="OcrRule_RemoveSpaces"/>
+                    <CheckBox x:Name="OcrRuleRemoveEnglishPunctuationCheckBox" l:Uids.Uid="OcrRule_RemoveEnglishPunctuation"/>
+                    <CheckBox x:Name="OcrRuleRemoveChinesePunctuationCheckBox" l:Uids.Uid="OcrRule_RemoveChinesePunctuation"/>
+                </StackPanel>
             </StackPanel>
 
             <StackPanel Spacing="6">

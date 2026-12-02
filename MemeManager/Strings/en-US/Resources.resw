@@ -856,4 +856,19 @@ Reverted to the previous valid path.</value>
   <data name="BatchRename_GroupTitle" xml:space="preserve">
     <value>Items</value>
   </data>
+  <data name="BatchImport_OcrRules.Content" xml:space="preserve">
+    <value>OCR Rules</value>
+  </data>
+  <data name="OcrRule_RemoveSpaces.Content" xml:space="preserve">
+    <value>Remove all spaces</value>
+  </data>
+  <data name="OcrRule_RemoveEnglishPunctuation.Content" xml:space="preserve">
+    <value>Remove English punctuation</value>
+  </data>
+  <data name="OcrRule_RemoveChinesePunctuation.Content" xml:space="preserve">
+    <value>Remove Chinese punctuation</value>
+  </data>
+  <data name="Settings_OcrPostProcessRules.Text" xml:space="preserve">
+    <value>Default OCR text cleanup rules</value>
+  </data>
 </root>
