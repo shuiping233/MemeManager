@@ -308,7 +308,7 @@
                                             <ColumnDefinition Width="64"/>
                                             <ColumnDefinition Width="80"/>
                                             <ColumnDefinition Width="*" MinWidth="140"/>
-                                            <ColumnDefinition Width="34"/>
+                                            <ColumnDefinition Width="45"/>
                                         </Grid.ColumnDefinitions>
 
                                         <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
