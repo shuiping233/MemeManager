@@ -50,7 +50,7 @@
           Padding="24"
           KeyDown="BackdropGrid_KeyDown">
         <Border x:Name="CardBorder"
-                HorizontalAlignment="Center"
+                HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"
                 RenderTransformOrigin="0.5,0.5"
                 MaxWidth="{x:Bind DialogMaxWidth}"
