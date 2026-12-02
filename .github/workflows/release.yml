@@ -1,4 +1,4 @@
-name: Release
+﻿name: Release
 
 on:
   push:
@@ -106,7 +106,8 @@ jobs:
                 { "title": "## ⚡ Performance", "labels": ["perf"] },
                 { "title": "## ♻️ Refactor", "labels": ["refactor", "refacotr"] },
                 { "title": "## 📝 Docs", "labels": ["docs"] },
-                { "title": "## 🔧 Chore", "labels": ["chore", "build", "ci", "style", "test"] },
+                { "title": "## 🎨 Style", "labels": ["style"] },
+                { "title": "## 🔧 Chore", "labels": ["chore", "build", "ci", "test"] },
                 { "title": "## 🌐 I18N", "labels": ["i18n"] },
                 { "title": "## Other", "labels": [] }
               ],
