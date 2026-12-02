@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
@@ -101,6 +102,7 @@ public sealed partial class BatchImportDialog : UserControl
         Loaded -= OnOverlayLoaded;
         _suppressComboApply = false;
         UpdateGroupListMaxHeights();
+        ((Storyboard)Resources["OverlayShowStoryboard"]).Begin();
 
         if (_prepareWork != null)
         {
@@ -148,6 +150,7 @@ public sealed partial class BatchImportDialog : UserControl
         _closed = true;
         _confirmed = confirmed;
 
+        BackdropGrid.IsHitTestVisible = false;
         BackdropGrid.SizeChanged -= OnOverlaySizeChanged;
         ViewModel.SelectionSynced -= OnViewModelSelectionSynced;
         ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
@@ -156,6 +159,20 @@ public sealed partial class BatchImportDialog : UserControl
         _ocrCts.Dispose();
         _previewHelper.Dispose();
 
+        ((Storyboard)Resources["OverlayShowStoryboard"]).Stop();
+        if (IsLoaded && _hostContainer != null)
+        {
+            ((Storyboard)Resources["OverlayHideStoryboard"]).Begin();
+            return;
+        }
+
+        FinishCloseOverlay();
+    }
+
+    private void OverlayHideStoryboard_Completed(object? sender, object e) => FinishCloseOverlay();
+
+    private void FinishCloseOverlay()
+    {
         _hostContainer?.Children.Remove(this);
         _hostContainer = null;
         _tcs.TrySetResult(_confirmed);
@@ -415,10 +432,23 @@ public sealed partial class BatchImportDialog : UserControl
 
     private void BackdropGrid_KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (e.Handled) return;
+
         if (e.Key == VirtualKey.Escape)
         {
             e.Handled = true;
             CloseOverlay(confirmed: false);
+            return;
+        }
+
+        if (e.Key == VirtualKey.Enter && ConfirmButton.IsEnabled)
+        {
+            var focused = XamlRoot != null ? FocusManager.GetFocusedElement(XamlRoot) : null;
+            if (focused is Button or ComboBox { IsDropDownOpen: true } or ComboBoxItem)
+                return;
+
+            e.Handled = true;
+            CloseOverlay(confirmed: true);
         }
     }
 }
