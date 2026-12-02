@@ -208,12 +208,12 @@ public sealed partial class BatchImportDialog : AppContentDialog
         {
             foreach (var obj in e.AddedItems)
             {
-                if (obj is BatchImportItemViewModel item)
+                if (obj is BatchImportItemViewModel item && item.CanEdit)
                     item.IsChecked = true;
             }
             foreach (var obj in e.RemovedItems)
             {
-                if (obj is BatchImportItemViewModel item)
+                if (obj is BatchImportItemViewModel item && item.CanEdit)
                     item.IsChecked = false;
             }
         }

@@ -120,8 +120,8 @@
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="64"/>
                                 <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="*" MinWidth="140"/>
+                                <ColumnDefinition Width="Auto" MinWidth="40" MaxWidth="80"/>
+                                <ColumnDefinition Width="*" MinWidth="100" MaxWidth="140"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
@@ -137,6 +137,7 @@
                                       SelectionChanged="DupCategoryCombo_SelectionChanged"
                                       Visibility="{x:Bind ViewModel.IsNotBatchRenameMode, Mode=OneWay}"/>
                             <TextBlock Grid.Column="3" l:Uids.Uid="BatchImport_ColOriginalTitle"
+                                       MinWidth="40" MaxWidth="80"
                                        VerticalAlignment="Center" Opacity="0.7" FontSize="12"/>
                             <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <TextBlock l:Uids.Uid="BatchImport_ColNewTitle" Opacity="0.7" FontSize="12" VerticalAlignment="Center"/>
@@ -173,8 +174,8 @@
                                         <ColumnDefinition Width="24"/>
                                         <ColumnDefinition Width="64"/>
                                         <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="*" MinWidth="140"/>
+                                        <ColumnDefinition Width="Auto" MinWidth="40" MaxWidth="80"/>
+                                        <ColumnDefinition Width="*" MinWidth="100" MaxWidth="140"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
@@ -182,6 +183,7 @@
 
                                     <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
                                               VerticalAlignment="Center"
+                                              IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
                                               IsChecked="{x:Bind IsChecked, Mode=TwoWay}"/>
                                     <Border Grid.Column="1" Width="64" Height="64" CornerRadius="4"
                                             Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
@@ -197,7 +199,10 @@
                                               IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
                                               Visibility="{Binding ElementName=DialogRoot, Path=ViewModel.IsNotBatchRenameMode}"/>
                                     <TextBlock Grid.Column="3" VerticalAlignment="Center"
+                                               MinWidth="40" MaxWidth="80"
                                                Text="{x:Bind ExistingTitle, Mode=OneWay}"
+                                               TextWrapping="Wrap"
+                                               MaxHeight="60"
                                                TextTrimming="CharacterEllipsis"
                                                ToolTipService.ToolTip="{x:Bind ExistingTitle, Mode=OneWay}"
                                                Opacity="0.75"/>
@@ -246,7 +251,7 @@
                                 <ColumnDefinition Width="24"/>
                                 <ColumnDefinition Width="64"/>
                                 <ColumnDefinition Width="80"/>
-                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="*" MinWidth="100" MaxWidth="140"/>
                             </Grid.ColumnDefinitions>
 
                             <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
@@ -286,13 +291,14 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="24"/>
                                         <ColumnDefinition Width="64"/>
-                                        <ColumnDefinition Width="140"/>
-                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="*"  MinWidth="100" MaxWidth="140"/>
                                         <ColumnDefinition Width="34"/>
                                     </Grid.ColumnDefinitions>
 
                                     <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
                                               VerticalAlignment="Center"
+                                              IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
                                               IsChecked="{x:Bind IsChecked, Mode=TwoWay}"/>
                                     <Border Grid.Column="1" Width="64" Height="64" CornerRadius="4"
                                             Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
