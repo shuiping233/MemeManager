@@ -16,7 +16,7 @@ namespace MemeManager.Views;
 
 public sealed partial class BatchImportDialog : UserControl
 {
-    private readonly ImagePreviewPopupHelper _previewHelper;
+    private readonly ConfigService _configService;
     private readonly Stretch _thumbnailStretch;
     private readonly CancellationTokenSource _ocrCts = new();
     private readonly bool _autoRunOcr;
@@ -45,14 +45,16 @@ public sealed partial class BatchImportDialog : UserControl
         Func<IProgress<BatchProgress>, CancellationToken, Task<PrepareImportResult>>? prepareWork = null)
     {
         ViewModel = viewModel;
+        _configService = configService;
         _autoRunOcr = autoRunOcr;
         _prepareWork = prepareWork;
-        _previewHelper = new ImagePreviewPopupHelper(configService);
         _thumbnailStretch = ToStretch(ImageStretchModeHelper.Parse(configService.Config.ImageStretch));
 
         Resources["CategoryDropDownMaxHeight"] = AppConstants.CategoryMenuMaxHeight;
         Resources["CategoryComboTextMaxWidth"] = Math.Max(40, AppConstants.DefaultCategoryWidth - 28);
         InitializeComponent();
+
+        PreviewPopupControl.Configure(configService, Placement.Right, "[批量预览]");
 
         RequestedTheme = DialogHelper.DialogTheme;
 
@@ -213,7 +215,7 @@ public sealed partial class BatchImportDialog : UserControl
 
         _ocrCts.Cancel();
         _ocrCts.Dispose();
-        _previewHelper.Dispose();
+        PreviewPopupControl.Dispose();
 
         ((Storyboard)Resources["OverlayShowStoryboard"]).Stop();
         if (IsLoaded && _hostContainer != null)
@@ -411,13 +413,13 @@ public sealed partial class BatchImportDialog : UserControl
 
     private void RemoveSelected_Click(object sender, RoutedEventArgs e)
     {
-        _previewHelper.Hide();
+        PreviewPopupControl.Hide(immediate: true, reason: "RemoveSelected");
         ViewModel.RemoveChecked();
     }
 
     private void RemoveItem_Click(object sender, RoutedEventArgs e)
     {
-        _previewHelper.Hide();
+        PreviewPopupControl.Hide(immediate: true, reason: "RemoveItem");
         if (sender is FrameworkElement { DataContext: BatchImportItemViewModel item })
             ViewModel.RemoveItem(item);
     }
@@ -464,15 +466,36 @@ public sealed partial class BatchImportDialog : UserControl
 
     private void Thumb_PointerEntered(object sender, PointerRoutedEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: BatchImportItemViewModel item } anchor)
-            _previewHelper.OnAnchorPointerEntered(anchor, item.SourcePath, e);
+        if (sender is FrameworkElement { DataContext: BatchImportItemViewModel item } anchor &&
+            !string.IsNullOrWhiteSpace(item.SourcePath))
+        {
+            var pos = e.GetCurrentPoint(null).Position;
+            var maxW = _configService.Config.PreviewMaxWidth > 0 ? _configService.Config.PreviewMaxWidth : AppConstants.PreviewMaxWidth;
+            PreviewPopupControl.RequestShow(anchor, pos, () =>
+            {
+                if (!File.Exists(item.SourcePath)) return null;
+                var bmp = new BitmapImage(new Uri(item.SourcePath))
+                {
+                    DecodePixelWidth = (int)maxW,
+                    CreateOptions = BitmapCreateOptions.IgnoreImageCache
+                };
+                return new ImagePreviewRequest(
+                    anchor,
+                    bmp,
+                    Title: null,
+                    LogDetails: $"文件={Path.GetFileName(item.SourcePath)}");
+            });
+        }
     }
 
     private void Thumb_PointerMoved(object sender, PointerRoutedEventArgs e) =>
-        _previewHelper.OnAnchorPointerMoved(e);
+        PreviewPopupControl.OnContainerPointerMoved(e.GetCurrentPoint(null).Position);
 
     private void Thumb_PointerExited(object sender, PointerRoutedEventArgs e) =>
-        _previewHelper.OnAnchorPointerExited();
+        PreviewPopupControl.OnAnchorPointerExited();
+
+    private void BackdropGrid_PointerMoved(object sender, PointerRoutedEventArgs e) =>
+        PreviewPopupControl.OnContainerPointerMoved(e.GetCurrentPoint(null).Position);
 
     private void TitleBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {

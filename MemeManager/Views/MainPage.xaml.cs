@@ -89,8 +89,7 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
 
         ApplyMiniModeVisibilityFromConfig();
 
-        _previewTimer.Tick += PreviewTimer_Tick;
-        ApplyPreviewDelayFromConfig();
+        PreviewPopupControl.Configure(ConfigService, Placement.Above, "[预览]");
 
         // 应用持久化的分类栏宽度（每次导航重建都会执行，读 Config 当前值）。
         CategoryColumn.Width = new GridLength(ConfigService.Config.CategoryWidth);

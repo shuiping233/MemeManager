@@ -58,7 +58,8 @@
     <Grid x:Name="BackdropGrid"
           Background="{ThemeResource SmokeFillColorDefaultBrush}"
           Opacity="0"
-          PointerPressed="BackdropGrid_PointerPressed">
+          PointerPressed="BackdropGrid_PointerPressed"
+          PointerMoved="BackdropGrid_PointerMoved">
         <Border x:Name="CardBorder"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"
@@ -547,5 +548,6 @@
                 </Grid>
             </Grid>
         </Border>
+        <local:ImagePreviewPopup x:Name="PreviewPopupControl"/>
     </Grid>
 </UserControl>

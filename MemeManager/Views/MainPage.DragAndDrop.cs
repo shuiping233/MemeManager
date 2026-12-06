@@ -303,11 +303,6 @@ public sealed partial class MainPage
         // 与 GridView 拖拽重排会话在 native 层交错访问同一容器树导致 failfast；
         // 同时拖拽时不再弹浮窗，避免遮挡鼠标视野。
         HidePreviewPopup(immediate: true, "拖拽开始");
-        // 停止预览定时器：dump 显示崩溃发生在 DispatcherTimer Tick 的
-        // UIAffinityReleaseQueue::DoCleanup 里销毁 DragItemsStartingEventArgs 时，
-        // 与渲染 Tick 重入撞车触发 framework 层 reentrancy failfast。
-        // 拖拽期间停掉定时器，消除这个竞态窗口。
-        _previewTimer.Stop();
 
         var draggedVms = e.Items.Cast<MemeViewModel>().ToList();
         if (draggedVms.Count == 0) return;
@@ -515,8 +510,6 @@ public sealed partial class MainPage
     // 拖拽会话收尾：恢复预览定时器（与 DragItemsStarting 里的 Stop 成对，仅窗口可见时）。
     private void ResumePreviewTimerAfterDrag()
     {
-        if (App.MainWindow.IsAppVisible && !App.MainWindow.IsClosing)
-            _previewTimer.Start();
     }
 
     private async void MemeGridView_Drop(object sender, DragEventArgs e)
