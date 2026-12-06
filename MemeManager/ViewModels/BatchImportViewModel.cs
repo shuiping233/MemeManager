@@ -7,6 +7,13 @@ using MemeManager.Services;
 
 namespace MemeManager.ViewModels;
 
+public enum BatchOverlayMode
+{
+    Import,
+    Rename,
+    Move
+}
+
 public sealed partial class BatchImportItemViewModel : ObservableObject
 {
     private readonly Action<BatchImportItemViewModel>? _onCategoryChanged;
@@ -18,7 +25,8 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
         ObservableCollection<string> categories,
         Action<BatchImportItemViewModel>? onCategoryChanged = null,
         Action? onSelectionChanged = null,
-        bool isNotBatchRenameMode = true)
+        bool isNotBatchRenameMode = true,
+        MemeModel? sourceMeme = null)
     {
         SourcePath = item.SourcePath;
         Hash = item.Hash;
@@ -29,6 +37,7 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
         _onCategoryChanged = onCategoryChanged;
         _onSelectionChanged = onSelectionChanged;
         IsNotBatchRenameMode = isNotBatchRenameMode;
+        SourceMeme = sourceMeme;
     }
 
     public string SourcePath { get; }
@@ -38,6 +47,7 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
     public string FileName => $"{Hash}{Extension}";
     public ObservableCollection<string> Categories { get; }
     public bool IsNotBatchRenameMode { get; }
+    public MemeModel? SourceMeme { get; }
 
     [ObservableProperty]
     private bool _isChecked = true;
@@ -108,6 +118,7 @@ public sealed partial class BatchImportViewModel : ObservableObject
     private readonly Func<string, string, MemeModel?> _duplicateLookup;
     private readonly IOcrService _ocrService;
     private readonly Func<string, string> _formatOcrProgress;
+    private readonly IReadOnlyDictionary<string, MemeModel>? _sourceMemesByPath;
     private bool _suppressGroupSync;
 
     public event Action? SelectionSynced;
@@ -121,12 +132,17 @@ public sealed partial class BatchImportViewModel : ObservableObject
         Func<string, string>? formatOcrProgress = null,
         bool isBatchRenameMode = false,
         bool defaultOverwriteDuplicates = false,
-        IReadOnlyDictionary<string, OcrRuleConfig>? initialOcrRules = null)
+        IReadOnlyDictionary<string, OcrRuleConfig>? initialOcrRules = null,
+        BatchOverlayMode? mode = null,
+        BatchMoveDuplicateSourcePolicy defaultMovePolicy = BatchMoveDuplicateSourcePolicy.KeepSource,
+        IReadOnlyDictionary<string, MemeModel>? sourceMemesByPath = null)
     {
         _duplicateLookup = duplicateLookup;
         _ocrService = ocrService;
         _formatOcrProgress = formatOcrProgress ?? (s => s);
-        IsBatchRenameMode = isBatchRenameMode;
+        _sourceMemesByPath = sourceMemesByPath;
+        Mode = mode ?? (isBatchRenameMode ? BatchOverlayMode.Rename : BatchOverlayMode.Import);
+        _moveDuplicatePolicy = defaultMovePolicy;
         _duplicateGroupOverwrite = defaultOverwriteDuplicates;
         _ocrRemoveSpaces = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveSpacesRule);
         _ocrRemoveEnglishPunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveEnglishPunctuationRule);
@@ -159,13 +175,16 @@ public sealed partial class BatchImportViewModel : ObservableObject
         _suppressGroupSync = true;
         foreach (var item in items)
         {
+            MemeModel? sourceMeme = null;
+            _sourceMemesByPath?.TryGetValue(item.SourcePath, out sourceMeme);
             var vm = new BatchImportItemViewModel(
                 item,
                 TopBatchCategory,
                 Categories,
                 OnItemCategoryChanged,
                 SyncSelectionCounts,
-                IsNotBatchRenameMode);
+                IsNotBatchRenameMode,
+                sourceMeme);
             ClassifyItem(vm, isNewItem: true);
         }
         _suppressGroupSync = false;
@@ -174,8 +193,33 @@ public sealed partial class BatchImportViewModel : ObservableObject
         SyncSelectionCounts();
     }
 
-    public bool IsBatchRenameMode { get; }
-    public bool IsNotBatchRenameMode => !IsBatchRenameMode;
+    public BatchOverlayMode Mode { get; }
+    public bool IsBatchRenameMode => Mode == BatchOverlayMode.Rename;
+    public bool IsBatchMoveMode => Mode == BatchOverlayMode.Move;
+    public bool IsNotBatchRenameMode => Mode != BatchOverlayMode.Rename;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsMovePolicyKeepSource))]
+    [NotifyPropertyChangedFor(nameof(IsMovePolicyRemoveSource))]
+    private BatchMoveDuplicateSourcePolicy _moveDuplicatePolicy;
+
+    public bool IsMovePolicyKeepSource
+    {
+        get => MoveDuplicatePolicy == BatchMoveDuplicateSourcePolicy.KeepSource;
+        set
+        {
+            if (value) MoveDuplicatePolicy = BatchMoveDuplicateSourcePolicy.KeepSource;
+        }
+    }
+
+    public bool IsMovePolicyRemoveSource
+    {
+        get => MoveDuplicatePolicy == BatchMoveDuplicateSourcePolicy.RemoveSource;
+        set
+        {
+            if (value) MoveDuplicatePolicy = BatchMoveDuplicateSourcePolicy.RemoveSource;
+        }
+    }
 
     public ObservableCollection<string> Categories { get; } = new();
     public ObservableCollection<BatchImportItemViewModel> DuplicateItems { get; } = new();
@@ -444,6 +488,16 @@ public sealed partial class BatchImportViewModel : ObservableObject
                 i.IsDuplicate && i.OverwriteDuplicate))
             .ToList();
 
+    public IReadOnlyList<BatchMoveItemSpec> BuildMoveSpecs() =>
+        DuplicateItems.Concat(NewItems)
+            .Where(i => i.SourceMeme != null)
+            .Select(i => new BatchMoveItemSpec(
+                i.SourceMeme!,
+                i.Category,
+                BatchImportItemViewModel.SanitizeTitle(i.Title),
+                i.IsDuplicate && i.OverwriteDuplicate))
+            .ToList();
+
     private void OnItemCategoryChanged(BatchImportItemViewModel item)
     {
         ClassifyItem(item);
@@ -470,6 +524,16 @@ public sealed partial class BatchImportViewModel : ObservableObject
             item.ExistingTitle = item.Title;
             item.OverwriteDuplicate = DuplicateGroupOverwrite;
             PlaceIn(DuplicateItems, NewItems);
+            return;
+        }
+
+        if (IsBatchMoveMode && item.SourceMeme != null &&
+            string.Equals(item.Category, item.SourceMeme.Category, StringComparison.OrdinalIgnoreCase))
+        {
+            item.IsDuplicate = false;
+            item.ExistingTitle = null;
+            item.OverwriteDuplicate = false;
+            PlaceIn(NewItems, DuplicateItems);
             return;
         }
 

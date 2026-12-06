@@ -895,4 +895,31 @@ Reverted to the previous valid path.</value>
   <data name="Settings_OcrPostProcessRules.Text" xml:space="preserve">
     <value>Default OCR text cleanup rules</value>
   </data>
+  <data name="Settings_BatchMovePolicy.Text" xml:space="preserve">
+    <value>Default batch move duplicate policy</value>
+  </data>
+  <data name="Settings_BatchMovePolicyHint.Text" xml:space="preserve">
+    <value>Controls whether duplicate source images remain in the source category when moving to a target category that already has them (whether skipped or title-overwritten). Can also be changed per batch in the batch move overlay.</value>
+  </data>
+  <data name="Settings_BatchMovePolicy_KeepSource.Content" xml:space="preserve">
+    <value>Keep duplicates in source category</value>
+  </data>
+  <data name="Settings_BatchMovePolicy_RemoveSource.Content" xml:space="preserve">
+    <value>Remove duplicates from source category</value>
+  </data>
+  <data name="BatchMove_Title" xml:space="preserve">
+    <value>Batch Move Memes</value>
+  </data>
+  <data name="BatchMove_MovePolicy.Content" xml:space="preserve">
+    <value>Move Policy</value>
+  </data>
+  <data name="BatchMove_PolicyKeepSource.Text" xml:space="preserve">
+    <value>Keep duplicates in source</value>
+  </data>
+  <data name="BatchMove_PolicyRemoveSource.Text" xml:space="preserve">
+    <value>Remove duplicates from source</value>
+  </data>
+  <data name="BatchMove_Confirm" xml:space="preserve">
+    <value>Confirm Move</value>
+  </data>
 </root>

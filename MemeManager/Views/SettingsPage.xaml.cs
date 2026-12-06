@@ -84,6 +84,7 @@ public sealed partial class SettingsPage : Page
         OcrRuleRemoveDigitsCheckBox.IsChecked = OcrTextPostProcessor.IsRuleEnabled(
             cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveDigitsRule);
         ImportRenamePromptComboBox.SelectedIndex = Math.Clamp((int)cfg.ImportRenamePromptMode, 0, 2);
+        BatchMovePolicyComboBox.SelectedIndex = Math.Clamp((int)cfg.BatchMoveDuplicatePolicy, 0, 1);
         StorageFileDragToggle.IsOn = cfg.StorageFileDrag;
         CategorySplitterToggle.IsOn = cfg.CategorySplitterEnabled;
 
@@ -533,6 +534,9 @@ public sealed partial class SettingsPage : Page
             cfg.ImportRenamePromptMode = ImportRenamePromptComboBox.SelectedIndex is >= 0 and <= 2
                 ? (ImportRenamePromptMode)ImportRenamePromptComboBox.SelectedIndex
                 : ImportRenamePromptMode.SingleAndBatch;
+            cfg.BatchMoveDuplicatePolicy = BatchMovePolicyComboBox.SelectedIndex is >= 0 and <= 1
+                ? (BatchMoveDuplicateSourcePolicy)BatchMovePolicyComboBox.SelectedIndex
+                : BatchMoveDuplicateSourcePolicy.KeepSource;
             cfg.StorageFileDrag = StorageFileDragToggle.IsOn;
             cfg.CategorySplitterEnabled = CategorySplitterToggle.IsOn;
             cfg.AllowMiniMode = AllowMiniModeToggle.IsOn;

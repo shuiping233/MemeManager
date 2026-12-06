@@ -89,6 +89,59 @@ public sealed partial class MainPage
     public Task ShowMoveConflictAsync(string targetCategory, IEnumerable<(string src, string dst)> pairs) =>
         DialogHelper.ShowMoveConflictAsync(this.XamlRoot, targetCategory, pairs);
 
+    // IMemeOperationUi：批量移动（≥2 张）弹出主窗口内模态遮罩，复用 BatchImportDialog。
+    public async Task<BatchMovePromptResult?> PromptBatchMoveAsync(
+        IReadOnlyList<MemeModel> memes, string defaultCategory)
+    {
+        if (memes.Count == 0) return null;
+
+        var prepared = memes
+            .Select(m => new PreparedImportItem(m.LocalPath, m.Hash, m.Extension, m.Title))
+            .ToList();
+        var byPath = new Dictionary<string, MemeModel>(StringComparer.OrdinalIgnoreCase);
+        foreach (var m in memes)
+            byPath.TryAdd(m.LocalPath, m);
+
+        var vm = new BatchImportViewModel(
+            prepared,
+            ViewModel.AllCategoryNames,
+            defaultCategory,
+            (cat, fileName) => _engine.FindExistingMemeInCategory(cat, fileName),
+            App.GetService<IOcrService>(),
+            progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
+            mode: BatchOverlayMode.Move,
+            defaultMovePolicy: ConfigService.Config.BatchMoveDuplicatePolicy,
+            initialOcrRules: ConfigService.Config.OcrPostProcessRules,
+            sourceMemesByPath: byPath);
+
+        var overlay = new BatchImportDialog(
+            vm,
+            ConfigService,
+            autoRunOcr: false);
+
+        if (!await App.MainWindow.ShowBatchOverlayAsync(overlay))
+            return null;
+
+        return new BatchMovePromptResult(vm.BuildMoveSpecs(), vm.MoveDuplicatePolicy);
+    }
+
+    // IMemeOperationUi：批量移动完成后，把新建分类加入左侧栏、从当前视图移除已移走/已删除源重复的项，并刷新计数。
+    public void OnBatchMoveComplete(IReadOnlyList<MemeModel> removedFromSource, IReadOnlyList<string> createdCategories)
+    {
+        foreach (var createdName in createdCategories)
+        {
+            if (!ViewModel.AllCategoryNames.Any(n => n.Equals(createdName, StringComparison.OrdinalIgnoreCase)))
+            {
+                ViewModel.InsertCategory(createdName);
+                RefreshCategoryPaneUi();
+            }
+        }
+
+        if (removedFromSource.Count > 0)
+            RemoveFromCurrentView(removedFromSource);
+        UpdateCategoryCounts();
+    }
+
     // IMemeOperationUi：删除完成后清空网格选中态。
     // 走 ClearGridSelection：批量删除进行中用户可能关闭主窗口（x:Load 卸载网格），
     // 完成回调此时到达 x:Name 可能为 null；且删除后列表为空时直接 Clear 会抛 E_UNEXPECTED。

@@ -154,6 +154,54 @@ public class BatchImportViewModelTests
         Assert.Equal(OcrStatus.Success, vm.NewItems[1].LastOcrStatus);
     }
 
+    [Fact]
+    public void MoveMode_ClassifiesDuplicates_IgnoresSameSourceCategory_AndBuildsMoveSpecs()
+    {
+        var m1 = new MemeModel { Hash = "h1", Extension = ".png", Category = "Cats", LocalPath = "cats/h1.png", Title = "One" };
+        var m2 = new MemeModel { Hash = "h2", Extension = ".png", Category = "Cats", LocalPath = "cats/h2.png", Title = "Two" };
+        var existingDog = new MemeModel { Hash = "h1", Extension = ".png", Category = "Dogs", LocalPath = "dogs/h1.png", Title = "ExistingDog" };
+
+        var prepared = new[]
+        {
+            new PreparedImportItem(m1.LocalPath, m1.Hash, m1.Extension, m1.Title),
+            new PreparedImportItem(m2.LocalPath, m2.Hash, m2.Extension, m2.Title),
+        };
+        var byPath = new Dictionary<string, MemeModel>(StringComparer.OrdinalIgnoreCase)
+        {
+            [m1.LocalPath] = m1,
+            [m2.LocalPath] = m2,
+        };
+
+        var vm = new BatchImportViewModel(
+            prepared,
+            (string[])["Cats", "Dogs"],
+            "Dogs",
+            (cat, file) => cat == "Dogs" && file == "h1.png" ? existingDog : (cat == "Cats" && file == "h1.png" ? m1 : null),
+            new StubOcrService(_ => string.Empty),
+            mode: BatchOverlayMode.Move,
+            defaultMovePolicy: BatchMoveDuplicateSourcePolicy.RemoveSource,
+            sourceMemesByPath: byPath);
+
+        Assert.True(vm.IsBatchMoveMode);
+        Assert.True(vm.IsNotBatchRenameMode);
+        Assert.True(vm.IsMovePolicyRemoveSource);
+        Assert.Single(vm.DuplicateItems);
+        Assert.Single(vm.NewItems);
+
+        // 将重复项改回原分类 Cats 时，不应被误判为重复项
+        vm.DuplicateItems[0].Category = "Cats";
+        Assert.Empty(vm.DuplicateItems);
+        Assert.Equal(2, vm.NewItems.Count);
+
+        vm.IsMovePolicyKeepSource = true;
+        Assert.Equal(BatchMoveDuplicateSourcePolicy.KeepSource, vm.MoveDuplicatePolicy);
+
+        var specs = vm.BuildMoveSpecs();
+        Assert.Equal(2, specs.Count);
+        Assert.Contains(specs, s => ReferenceEquals(s.SourceMeme, m1) && s.TargetCategory == "Cats");
+        Assert.Contains(specs, s => ReferenceEquals(s.SourceMeme, m2) && s.TargetCategory == "Dogs");
+    }
+
     private sealed class StubOcrService(Func<string, string> recognize) : IOcrService
     {
         public Task<OcrResult> RecognizeAsync(string imagePath, string? title = null, CancellationToken ct = default) =>

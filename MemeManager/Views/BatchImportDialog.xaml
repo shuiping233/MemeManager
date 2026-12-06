@@ -148,6 +148,19 @@
                                     </Flyout>
                                 </DropDownButton.Flyout>
                             </DropDownButton>
+                            <DropDownButton l:Uids.Uid="BatchMove_MovePolicy"
+                                            Visibility="{x:Bind ViewModel.IsBatchMoveMode, Mode=OneWay}">
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                        <RadioMenuFlyoutItem l:Uids.Uid="BatchMove_PolicyKeepSource"
+                                                             GroupName="MovePolicy"
+                                                             IsChecked="{x:Bind ViewModel.IsMovePolicyKeepSource, Mode=TwoWay}"/>
+                                        <RadioMenuFlyoutItem l:Uids.Uid="BatchMove_PolicyRemoveSource"
+                                                             GroupName="MovePolicy"
+                                                             IsChecked="{x:Bind ViewModel.IsMovePolicyRemoveSource, Mode=TwoWay}"/>
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
                         </StackPanel>
 
                         <TextBlock Grid.Column="1"
