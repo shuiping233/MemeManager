@@ -125,9 +125,22 @@ public sealed partial class MainPage
     {
         var names = new HashSet<string>(
             removed.Select(m => m.FileName), StringComparer.OrdinalIgnoreCase);
-        for (int i = ViewModel.MemeList.Count - 1; i >= 0; i--)
-            if (names.Contains(ViewModel.MemeList[i].FileName))
-                ViewModel.MemeList.RemoveAt(i);
+        if (names.Count == 0) return;
+
+        if (names.Count > 50 || names.Count >= ViewModel.MemeList.Count)
+        {
+            ClearGridSelection();
+            var remaining = ViewModel.MemeList.Where(vm => !names.Contains(vm.FileName)).ToList();
+            ViewModel.MemeList.Clear();
+            foreach (var vm in remaining)
+                ViewModel.MemeList.Add(vm);
+        }
+        else
+        {
+            for (int i = ViewModel.MemeList.Count - 1; i >= 0; i--)
+                if (names.Contains(ViewModel.MemeList[i].FileName))
+                    ViewModel.MemeList.RemoveAt(i);
+        }
 
         UpdateEmptyHint();
     }

@@ -267,4 +267,24 @@ public class MemeDataCacheTests
         Assert.Equal("First", cats[0].Title);
         Assert.Single(dogs);
     }
+
+    [Fact]
+    public void RemoveMemes_BatchRemovesItems_UpdatesCountsAndTitleIndex()
+    {
+        var cache = new MemeDataCache();
+        var m1 = MakeMeme("Cats", "h1", title: "Alpha");
+        var m2 = MakeMeme("Cats", "h2", title: "Beta");
+        var m3 = MakeMeme("Cats", "h3", title: "Gamma");
+        cache.AddMeme(m1);
+        cache.AddMeme(m2);
+        cache.AddMeme(m3);
+
+        cache.RemoveMemes(new[] { m1, m3 });
+
+        var remaining = cache.GetMemes("Cats");
+        Assert.Single(remaining);
+        Assert.Equal("Beta", remaining[0].Title);
+        Assert.Empty(cache.SearchMemes("Cats", "Alpha").Memes);
+        Assert.Single(cache.SearchMemes("Cats", "Beta").Memes);
+    }
 }

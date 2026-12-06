@@ -191,10 +191,25 @@ public sealed class MemeDataCache
 
     public void RemoveMemes(IEnumerable<MemeModel> memes)
     {
+        var toRemove = new HashSet<MemeModel>(memes, ReferenceEqualityComparer.Instance);
+        if (toRemove.Count == 0) return;
+
         lock (_lock)
         {
-            foreach (var meme in memes)
-                RemoveMemeCore(meme);
+            if (toRemove.Count == 1)
+            {
+                foreach (var meme in toRemove)
+                    RemoveMemeCore(meme);
+                return;
+            }
+
+            _memes.RemoveAll(m =>
+            {
+                if (!toRemove.Contains(m)) return false;
+                UnindexTitleCore(m);
+                DecrementCategoryCount(m.Category);
+                return true;
+            });
         }
     }
 
