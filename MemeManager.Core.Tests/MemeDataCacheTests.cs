@@ -252,4 +252,19 @@ public class MemeDataCacheTests
         // 空关键词时不返回高亮表
         Assert.Empty(cache.SearchMemes("Cats", "").TitleHighlights);
     }
+
+    [Fact]
+    public void AddMeme_IgnoresDuplicateFileNameInSameCategory_AllowsDifferentCategory()
+    {
+        var cache = new MemeDataCache();
+        cache.AddMeme(MakeMeme("Cats", "samehash", title: "First"));
+        cache.AddMeme(MakeMeme("Cats", "samehash", title: "DuplicateInSameCategory"));
+        cache.AddMeme(MakeMeme("Dogs", "samehash", title: "AllowedInOtherCategory"));
+
+        var cats = cache.GetMemes("Cats");
+        var dogs = cache.GetMemes("Dogs");
+        Assert.Single(cats);
+        Assert.Equal("First", cats[0].Title);
+        Assert.Single(dogs);
+    }
 }

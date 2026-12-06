@@ -350,6 +350,9 @@ public sealed class MemeDataCache
 
     private void AddMemeCore(MemeModel meme)
     {
+        if (ContainsSameFileInCategoryCore(meme.Category, meme.FileName))
+            return;
+
         meme.EnsureSearchKey();
         _memes.Add(meme);
         IndexTitleCore(meme);
@@ -359,6 +362,11 @@ public sealed class MemeDataCache
             IncrementCategoryCount(meme.Category);
         }
     }
+
+    private bool ContainsSameFileInCategoryCore(string category, string fileName) =>
+        _memes.Any(m =>
+            string.Equals(m.Category, category, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(m.FileName, fileName, StringComparison.OrdinalIgnoreCase));
 
     private bool RemoveMemeCore(MemeModel meme)
     {

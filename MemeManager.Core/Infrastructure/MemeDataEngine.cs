@@ -15,9 +15,14 @@ public sealed record ImportResult(
     int Imported,
     int Duplicate,
     MemeModel? DuplicateModel,
-    IReadOnlyList<MemeModel> Added)
+    IReadOnlyList<MemeModel> Added,
+    IReadOnlyList<DuplicateImportInfo>? Duplicates = null)
 {
-    public static ImportResult Empty { get; } = new(0, 0, null, Array.Empty<MemeModel>());
+    public static ImportResult Empty { get; } = new(
+        0, 0, null, Array.Empty<MemeModel>(), Array.Empty<DuplicateImportInfo>());
+
+    public IReadOnlyList<DuplicateImportInfo> DuplicateItems =>
+        Duplicates ?? Array.Empty<DuplicateImportInfo>();
 }
 
 public class MemeDataEngine(ConfigService _config)
@@ -354,12 +359,14 @@ public class MemeDataEngine(ConfigService _config)
         MemeModel? duplicateModel = null;
 
         var added = new List<MemeModel>();
+        var duplicateInfos = new List<DuplicateImportInfo>();
 
-        var plans = new List<ImportPlan>(list.Count);
+        var planSlots = new ImportPlan?[list.Count];
 
         var po = new ParallelOptions { MaxDegreeOfParallelism = ImportParallelism };
-        await Parallel.ForEachAsync(list, po, async (sourcePath, _) =>
+        await Parallel.ForEachAsync(Enumerable.Range(0, list.Count), po, async (index, _) =>
         {
+            var sourcePath = list[index];
             if (!File.Exists(sourcePath)) return;
 
             if (!AppConstants.IsImage(Path.GetExtension(sourcePath))) return;
@@ -386,9 +393,19 @@ public class MemeDataEngine(ConfigService _config)
                     zombie = true;
             }
 
-            lock (plans)
-                plans.Add(new ImportPlan(sourcePath, hash, ext, fileName, isDuplicate, zombie));
+            planSlots[index] = new ImportPlan(sourcePath, hash, ext, fileName, zombie)
+            {
+                IsDuplicate = isDuplicate
+            };
         });
+
+        var plans = planSlots.Where(p => p != null).Select(p => p!).ToList();
+        var batchSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var plan in plans)
+        {
+            if (!plan.IsDuplicate && !batchSeen.Add(plan.FileName))
+                plan.IsDuplicate = true;
+        }
 
         long ioDone = 0;
 
@@ -419,6 +436,7 @@ public class MemeDataEngine(ConfigService _config)
             if (plan.IsDuplicate)
             {
                 duplicate++;
+                duplicateInfos.Add(new DuplicateImportInfo(plan.SourcePath, plan.Hash, plan.FileName));
                 if (total == 1) duplicateModel = existingByFile.TryGetValue(plan.FileName, out var e) ? e : null;
                 continue;
             }
@@ -465,17 +483,17 @@ public class MemeDataEngine(ConfigService _config)
         }
 
         await SaveCategoryMetadataAsync(categoryDir, meta);
-        return new ImportResult(imported, duplicate, duplicateModel, added);
+        return new ImportResult(imported, duplicate, duplicateModel, added, duplicateInfos);
     }
 
-    public async Task<IReadOnlyList<PreparedImportItem>> PrepareImportItemsAsync(
+    public async Task<PrepareImportResult> PrepareImportItemsAsync(
         IEnumerable<string> sourcePaths,
         IProgress<BatchProgress>? progress = null,
         CancellationToken ct = default)
     {
         var list = sourcePaths.Where(p => File.Exists(p) && AppConstants.IsImage(Path.GetExtension(p))).ToList();
         uint total = (uint)list.Count;
-        if (total == 0) return Array.Empty<PreparedImportItem>();
+        if (total == 0) return PrepareImportResult.Empty;
 
         var results = new PreparedImportItem?[list.Count];
         long done = 0;
@@ -498,7 +516,22 @@ public class MemeDataEngine(ConfigService _config)
             progress?.Report(new BatchProgress(d, total));
         });
 
-        return results.Where(r => r != null).Select(r => r!).ToList();
+        var uniqueItems = new List<PreparedImportItem>();
+        var duplicates = new List<DuplicateImportInfo>();
+        var seenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in results)
+        {
+            if (item == null) continue;
+            var fileName = $"{item.Hash}{item.Extension}";
+            if (!seenFiles.Add(fileName))
+            {
+                duplicates.Add(new DuplicateImportInfo(item.SourcePath, item.Hash, fileName));
+                continue;
+            }
+            uniqueItems.Add(item);
+        }
+
+        return new PrepareImportResult(uniqueItems, duplicates);
     }
 
     public MemeModel? FindExistingMemeInCategory(string category, string fileName)
@@ -521,6 +554,7 @@ public class MemeDataEngine(ConfigService _config)
 
         int imported = 0, duplicate = 0;
         var added = new List<MemeModel>();
+        var duplicateInfos = new List<DuplicateImportInfo>();
         long ioDone = 0;
 
         foreach (var group in list.GroupBy(s => SanitizeCategory(s.TargetCategory), StringComparer.OrdinalIgnoreCase))
@@ -534,10 +568,20 @@ public class MemeDataEngine(ConfigService _config)
             var meta = await LoadCategoryMetadataAsync(categoryDir);
             var existingByFile = _cache.GetCategoryFileMap(safeTarget);
             var copyItems = new List<(BatchImportItemSpec Spec, string FileName, bool Zombie)>();
+            var batchSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var spec in group)
             {
                 var fileName = $"{spec.Hash}{spec.Extension}";
+                if (!batchSeen.Add(fileName))
+                {
+                    duplicate++;
+                    duplicateInfos.Add(new DuplicateImportInfo(spec.SourcePath, spec.Hash, fileName));
+                    var d = (uint)Interlocked.Increment(ref ioDone);
+                    progress?.Report(new BatchProgress(d, total));
+                    continue;
+                }
+
                 if (existingByFile.TryGetValue(fileName, out var existing))
                 {
                     if (File.Exists(existing.LocalPath))
@@ -557,6 +601,7 @@ public class MemeDataEngine(ConfigService _config)
                         else
                         {
                             duplicate++;
+                            duplicateInfos.Add(new DuplicateImportInfo(spec.SourcePath, spec.Hash, fileName));
                         }
                         var d = (uint)Interlocked.Increment(ref ioDone);
                         progress?.Report(new BatchProgress(d, total));
@@ -636,7 +681,7 @@ public class MemeDataEngine(ConfigService _config)
             await SaveCategoryMetadataAsync(categoryDir, meta);
         }
 
-        return new ImportResult(imported, duplicate, null, added);
+        return new ImportResult(imported, duplicate, null, added, duplicateInfos);
     }
 
     /// <summary>
@@ -665,9 +710,9 @@ public class MemeDataEngine(ConfigService _config)
         string Hash,
         string Ext,
         string FileName,
-        bool IsDuplicate,
         bool Zombie)
     {
+        public bool IsDuplicate;
         public bool CopyOk;
     }
 

@@ -20,7 +20,7 @@ public sealed partial class BatchImportDialog : UserControl
     private readonly Stretch _thumbnailStretch;
     private readonly CancellationTokenSource _ocrCts = new();
     private readonly bool _autoRunOcr;
-    private readonly Func<IProgress<BatchProgress>, CancellationToken, Task<IReadOnlyList<PreparedImportItem>>>? _prepareWork;
+    private readonly Func<IProgress<BatchProgress>, CancellationToken, Task<PrepareImportResult>>? _prepareWork;
     private readonly TaskCompletionSource<bool> _tcs = new();
 
     private Panel? _hostContainer;
@@ -41,7 +41,7 @@ public sealed partial class BatchImportDialog : UserControl
         BatchImportViewModel viewModel,
         ConfigService configService,
         bool autoRunOcr,
-        Func<IProgress<BatchProgress>, CancellationToken, Task<IReadOnlyList<PreparedImportItem>>>? prepareWork = null)
+        Func<IProgress<BatchProgress>, CancellationToken, Task<PrepareImportResult>>? prepareWork = null)
     {
         ViewModel = viewModel;
         _autoRunOcr = autoRunOcr;
@@ -168,7 +168,12 @@ public sealed partial class BatchImportDialog : UserControl
                 });
                 var prepared = await _prepareWork(progress, _ocrCts.Token);
                 if (_ocrCts.IsCancellationRequested || _closed) return;
-                ViewModel.LoadPreparedItems(prepared);
+                if (prepared.DuplicateCount > 0)
+                {
+                    Logger.Log($"[批量导入] 准备阶段跳过 {prepared.DuplicateCount} 个批内重复文件: " +
+                               string.Join(", ", prepared.Duplicates.Select(d => $"{Path.GetFileName(d.SourcePath)}({d.Hash})")));
+                }
+                ViewModel.LoadPreparedItems(prepared.Items);
             }
             catch (OperationCanceledException)
             {

@@ -30,6 +30,22 @@ public sealed record PreparedImportItem(
     string Extension,
     string DefaultTitle);
 
+public sealed record DuplicateImportInfo(
+    string SourcePath,
+    string Hash,
+    string FileName);
+
+public sealed record PrepareImportResult(
+    IReadOnlyList<PreparedImportItem> Items,
+    IReadOnlyList<DuplicateImportInfo> Duplicates)
+{
+    public static PrepareImportResult Empty { get; } = new(
+        Array.Empty<PreparedImportItem>(),
+        Array.Empty<DuplicateImportInfo>());
+
+    public int DuplicateCount => Duplicates.Count;
+}
+
 public sealed record BatchImportItemSpec(
     string SourcePath,
     string Hash,

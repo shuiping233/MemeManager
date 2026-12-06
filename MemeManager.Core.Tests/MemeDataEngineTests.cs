@@ -399,8 +399,10 @@ public sealed class MemeDataEngineTests : IDisposable
         var (existing, _) = await engine.ImportMemeAsync(f1, "Cats", "OldTitle");
         Assert.NotNull(existing);
 
-        var prepared = await engine.PrepareImportItemsAsync([f1, f2]);
+        var preparedResult = await engine.PrepareImportItemsAsync([f1, f2]);
+        var prepared = preparedResult.Items;
         Assert.Equal(2, prepared.Count);
+        Assert.Equal(0, preparedResult.DuplicateCount);
         Assert.NotNull(engine.FindExistingMemeInCategory("Cats", $"{prepared[0].Hash}{prepared[0].Extension}"));
 
         var specs = new[]
@@ -432,5 +434,86 @@ public sealed class MemeDataEngineTests : IDisposable
         await engine.RenameMemesAsync([(m1!, "New1"), (m2!, "New2")]);
         Assert.Equal("New1", m1!.Title);
         Assert.Equal("New2", m2!.Title);
+    }
+
+    [Fact]
+    public async Task PrepareImportItemsAsync_DeduplicatesWithinBatch_AndReturnsDetails()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+
+        var f1 = Path.Combine(_rootDir, "first.png");
+        var f2 = Path.Combine(_rootDir, "dup.png");
+        var f3 = Path.Combine(_rootDir, "unique.png");
+        await File.WriteAllBytesAsync(f1, [10, 20, 30]);
+        await File.WriteAllBytesAsync(f2, [10, 20, 30]);
+        await File.WriteAllBytesAsync(f3, [40, 50, 60]);
+
+        var result = await engine.PrepareImportItemsAsync([f1, f2, f3]);
+
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(f1, result.Items[0].SourcePath);
+        Assert.Equal(f3, result.Items[1].SourcePath);
+        Assert.Equal(1, result.DuplicateCount);
+        Assert.Single(result.Duplicates);
+        Assert.Equal(f2, result.Duplicates[0].SourcePath);
+        Assert.Equal(result.Items[0].Hash, result.Duplicates[0].Hash);
+    }
+
+    [Fact]
+    public async Task ImportBatchSpecsAsync_DeduplicatesWithinSameCategoryBatch()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        await engine.AddCategoryAsync("Cats");
+        await engine.AddCategoryAsync("Dogs");
+
+        var f1 = Path.Combine(_rootDir, "b1.png");
+        var f2 = Path.Combine(_rootDir, "b2.png");
+        await File.WriteAllBytesAsync(f1, [7, 8, 9]);
+        await File.WriteAllBytesAsync(f2, [7, 8, 9]);
+
+        var prep = await engine.PrepareImportItemsAsync([f1]);
+        var hash = prep.Items[0].Hash;
+
+        var specs = new[]
+        {
+            new BatchImportItemSpec(f1, hash, ".png", "Cats", "First", false),
+            new BatchImportItemSpec(f2, hash, ".png", "Cats", "SecondSameCat", false),
+            new BatchImportItemSpec(f2, hash, ".png", "Dogs", "OtherCatAllowed", false),
+        };
+
+        var result = await engine.ImportBatchSpecsAsync(specs);
+
+        Assert.Equal(2, result.Imported);
+        Assert.Equal(1, result.Duplicate);
+        Assert.Single(result.DuplicateItems);
+        Assert.Equal(f2, result.DuplicateItems[0].SourcePath);
+        Assert.Equal(hash, result.DuplicateItems[0].Hash);
+        Assert.Single(engine.GetMemes("Cats"));
+        Assert.Equal("First", engine.GetMemes("Cats")[0].Title);
+        Assert.Single(engine.GetMemes("Dogs"));
+    }
+
+    [Fact]
+    public async Task ImportMemesAsync_DeduplicatesWithinBatch_AndReturnsDetails()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        await engine.AddCategoryAsync("Cats");
+
+        var f1 = Path.Combine(_rootDir, "m1.png");
+        var f2 = Path.Combine(_rootDir, "m2.png");
+        await File.WriteAllBytesAsync(f1, [11, 22, 33]);
+        await File.WriteAllBytesAsync(f2, [11, 22, 33]);
+
+        var result = await engine.ImportMemesAsync([f1, f2], "Cats");
+
+        Assert.Equal(1, result.Imported);
+        Assert.Equal(1, result.Duplicate);
+        Assert.Single(result.Added);
+        Assert.Single(result.DuplicateItems);
+        Assert.Equal(f2, result.DuplicateItems[0].SourcePath);
+        Assert.Single(engine.GetMemes("Cats"));
     }
 }

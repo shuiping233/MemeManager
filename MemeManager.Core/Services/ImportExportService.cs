@@ -84,6 +84,7 @@ public class ImportExportService
             }, targetCategory: category, onUiComplete: () =>
             {
                 Logger.Log($"批量导入完成: 新增/覆盖 {batchResult.Imported} 个, 跳过 {batchResult.Duplicate} 个");
+                LogDuplicateDetails(batchResult.DuplicateItems);
             });
             return;
         }
@@ -98,6 +99,7 @@ public class ImportExportService
         }, targetCategory: targetCategory, onUiComplete: () =>
         {
             Logger.Log($"导入完成: 新增 {result.Imported} 个, 重复跳过 {result.Duplicate} 个");
+            LogDuplicateDetails(result.DuplicateItems);
             if (list.Count == 1 && result.DuplicateModel != null)
             {
                 _ = _ui.ShowSingleImportDuplicateAsync(result.DuplicateModel);
@@ -113,6 +115,13 @@ public class ImportExportService
             if (autoOcr && _ocr != null && result.Added.Count > 0)
                 _ = RunSilentOcrAsync(result.Added);
         });
+    }
+
+    private static void LogDuplicateDetails(IReadOnlyList<DuplicateImportInfo> duplicates)
+    {
+        if (duplicates.Count == 0) return;
+        Logger.Log($"[导入] 重复跳过明细 ({duplicates.Count} 项): " +
+                   string.Join(", ", duplicates.Select(d => $"{Path.GetFileName(d.SourcePath)}({d.Hash})")));
     }
 
     private async Task RunSilentOcrAsync(IReadOnlyList<MemeModel> added)
