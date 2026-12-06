@@ -452,9 +452,21 @@ public sealed partial class MainPage
         catch (Utils.SubsetMismatchException ex)
         {
             // 基准失效（拖拽期间搜索词或数据变化）：回滚网格顺序、不写盘、提示用户重试。
-            Log($"[拖拽] 图片重排放弃（{ex.Message}），已回滚网格顺序");
+            var snapshotModels = (_memeFilterVmSnapshot ?? (IReadOnlyList<MemeViewModel>)ViewModel.MemeList)
+                .Select(vm => vm.Model)
+                .ToList();
+            var dupSummary = Utils.DescribeSortDuplicates(snapshotModels);
             Utils.RestoreOrder(ViewModel.MemeList, _memeFilterVmSnapshot);
-            await DialogHelper.ShowSortFailedAsync(XamlRoot, ex.Message);
+            if (dupSummary != null)
+            {
+                Log($"[拖拽] 图片重排放弃（{ex.Message}: {dupSummary.LogDetails}），已回滚网格顺序");
+                await DialogHelper.ShowSortFailedAsync(XamlRoot, dupSummary.DialogReason);
+            }
+            else
+            {
+                Log($"[拖拽] 图片重排放弃（{ex.Message}），已回滚网格顺序");
+                await DialogHelper.ShowSortFailedAsync(XamlRoot, ex.Message);
+            }
         }
 
         if (fullOrder is not null)

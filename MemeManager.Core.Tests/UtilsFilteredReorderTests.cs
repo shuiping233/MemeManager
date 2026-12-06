@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using MemeManager.Infrastructure;
+using MemeManager.Models;
 using Xunit;
 
 namespace MemeManager.Tests;
@@ -211,5 +212,37 @@ public class UtilsFilteredReorderTests
         Utils.RestoreOrder(target, L("A", "B", "C"));
 
         Assert.Empty(actions);
+    }
+
+    [Fact]
+    public void DescribeSortDuplicates_ReturnsNull_WhenNoDuplicates()
+    {
+        var items = new[]
+        {
+            new MemeModel { Hash = "h1", Extension = ".png", Title = "One" },
+            new MemeModel { Hash = "h2", Extension = ".png", Title = "Two" }
+        };
+
+        Assert.Null(Utils.DescribeSortDuplicates(items));
+    }
+
+    [Fact]
+    public void DescribeSortDuplicates_FormatsUpToFiveInDialog_AndAllInLog()
+    {
+        var items = new List<MemeModel>();
+        for (int i = 1; i <= 6; i++)
+        {
+            var m = new MemeModel { Hash = $"hash{i}", Extension = ".png", Title = $"Title{i}" };
+            items.Add(m);
+            items.Add(new MemeModel { Hash = $"hash{i}", Extension = ".png", Title = $"Title{i}" });
+        }
+
+        var summary = Utils.DescribeSortDuplicates(items, maxDisplayCount: 5);
+
+        Assert.NotNull(summary);
+        Assert.Contains("Title1、Title2、Title3、Title4、Title5 等共 6 项", summary!.DialogReason);
+        Assert.DoesNotContain("Title6", summary.DialogReason);
+        for (int i = 1; i <= 6; i++)
+            Assert.Contains($"Title{i}(sha256=hash{i})", summary.LogDetails);
     }
 }

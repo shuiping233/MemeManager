@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Reflection;
+using MemeManager.Models;
 
 namespace MemeManager.Infrastructure;
 
@@ -189,5 +190,36 @@ public static class Utils
         for (int i = 0; i < list.Count; i++)
             if (comparer.Equals(list[i], item)) return i;
         return -1;
+    }
+
+    public sealed record SortDuplicateSummary(string DialogReason, string LogDetails);
+
+    public static SortDuplicateSummary? DescribeSortDuplicates(
+        IReadOnlyList<MemeModel>? items,
+        int maxDisplayCount = 5)
+    {
+        if (items is null || items.Count < 2) return null;
+
+        var duplicates = items
+            .GroupBy(m => m.FileName, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1)
+            .Select(g =>
+            {
+                var first = g.First();
+                var title = string.IsNullOrWhiteSpace(first.Title) ? first.FileName : first.Title;
+                return (Title: title, first.Hash);
+            })
+            .ToList();
+
+        if (duplicates.Count == 0) return null;
+
+        var shown = duplicates.Take(maxDisplayCount).Select(d => d.Title);
+        var dialogList = duplicates.Count > maxDisplayCount
+            ? $"{string.Join("、", shown)} 等共 {duplicates.Count} 项"
+            : string.Join("、", shown);
+
+        var dialogReason = $"过滤结果中存在重复项：{dialogList}";
+        var logDetails = string.Join(", ", duplicates.Select(d => $"{d.Title}(sha256={d.Hash})"));
+        return new SortDuplicateSummary(dialogReason, logDetails);
     }
 }
