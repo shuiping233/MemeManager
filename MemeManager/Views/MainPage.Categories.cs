@@ -179,8 +179,10 @@ public sealed partial class MainPage
         if (!ViewModel.CategoryList.Contains(target)) return;
         CategoryList.SelectedItem = target;
         // 显示更新分类列表滚动条以跟随 SelectedItem 的item, 因为控件默认不随 SelectedItem 变化而更新滚动条
-        CategoryList.DispatcherQueue.TryEnqueue(() =>
+        CategoryList.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
+            if (CategoryList.SelectedItem is null) return;
+            CategoryList.UpdateLayout();
             CategoryList.ScrollIntoView(CategoryList.SelectedItem, alignment);
         });
     }
@@ -348,7 +350,7 @@ public sealed partial class MainPage
             // 选中新分类；搜索态下它可能不匹配当前关键词（不在视图里）→ 不选中。
             if (ViewModel.CategoryList.Contains(created))
             {
-                SelectCategoryItem(created);
+                SelectCategoryItem(created, ScrollIntoViewAlignment.Default);
             }
         }
     }
