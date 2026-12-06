@@ -461,14 +461,27 @@ public sealed partial class MainWindow : Window
         if (_activeBatchOverlay != null) return false;
         _activeBatchOverlay = overlay;
         DialogHelper.EnterExternalModal();
+        RootFrame.IsHitTestVisible = false;
+        RootFrame.GettingFocus += OnRootFrameGettingFocusDuringOverlay;
         try
         {
             return await overlay.ShowAsync(RootContainer);
         }
         finally
         {
+            RootFrame.GettingFocus -= OnRootFrameGettingFocusDuringOverlay;
+            RootFrame.IsHitTestVisible = true;
             _activeBatchOverlay = null;
             DialogHelper.ExitExternalModal();
+        }
+    }
+
+    private void OnRootFrameGettingFocusDuringOverlay(UIElement sender, Microsoft.UI.Xaml.Input.GettingFocusEventArgs args)
+    {
+        if (_activeBatchOverlay is { IsClosing: false } overlay)
+        {
+            args.Cancel = true;
+            overlay.Focus(FocusState.Programmatic);
         }
     }
 

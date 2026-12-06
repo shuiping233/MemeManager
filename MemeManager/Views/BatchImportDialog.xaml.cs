@@ -31,6 +31,7 @@ public sealed partial class BatchImportDialog : UserControl
     private bool _confirmed;
 
     public BatchImportViewModel ViewModel { get; }
+    public bool IsClosing => _closed;
     private double DialogMinWidth => AppConstants.BatchDialogMinWidth;
     private double DialogMaxWidth => AppConstants.BatchDialogMaxWidth;
     private double DialogMaxHeight => AppConstants.BatchDialogMaxHeight;
@@ -511,7 +512,10 @@ public sealed partial class BatchImportDialog : UserControl
     {
         if (e.Handled) return;
         if (!IsInteractiveControlSource(e.OriginalSource as DependencyObject))
-            Focus(FocusState.Pointer);
+        {
+            e.Handled = true;
+            Focus(FocusState.Programmatic);
+        }
     }
 
     private bool IsInteractiveControlSource(DependencyObject? node)
