@@ -1288,20 +1288,49 @@ public class MemeDataEngine(ConfigService _config)
         }
     }
 
-    public async Task<bool> DeleteCategoryAsync(string category)
+    public async Task<bool> DeleteCategoryAsync(string category, IProgress<BatchProgress>? progress = null)
     {
-        var dir = SafePath.CombineChildPath(_baseDir, SanitizeCategory(category));
+        var safeCategory = SanitizeCategory(category);
+        var dir = SafePath.CombineChildPath(_baseDir, safeCategory);
         if (!Directory.Exists(dir)) return false;
 
         try
         {
-            var safeCategory = SanitizeCategory(category);
-            Directory.Delete(dir, recursive: true);
+            List<string> files = [];
+            await EcoQos.RunAsync(() =>
+                files = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).ToList());
+
+            uint total = (uint)files.Count;
+            if (total > 0)
+            {
+                long done = 0;
+                var delPo = new ParallelOptions { MaxDegreeOfParallelism = ImportParallelism };
+                await Parallel.ForEachAsync(files, delPo, async (filePath, _) =>
+                {
+                    try
+                    {
+                        if (File.Exists(filePath))
+                            await EcoQos.RunAsync(() => File.Delete(filePath));
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Log($"[Engine] 删除分类文件失败: {filePath} {ex.Message}");
+                    }
+                    var d = (uint)Interlocked.Increment(ref done);
+                    progress?.Report(new BatchProgress(d, total));
+                });
+            }
+
+            await EcoQos.RunAsync(() =>
+            {
+                if (Directory.Exists(dir))
+                    Directory.Delete(dir, recursive: true);
+            });
 
             _cache.RemoveCategory(safeCategory);
             await SaveCategoryOrderAsync();
 
-            Logger.Log($"[Engine] 删除分类: {category}");
+            Logger.Log($"[Engine] 删除分类: {category} (文件数={files.Count})");
             return true;
         }
         catch (Exception ex)

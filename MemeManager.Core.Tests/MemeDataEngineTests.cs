@@ -557,4 +557,31 @@ public sealed class MemeDataEngineTests : IDisposable
         Assert.Equal(2, engine.GetMemes("Dogs").Count);
         Assert.False(File.Exists(Path.Combine(engine.BaseDir, "Cats", c1!.FileName)));
     }
+
+    [Fact]
+    public async Task DeleteCategoryAsync_DeletesAllFilesConcurrently_ReportsProgress_AndRemovesDirectory()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        await engine.AddCategoryAsync("TempCat");
+
+        var f1 = Path.Combine(_rootDir, "dc1.png");
+        var f2 = Path.Combine(_rootDir, "dc2.png");
+        await File.WriteAllBytesAsync(f1, [1, 2, 3]);
+        await File.WriteAllBytesAsync(f2, [4, 5, 6]);
+        await engine.ImportMemeAsync(f1, "TempCat", "One");
+        await engine.ImportMemeAsync(f2, "TempCat", "Two");
+
+        var reported = new List<BatchProgress>();
+        var progress = new Progress<BatchProgress>(p => reported.Add(p));
+
+        bool ok = await engine.DeleteCategoryAsync("TempCat", progress);
+        await Task.Delay(50);
+
+        Assert.True(ok);
+        Assert.False(Directory.Exists(Path.Combine(engine.BaseDir, "TempCat")));
+        Assert.Empty(engine.GetMemes("TempCat"));
+        Assert.NotEmpty(reported);
+        Assert.Contains(reported, p => p.Completed == p.Total && p.Total >= 2);
+    }
 }

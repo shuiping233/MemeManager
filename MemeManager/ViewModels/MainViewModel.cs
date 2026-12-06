@@ -79,6 +79,7 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
 
     // 删除分类确认弹窗请求：Page 订阅，用 DialogHelper 弹确认框，返回用户是否确认。
     public Func<CategoryViewModel, Task<bool>>? ConfirmDeleteCategoryRequested { get; set; }
+    public Func<string, Task<bool>>? RunDeleteCategoryAsync { get; set; }
 
     // 重命名分类输入弹窗请求：Page 订阅，用 DialogHelper 弹输入框，返回用户输入（取消/空白返回 null）。
     public Func<CategoryViewModel, Task<string?>>? PromptRenameCategoryRequested { get; set; }
@@ -102,7 +103,9 @@ public partial class MainViewModel(MemeDataEngine engine, SearchService search, 
         if (ConfirmDeleteCategoryRequested == null || !await ConfirmDeleteCategoryRequested(cat))
             return;
 
-        bool ok = await categories.DeleteCategoryAsync(cat.Name);
+        bool ok = RunDeleteCategoryAsync != null
+            ? await RunDeleteCategoryAsync(cat.Name)
+            : await categories.DeleteCategoryAsync(cat.Name);
         if (!ok) return;
 
         RemoveCategoryName(cat.Name);

@@ -1,4 +1,5 @@
 using MemeManager.Infrastructure;
+using MemeManager.Models;
 
 namespace MemeManager.Services;
 
@@ -23,7 +24,8 @@ public class CategoryService
 
     public Task<bool> AddCategoryAsync(string name) => _engine.AddCategoryAsync(name);
 
-    public Task<bool> DeleteCategoryAsync(string name) => _engine.DeleteCategoryAsync(name);
+    public Task<bool> DeleteCategoryAsync(string name, IProgress<BatchProgress>? progress = null) =>
+        _engine.DeleteCategoryAsync(name, progress);
 
     public Task<bool> RenameCategoryAsync(string oldName, string newName) =>
         _engine.RenameCategoryAsync(oldName, newName);

@@ -233,6 +233,19 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
             var result = await DialogHelper.ConfirmDeleteCategoryAsync(XamlRoot, cat.Name);
             return result == ContentDialogResult.Primary;
         };
+        ViewModel.RunDeleteCategoryAsync = async categoryName =>
+        {
+            if (!TryGuardWrite()) return false;
+            int totalCount = Math.Max(1, _engine.GetMemes(categoryName).Count);
+            bool ok = false;
+            await _batchRunner.RunAsync(
+                BatchOperationKind.Delete,
+                totalCount,
+                async progress => ok = await _engine.DeleteCategoryAsync(categoryName, progress),
+                affectedModels: null,
+                occupyWriteLock: true);
+            return ok;
+        };
         // 2.7：重命名分类输入弹窗
         ViewModel.PromptRenameCategoryRequested = cat => DialogHelper.PromptRenameCategoryAsync(XamlRoot, cat.Name);
         // 2.7：重命名分类失败提示
