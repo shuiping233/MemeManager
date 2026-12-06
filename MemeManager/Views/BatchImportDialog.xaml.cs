@@ -507,7 +507,29 @@ public sealed partial class BatchImportDialog : UserControl
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => CloseOverlay(confirmed: false);
 
-    private void BackdropGrid_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    private void BackdropGrid_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.Handled) return;
+        if (!IsInteractiveControlSource(e.OriginalSource as DependencyObject))
+            Focus(FocusState.Pointer);
+    }
+
+    private bool IsInteractiveControlSource(DependencyObject? node)
+    {
+        while (node != null && !ReferenceEquals(node, BackdropGrid) && !ReferenceEquals(node, this))
+        {
+            if (node is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase
+                or TextBox
+                or ComboBox
+                or ListViewItem
+                or Microsoft.UI.Xaml.Controls.Primitives.ScrollBar)
+                return true;
+            node = VisualTreeHelper.GetParent(node);
+        }
+        return false;
+    }
+
+    private void Overlay_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Handled) return;
 

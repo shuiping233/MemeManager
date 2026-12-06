@@ -4,7 +4,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:MemeManager.Views"
     xmlns:vm="using:MemeManager.ViewModels"
-    xmlns:l="using:WinUI3Localizer">
+    xmlns:l="using:WinUI3Localizer"
+    IsTabStop="True"
+    UseSystemFocusVisuals="False"
+    TabNavigation="Cycle"
+    PreviewKeyDown="Overlay_PreviewKeyDown">
 
     <UserControl.Resources>
         <Storyboard x:Key="OverlayShowStoryboard">
@@ -54,7 +58,7 @@
     <Grid x:Name="BackdropGrid"
           Background="{ThemeResource SmokeFillColorDefaultBrush}"
           Opacity="0"
-          PreviewKeyDown="BackdropGrid_PreviewKeyDown">
+          PointerPressed="BackdropGrid_PointerPressed">
         <Border x:Name="CardBorder"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"
