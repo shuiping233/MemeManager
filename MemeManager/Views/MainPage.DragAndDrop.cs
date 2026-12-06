@@ -421,7 +421,8 @@ public sealed partial class MainPage
         if (!TryGuardWrite())
         {
             Log("[拖拽] 写任务进行中，放弃本次重排并回滚网格顺序");
-            Utils.RestoreOrder(ViewModel.MemeList, _memeFilterVmSnapshot);
+            if (_memeFilterVmSnapshot != null)
+                Utils.RestoreOrder(ViewModel.MemeList, _memeFilterVmSnapshot);
             ResumePreviewTimerAfterDrag();
             return;
         }
@@ -456,7 +457,8 @@ public sealed partial class MainPage
                 .Select(vm => vm.Model)
                 .ToList();
             var dupSummary = Utils.DescribeSortDuplicates(snapshotModels);
-            Utils.RestoreOrder(ViewModel.MemeList, _memeFilterVmSnapshot);
+            if (_memeFilterVmSnapshot != null)
+                Utils.RestoreOrder(ViewModel.MemeList, _memeFilterVmSnapshot);
             if (dupSummary != null)
             {
                 Log($"[拖拽] 图片重排放弃（{ex.Message}: {dupSummary.LogDetails}），已回滚网格顺序");
