@@ -66,4 +66,41 @@ public class PopupPlacementHelperTests
         Assert.InRange(x, Screen.X, Screen.Right - 300);
         Assert.InRange(y, Screen.Y, Screen.Bottom - 200);
     }
+
+    [Fact]
+    public void PlacePopup_UsesPerpendicularDirection_WhenVerticalCandidatesOverflowLess()
+    {
+        var area = new Rect(0, 0, 1000, 200);
+        var anchor = new Rect(400, 80, 100, 40);
+
+        var (x, y, actual) = PopupPlacementHelper.PlacePopup(anchor, 200, 150, area, Placement.Above);
+
+        Assert.Equal(Placement.Right, actual);
+        Assert.Equal(508, x);
+        Assert.Equal(50, y);
+    }
+
+    [Fact]
+    public void PlacePopup_ChoosesLeastOverflow_WhenNoDirectionFitsCompletely()
+    {
+        var area = new Rect(0, 0, 1000, 400);
+        var anchor = new Rect(400, 150, 100, 100);
+
+        var (x, y, actual) = PopupPlacementHelper.PlacePopup(anchor, 200, 300, area, Placement.Above);
+
+        Assert.Equal(Placement.Right, actual);
+        Assert.Equal(508, x);
+        Assert.Equal(100, y);
+    }
+
+    [Fact]
+    public void PlacePopup_ClampsOversizedPopupToWorkAreaOrigin()
+    {
+        var anchor = new Rect(400, 300, 100, 100);
+
+        var (x, y, _) = PopupPlacementHelper.PlacePopup(anchor, 1200, 900, Screen, Placement.Above);
+
+        Assert.Equal(0, x);
+        Assert.Equal(0, y);
+    }
 }

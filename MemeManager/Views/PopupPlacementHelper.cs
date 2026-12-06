@@ -14,7 +14,7 @@ public enum Placement
 internal static class PopupPlacementHelper
 {
     /// <summary>
-    /// 把预览 Popup 放在锚点矩形(anchor)的指定方向，并保证整体不超出屏幕(workArea)。
+    /// 在四个方向中选择溢出最小的位置；首选方向能完整放下时优先使用。
     /// 返回 Popup 的 (x, y) 以及实际采用的方向（DIP 坐标）。
     /// </summary>
     public static (double x, double y, Placement actual) PlacePopup(
@@ -24,62 +24,63 @@ internal static class PopupPlacementHelper
         Rect workArea,
         Placement preferredPlacement)
     {
-        double above = anchor.Y - popupHeight - 8;
-        double below = anchor.Bottom + 8;
-        double left = anchor.X;
-        double right = anchor.Right + 8;
-        double overlapX = anchor.X + (anchor.Width - popupWidth) / 2;
+        Candidate? best = null;
+        double bestOverflow = double.PositiveInfinity;
 
-        double x = overlapX;
-        double y = below;
-        var actual = Placement.Below;
-
-        switch (preferredPlacement)
+        foreach (var placement in GetPreferenceOrder(preferredPlacement))
         {
-            case Placement.Above:
-                y = above; actual = Placement.Above;
-                break;
-            case Placement.Below:
-                y = below; actual = Placement.Below;
-                break;
-            case Placement.Right:
-                x = right; y = anchor.Y; actual = Placement.Right;
-                break;
-            case Placement.Left:
-                x = anchor.X - popupWidth - 8; y = anchor.Y; actual = Placement.Left;
-                break;
-        }
-
-        if (!Fits(x, y, popupWidth, popupHeight, workArea))
-        {
-            if (actual == Placement.Above && Fits(overlapX, below, popupWidth, popupHeight, workArea))
+            var candidate = CreateCandidate(placement, anchor, popupWidth, popupHeight);
+            double overflow = GetOverflow(candidate.X, candidate.Y, popupWidth, popupHeight, workArea);
+            if (overflow < bestOverflow)
             {
-                x = overlapX; y = below; actual = Placement.Below;
-            }
-            else if (actual == Placement.Below && Fits(overlapX, above, popupWidth, popupHeight, workArea))
-            {
-                x = overlapX; y = above; actual = Placement.Above;
-            }
-            else if (actual == Placement.Right && Fits(anchor.X - popupWidth - 8, anchor.Y, popupWidth, popupHeight, workArea))
-            {
-                x = anchor.X - popupWidth - 8; y = anchor.Y; actual = Placement.Left;
-            }
-            else if (actual == Placement.Left && Fits(right, anchor.Y, popupWidth, popupHeight, workArea))
-            {
-                x = right; y = anchor.Y; actual = Placement.Right;
+                best = candidate;
+                bestOverflow = overflow;
             }
         }
 
-        x = Clamp(x, workArea.X, Math.Max(workArea.X, workArea.Right - popupWidth));
-        y = Clamp(y, workArea.Y, Math.Max(workArea.Y, workArea.Bottom - popupHeight));
-
-        return (x, y, actual);
+        var result = best!.Value;
+        double x = Clamp(result.X, workArea.X, Math.Max(workArea.X, workArea.Right - popupWidth));
+        double y = Clamp(result.Y, workArea.Y, Math.Max(workArea.Y, workArea.Bottom - popupHeight));
+        return (x, y, result.Placement);
     }
 
-    private static bool Fits(double x, double y, double w, double h, Rect area)
-        => x >= area.X && y >= area.Y
-        && x + w <= area.Right && y + h <= area.Bottom;
+    private static Candidate CreateCandidate(
+        Placement placement,
+        Rect anchor,
+        double popupWidth,
+        double popupHeight)
+    {
+        const double gap = 8;
+        double overlapX = anchor.X + (anchor.Width - popupWidth) / 2;
+
+        return placement switch
+        {
+            Placement.Above => new Candidate(placement, overlapX, anchor.Y - popupHeight - gap),
+            Placement.Below => new Candidate(placement, overlapX, anchor.Bottom + gap),
+            Placement.Right => new Candidate(placement, anchor.Right + gap, anchor.Y),
+            Placement.Left => new Candidate(placement, anchor.X - popupWidth - gap, anchor.Y),
+            _ => new Candidate(Placement.Below, overlapX, anchor.Bottom + gap)
+        };
+    }
+
+    private static Placement[] GetPreferenceOrder(Placement preferredPlacement) => preferredPlacement switch
+    {
+        Placement.Above => new[] { Placement.Above, Placement.Below, Placement.Right, Placement.Left },
+        Placement.Below => new[] { Placement.Below, Placement.Above, Placement.Right, Placement.Left },
+        Placement.Right => new[] { Placement.Right, Placement.Left, Placement.Above, Placement.Below },
+        Placement.Left => new[] { Placement.Left, Placement.Right, Placement.Above, Placement.Below },
+        _ => new[] { Placement.Above, Placement.Below, Placement.Right, Placement.Left }
+    };
+
+    private static double GetOverflow(double x, double y, double w, double h, Rect area)
+    {
+        double horizontal = Math.Max(0, area.X - x) + Math.Max(0, x + w - area.Right);
+        double vertical = Math.Max(0, area.Y - y) + Math.Max(0, y + h - area.Bottom);
+        return horizontal + vertical;
+    }
 
     private static double Clamp(double v, double min, double max)
         => v < min ? min : (v > max ? max : v);
+
+    private readonly record struct Candidate(Placement Placement, double X, double Y);
 }

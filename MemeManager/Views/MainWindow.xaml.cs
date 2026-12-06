@@ -435,22 +435,14 @@ public sealed partial class MainWindow : Window
     // 用于把预览浮窗限制在屏幕内（而非限制在窗口内——浮窗可越过主窗口边界，只要不超出屏幕）。
     public Windows.Foundation.Rect GetWorkAreaInWindowCoords()
     {
-        // 默认兜底：相对窗口的“无限”区域（即不限制），避免窗口位置取不到时把浮窗夹死。
-        var fallback = new Windows.Foundation.Rect(
-            -Bounds.X, -Bounds.Y,
-            double.PositiveInfinity, double.PositiveInfinity);
+        var fallback = new Windows.Foundation.Rect(0, 0, Bounds.Width, Bounds.Height);
         try
         {
             var display = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(
                 Microsoft.UI.Win32Interop.GetWindowIdFromWindow(_hWnd),
                 Microsoft.UI.Windowing.DisplayAreaFallback.Nearest);
-            if (display != null && _appWindow != null)
-            {
-                var r = display.WorkArea; // 屏幕坐标
-                var pos = _appWindow.Position; // 窗口左上角屏幕坐标
-                return new Windows.Foundation.Rect(
-                    r.X - pos.X, r.Y - pos.Y, r.Width, r.Height);
-            }
+            if (display != null && RootContainer.XamlRoot?.CoordinateConverter is { } converter)
+                return converter.ConvertScreenToLocal(display.WorkArea);
         }
         catch { }
         return fallback;

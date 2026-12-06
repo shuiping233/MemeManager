@@ -253,11 +253,28 @@ public sealed partial class ImagePreviewPopup : UserControl
         if (req.Anchor.XamlRoot == null) return;
 
         var anchorRect = GetElementWindowRect(req.Anchor);
+        var workArea = App.MainWindow.GetWorkAreaInWindowCoords();
+        double horizontalChrome = PreviewBorder.Padding.Left + PreviewBorder.Padding.Right
+            + PreviewBorder.BorderThickness.Left + PreviewBorder.BorderThickness.Right;
+        double verticalChrome = PreviewBorder.Padding.Top + PreviewBorder.Padding.Bottom
+            + PreviewBorder.BorderThickness.Top + PreviewBorder.BorderThickness.Bottom;
+        double availableWidth = Math.Max(1, workArea.Width - horizontalChrome);
+        double availableHeight = Math.Max(1, workArea.Height - verticalChrome);
+        double titleHeight = 0;
+
+        if (PreviewTitle.Visibility == Visibility.Visible)
+        {
+            PreviewTitle.MaxWidth = Math.Min(600, availableWidth);
+            PreviewTitle.Measure(new Size(PreviewTitle.MaxWidth, double.PositiveInfinity));
+            titleHeight = PreviewTitle.DesiredSize.Height + 6;
+        }
+
+        PreviewImage.MaxWidth = Math.Min(PreviewImage.MaxWidth, availableWidth);
+        PreviewImage.MaxHeight = Math.Min(PreviewImage.MaxHeight, Math.Max(1, availableHeight - titleHeight));
         PreviewBorder.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         double pw = PreviewBorder.DesiredSize.Width;
         double ph = PreviewBorder.DesiredSize.Height;
 
-        var workArea = App.MainWindow.GetWorkAreaInWindowCoords();
         var (x, y, placement) = PopupPlacementHelper.PlacePopup(
             anchorRect, pw, ph, workArea, _preferredPlacement);
 
