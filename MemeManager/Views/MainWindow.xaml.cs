@@ -480,8 +480,8 @@ public sealed partial class MainWindow : Window
     {
         if (_activeBatchOverlay is { IsClosing: false } overlay)
         {
-            args.Cancel = true;
-            overlay.Focus(FocusState.Programmatic);
+            if (!args.TrySetNewFocusedElement(overlay))
+                args.Cancel = true;
         }
     }
 
