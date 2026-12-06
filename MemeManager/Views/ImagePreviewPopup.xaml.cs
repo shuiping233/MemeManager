@@ -15,7 +15,10 @@ public sealed record ImagePreviewRequest(
     ImageSource Source,
     string? Title = null,
     IReadOnlyList<MatchHighlightSpan>? TitleHighlights = null,
-    string? LogDetails = null);
+    string? LogTitle = null,
+    string? SourcePath = null,
+    (double Width, double Height)? NaturalSize = null,
+    (double Width, double Height)? OutputSize = null);
 
 public sealed partial class ImagePreviewPopup : UserControl
 {
@@ -195,7 +198,7 @@ public sealed partial class ImagePreviewPopup : UserControl
         _pendingBuilder = null;
         if (req == null) return;
 
-        Logger.Log($"{_logPrefix} TimerTick -> Show ({req.Title ?? req.LogDetails ?? "image"})");
+        Logger.Log($"{_logPrefix} TimerTick -> Show (pending={req.LogTitle ?? req.Title ?? "image"})");
         ShowRequest(req);
     }
 
@@ -261,11 +264,29 @@ public sealed partial class ImagePreviewPopup : UserControl
         PreviewPopup.HorizontalOffset = x;
         PreviewPopup.VerticalOffset = y;
 
-        var detailPart = string.IsNullOrEmpty(req.LogDetails) ? string.Empty : $"{req.LogDetails} | ";
-        var titlePart = string.IsNullOrWhiteSpace(req.Title) ? string.Empty : $"标题={req.Title} | ";
-        Logger.Log($"{_logPrefix} 显示: {titlePart}{detailPart}浮窗={pw:F0}x{ph:F0} | 坐标=({x:F0},{y:F0}) | 方位={placement}");
+        var title = req.LogTitle ?? req.Title ?? string.Empty;
+        var (nw, nh) = req.NaturalSize
+            ?? (!string.IsNullOrWhiteSpace(req.SourcePath) ? ReadNativePixelSize(req.SourcePath) : (0, 0));
+        var (ow, oh) = req.OutputSize
+            ?? (req.Source is BitmapSource bmp ? (bmp.PixelWidth, bmp.PixelHeight) : (0, 0));
+        Logger.Log($"{_logPrefix} 显示: 标题={title} | 原图={nw:F0}x{nh:F0} | 实际输出图={ow:F0}x{oh:F0} | " +
+                   $"浮窗={pw:F0}x{ph:F0} | 坐标=({x:F0},{y:F0}) | 方位={placement}");
 
         FadeIn();
+    }
+
+    public static (double Width, double Height) ReadNativePixelSize(string filePath)
+    {
+        try
+        {
+            using var stream = File.OpenRead(filePath);
+            var decoder = Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream.AsRandomAccessStream()).AsTask().Result;
+            return (decoder.PixelWidth, decoder.PixelHeight);
+        }
+        catch
+        {
+            return (0, 0);
+        }
     }
 
     private void FadeIn()

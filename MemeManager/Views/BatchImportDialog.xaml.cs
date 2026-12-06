@@ -54,7 +54,7 @@ public sealed partial class BatchImportDialog : UserControl
         Resources["CategoryComboTextMaxWidth"] = Math.Max(40, AppConstants.DefaultCategoryWidth - 28);
         InitializeComponent();
 
-        PreviewPopupControl.Configure(configService, Placement.Right, "[批量预览]");
+        PreviewPopupControl.Configure(configService, Placement.Right, "[批量窗口预览]");
 
         RequestedTheme = DialogHelper.DialogTheme;
 
@@ -470,20 +470,33 @@ public sealed partial class BatchImportDialog : UserControl
             !string.IsNullOrWhiteSpace(item.SourcePath))
         {
             var pos = e.GetCurrentPoint(null).Position;
-            var maxW = _configService.Config.PreviewMaxWidth > 0 ? _configService.Config.PreviewMaxWidth : AppConstants.PreviewMaxWidth;
+            var cfg = _configService.Config;
+            double maxW = cfg.PreviewMaxWidth > 0 ? cfg.PreviewMaxWidth : AppConstants.PreviewMaxWidth;
+            double maxH = cfg.PreviewMaxHeight > 0 ? cfg.PreviewMaxHeight : AppConstants.PreviewMaxHeight;
             PreviewPopupControl.RequestShow(anchor, pos, () =>
             {
                 if (!File.Exists(item.SourcePath)) return null;
-                var bmp = new BitmapImage(new Uri(item.SourcePath))
+                var (nw, nh) = ImagePreviewPopup.ReadNativePixelSize(item.SourcePath);
+                var bmp = new BitmapImage
                 {
-                    DecodePixelWidth = (int)maxW,
                     CreateOptions = BitmapCreateOptions.IgnoreImageCache
                 };
+                if (nw > maxW || nh > maxH)
+                {
+                    var (w, h) = Utils.FitWithin(nw, nh, maxW, maxH);
+                    if (w >= h)
+                        bmp.DecodePixelWidth = (int)Math.Round(w);
+                    else
+                        bmp.DecodePixelHeight = (int)Math.Round(h);
+                }
+                bmp.UriSource = new Uri(item.SourcePath);
                 return new ImagePreviewRequest(
                     anchor,
                     bmp,
                     Title: null,
-                    LogDetails: $"文件={Path.GetFileName(item.SourcePath)}");
+                    LogTitle: item.Title,
+                    SourcePath: item.SourcePath,
+                    NaturalSize: (nw, nh));
             });
         }
     }

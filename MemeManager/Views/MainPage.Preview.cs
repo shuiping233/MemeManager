@@ -30,7 +30,9 @@ public sealed partial class MainPage
                 src,
                 vm.Title,
                 ViewModel.GetTitleHighlights(vm.Hash),
-                $"原图={nw}x{nh} | 实际输出图={ow}x{oh}");
+                LogTitle: vm.Title,
+                NaturalSize: (nw, nh),
+                OutputSize: (ow, oh));
         });
     }
 
