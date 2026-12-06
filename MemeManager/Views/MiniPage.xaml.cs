@@ -44,6 +44,8 @@ public sealed partial class MiniPage : Page, IExternalDropPage, IImageReleasable
 
     public MiniPage()
     {
+        Resources["CategoryDropDownMaxHeight"] = AppConstants.CategoryMenuMaxHeight;
+        Resources["CategoryComboTextMaxWidth"] = Math.Max(40, AppConstants.DefaultCategoryWidth - 28);
         InitializeComponent();
         DataContext = App.GetService<MiniViewModel>();
         // 单例 VM + 每次重建 Page：用 '=' 赋值（非 +=）覆盖式接管，VM 上永远只有 1 份，

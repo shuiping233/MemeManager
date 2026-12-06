@@ -43,6 +43,12 @@
                 <LinearDoubleKeyFrame KeyTime="{StaticResource ControlFasterAnimationDuration}" Value="0.0"/>
             </DoubleAnimationUsingKeyFrames>
         </Storyboard>
+        <DataTemplate x:Key="CategoryComboItemTemplate" x:DataType="x:String">
+            <TextBlock Text="{x:Bind}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTipService.ToolTip="{x:Bind}"
+                       MaxWidth="{StaticResource CategoryComboTextMaxWidth}"/>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid x:Name="BackdropGrid"
@@ -102,6 +108,8 @@
                                       SelectedItem="{x:Bind ViewModel.TopBatchCategory, Mode=TwoWay}"
                                       SelectionChanged="TopCategoryCombo_SelectionChanged"
                                       Visibility="{x:Bind ViewModel.IsNotBatchRenameMode, Mode=OneWay}"
+                                      ItemTemplate="{StaticResource CategoryComboItemTemplate}"
+                                      MaxDropDownHeight="{StaticResource CategoryDropDownMaxHeight}"
                                       MinWidth="80" MaxWidth="140"/>
                             <Button l:Uids.Uid="BatchImport_NewCategory"
                                     Visibility="{x:Bind ViewModel.IsNotBatchRenameMode, Mode=OneWay}">
@@ -227,6 +235,8 @@
                                           ItemsSource="{x:Bind ViewModel.Categories}"
                                           SelectedItem="{x:Bind ViewModel.DuplicateGroupCategory, Mode=TwoWay}"
                                           SelectionChanged="DupCategoryCombo_SelectionChanged"
+                                          ItemTemplate="{StaticResource CategoryComboItemTemplate}"
+                                          MaxDropDownHeight="{StaticResource CategoryDropDownMaxHeight}"
                                           Visibility="{x:Bind ViewModel.IsNotBatchRenameMode, Mode=OneWay}"/>
                                 <TextBlock Grid.Column="3" l:Uids.Uid="BatchImport_ColOriginalTitle"
                                            VerticalAlignment="Center" Opacity="0.7" FontSize="12"/>
@@ -289,6 +299,8 @@
                                                   ItemsSource="{x:Bind Categories}"
                                                   SelectedItem="{x:Bind Category, Mode=TwoWay}"
                                                   IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
+                                                  ItemTemplate="{StaticResource CategoryComboItemTemplate}"
+                                                  MaxDropDownHeight="{StaticResource CategoryDropDownMaxHeight}"
                                                   Visibility="{x:Bind IsNotBatchRenameMode}"/>
                                         <TextBlock Grid.Column="3" VerticalAlignment="Center"
                                                    Text="{x:Bind ExistingTitle, Mode=OneWay}"
@@ -361,6 +373,8 @@
                                           ItemsSource="{x:Bind ViewModel.Categories}"
                                           SelectedItem="{x:Bind ViewModel.NewGroupCategory, Mode=TwoWay}"
                                           SelectionChanged="NewCategoryCombo_SelectionChanged"
+                                          ItemTemplate="{StaticResource CategoryComboItemTemplate}"
+                                          MaxDropDownHeight="{StaticResource CategoryDropDownMaxHeight}"
                                           HorizontalAlignment="Stretch"/>
                                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <TextBlock l:Uids.Uid="BatchImport_ColNewTitle" Opacity="0.7" FontSize="12" VerticalAlignment="Center"/>
@@ -410,6 +424,8 @@
                                         </Border>
                                         <ComboBox Grid.Column="2" VerticalAlignment="Center"
                                                   HorizontalAlignment="Stretch"
+                                                  ItemTemplate="{StaticResource CategoryComboItemTemplate}"
+                                                  MaxDropDownHeight="{StaticResource CategoryDropDownMaxHeight}"
                                                   ItemsSource="{x:Bind Categories}"
                                                   SelectedItem="{x:Bind Category, Mode=TwoWay}"/>
                                         <StackPanel Grid.Column="3" Spacing="4" VerticalAlignment="Center">

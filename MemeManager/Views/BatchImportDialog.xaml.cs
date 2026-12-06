@@ -49,6 +49,8 @@ public sealed partial class BatchImportDialog : UserControl
         _previewHelper = new ImagePreviewPopupHelper(configService);
         _thumbnailStretch = ToStretch(ImageStretchModeHelper.Parse(configService.Config.ImageStretch));
 
+        Resources["CategoryDropDownMaxHeight"] = AppConstants.CategoryMenuMaxHeight;
+        Resources["CategoryComboTextMaxWidth"] = Math.Max(40, AppConstants.DefaultCategoryWidth - 28);
         InitializeComponent();
 
         RequestedTheme = DialogHelper.DialogTheme;
@@ -62,9 +64,7 @@ public sealed partial class BatchImportDialog : UserControl
         if (ViewModel.IsBatchRenameMode)
             DupGroupTitleText.Text = Localization.Get("BatchRename_GroupTitle");
 
-        ConfirmButton.Content = ViewModel.IsBatchMoveMode
-            ? Localization.Get("BatchMove_Confirm")
-            : Localization.Get("BatchImport_Confirm");
+        ConfirmButton.Content = Localization.Get("BatchImport_Confirm");
         CancelButton.Content = Localization.Get("Dialog_Cancel");
         ConfirmNewCategoryButton.Content = Localization.Get("Dialog_OK");
 

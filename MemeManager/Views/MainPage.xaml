@@ -520,7 +520,7 @@
                 <Button x:Name="BatchRenameButton" l:Uids.Uid="Meme_BatchRename" IsEnabled="False" Command="{x:Bind ViewModel.BatchRenameCommand}"/>
                 <Button x:Name="BatchMoveButton" l:Uids.Uid="Meme_BatchMove" IsEnabled="False">
                     <Button.Flyout>
-                        <MenuFlyout x:Name="BatchMoveFlyout" Opening="BatchMoveFlyout_Opening"/>
+                        <local:CategoryMenuFlyout x:Name="BatchMoveFlyout" Opening="BatchMoveFlyout_Opening"/>
                     </Button.Flyout>
                 </Button>
                 <Button x:Name="DeleteButton" l:Uids.Uid="Meme_Delete" Style="{StaticResource AccentButtonStyle}" IsEnabled="False" Command="{x:Bind ViewModel.BatchDeleteCommand}"/>

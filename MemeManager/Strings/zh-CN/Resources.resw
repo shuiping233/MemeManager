@@ -919,7 +919,4 @@
   <data name="BatchMove_PolicyRemoveSource.Text" xml:space="preserve">
     <value>原分类移除重复项</value>
   </data>
-  <data name="BatchMove_Confirm" xml:space="preserve">
-    <value>确认移动</value>
-  </data>
 </root>

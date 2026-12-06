@@ -919,7 +919,4 @@ Reverted to the previous valid path.</value>
   <data name="BatchMove_PolicyRemoveSource.Text" xml:space="preserve">
     <value>Remove duplicates from source</value>
   </data>
-  <data name="BatchMove_Confirm" xml:space="preserve">
-    <value>Confirm Move</value>
-  </data>
 </root>

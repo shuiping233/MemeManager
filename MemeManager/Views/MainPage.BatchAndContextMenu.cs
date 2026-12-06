@@ -53,6 +53,7 @@ public sealed partial class MainPage
             hasTarget = true;
             var targetName = catName;
             var moveItem = new MenuFlyoutItem { Text = catName };
+            CategoryMenuFlyout.ConfigureCategoryMenuItem(moveItem, catName, constrainSubMenuPresenter: true);
             moveItem.Click += async (_, __) => MoveMemeToCategory(vm, targetName);
             moveSub.Items.Add(moveItem);
         }
@@ -345,6 +346,7 @@ public sealed partial class MainPage
             hasTarget = true;
             var targetName = catName;
             var item = new MenuFlyoutItem { Text = catName };
+            CategoryMenuFlyout.ConfigureCategoryMenuItem(item, catName);
             item.Click += async (_, __) =>
             {
                 var models = selected.Select(m => m.Model).ToList();

@@ -26,6 +26,12 @@
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <DataTemplate x:Key="MiniCategoryComboItemTemplate" x:DataType="viewmodels:CategoryViewModel">
+            <TextBlock Text="{x:Bind DisplayText, Mode=OneWay}"
+                       TextTrimming="CharacterEllipsis"
+                       ToolTipService.ToolTip="{x:Bind DisplayText, Mode=OneWay}"
+                       MaxWidth="{StaticResource CategoryComboTextMaxWidth}"/>
+        </DataTemplate>
     </Page.Resources>
 
     <!-- 整个页面作为拖入目标（AllowDrop）。拖动窗口交由系统标题栏处理：
@@ -58,7 +64,8 @@
                 <ComboBox x:Name="CategoryCombo"
                           MinWidth="100"
                           MaxWidth="100"
-                          DisplayMemberPath="DisplayText"
+                          ItemTemplate="{StaticResource MiniCategoryComboItemTemplate}"
+                          MaxDropDownHeight="{StaticResource CategoryDropDownMaxHeight}"
                           SelectionChanged="CategoryCombo_SelectionChanged">
         <ToolTipService.ToolTip>
             <ToolTip Content="{x:Bind ((viewmodels:CategoryViewModel)CategoryCombo.SelectedItem).DisplayText, Mode=OneWay}"/>
