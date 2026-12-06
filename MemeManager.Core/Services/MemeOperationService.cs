@@ -16,6 +16,8 @@ public interface IMemeOperationUi
     Task<bool> ConfirmDeleteMemeAsync(string title);
     Task<bool> ConfirmDeleteMemesAsync(int count);
     Task ShowMoveConflictAsync(string targetCategory, IEnumerable<(string src, string dst)> pairs);
+    Task<BatchMovePromptResult?> PromptBatchMoveAsync(IReadOnlyList<MemeModel> memes, string defaultCategory);
+    void OnBatchMoveComplete(IReadOnlyList<MemeModel> removedFromSource, IReadOnlyList<string> createdCategories);
     void OnDeleteComplete();
     Task ShowWriteBusyAsync();
 }
@@ -77,17 +79,50 @@ public class MemeOperationService
     {
         var list = memes.ToList();
         if (list.Count == 0) return;
-        if (!TryGuardWrite()) return;
-        if (!await GuardMoveConflictAsync(list, targetName))
+        if (list.All(m => m.Category.Equals(targetName, StringComparison.OrdinalIgnoreCase)))
             return;
+        if (!TryGuardWrite()) return;
 
-        int total = list.Count;
+        if (list.Count == 1)
+        {
+            if (!await GuardMoveConflictAsync(list, targetName))
+                return;
+
+            await _runner.RunAsync(
+                BatchOperationKind.Move,
+                1,
+                progress => _engine.MoveMemesToCategoryAsync(list, targetName, progress),
+                affectedModels: list,
+                onUiComplete: () => Logger.Log($"移动 1 张图片到分类「{targetName}」"));
+            return;
+        }
+
+        var prompt = await _ui.PromptBatchMoveAsync(list, targetName);
+        if (prompt == null || prompt.Specs.Count == 0) return;
+
+        BatchMoveResult moveResult = BatchMoveResult.Empty;
+        var createdCategories = new List<string>();
         await _runner.RunAsync(
             BatchOperationKind.Move,
-            total,
-            progress => _engine.MoveMemesToCategoryAsync(list, targetName, progress),
-            affectedModels: list,
-            onUiComplete: () => Logger.Log($"移动 {total} 张图片到分类「{targetName}」"));
+            prompt.Specs.Count,
+            async progress =>
+            {
+                moveResult = await _engine.MoveBatchSpecsAsync(
+                    prompt.Specs,
+                    prompt.DuplicatePolicy,
+                    progress,
+                    created =>
+                    {
+                        lock (createdCategories)
+                            createdCategories.Add(created);
+                    });
+            },
+            affectedModels: null,
+            onUiComplete: () =>
+            {
+                _ui.OnBatchMoveComplete(moveResult.RemovedSourceMemes, createdCategories);
+                Logger.Log($"批量移动完成: 移入 {moveResult.Moved} 个, 覆盖标题 {moveResult.Overwritten} 个, 跳过 {moveResult.Skipped} 个, 移除源重复 {moveResult.RemovedDuplicates} 个");
+            });
     }
 
     private async Task<bool> GuardMoveConflictAsync(IReadOnlyList<MemeModel> memes, string targetCategory)

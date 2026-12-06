@@ -516,4 +516,45 @@ public sealed class MemeDataEngineTests : IDisposable
         Assert.Equal(f2, result.DuplicateItems[0].SourcePath);
         Assert.Single(engine.GetMemes("Cats"));
     }
+
+    [Fact]
+    public async Task MoveBatchSpecsAsync_RespectsDuplicatePolicy_AndSkipsSameCategory()
+    {
+        var engine = CreateEngine();
+        await engine.InitializeAsync();
+        await engine.AddCategoryAsync("Cats");
+        await engine.AddCategoryAsync("Dogs");
+
+        var f1 = Path.Combine(_rootDir, "mv1.png");
+        var f2 = Path.Combine(_rootDir, "mv2.png");
+        var f3 = Path.Combine(_rootDir, "mv3.png");
+        await File.WriteAllBytesAsync(f1, [1, 1, 1]);
+        await File.WriteAllBytesAsync(f2, [2, 2, 2]);
+        await File.WriteAllBytesAsync(f3, [3, 3, 3]);
+
+        var (c1, _) = await engine.ImportMemeAsync(f1, "Cats", "Cat1");
+        var (c2, _) = await engine.ImportMemeAsync(f2, "Cats", "Cat2");
+        var (c3, _) = await engine.ImportMemeAsync(f3, "Cats", "Cat3");
+        var (d1, _) = await engine.ImportMemeAsync(f1, "Dogs", "Dog1");
+
+        var specs = new[]
+        {
+            new BatchMoveItemSpec(c1!, "Dogs", "Dog1New", OverwriteDuplicate: true),
+            new BatchMoveItemSpec(c2!, "Dogs", "Moved2", OverwriteDuplicate: false),
+            new BatchMoveItemSpec(c3!, "Cats", "StayCat3", OverwriteDuplicate: false),
+        };
+
+        var result = await engine.MoveBatchSpecsAsync(specs, BatchMoveDuplicateSourcePolicy.RemoveSource);
+
+        Assert.Equal(1, result.Moved);
+        Assert.Equal(1, result.Overwritten);
+        Assert.Equal(1, result.Skipped);
+        Assert.Equal(1, result.RemovedDuplicates);
+        Assert.Equal(2, result.RemovedSourceMemes.Count);
+        Assert.Equal("Dog1New", d1!.Title);
+        Assert.Single(engine.GetMemes("Cats"));
+        Assert.Equal(c3!.Hash, engine.GetMemes("Cats")[0].Hash);
+        Assert.Equal(2, engine.GetMemes("Dogs").Count);
+        Assert.False(File.Exists(Path.Combine(engine.BaseDir, "Cats", c1!.FileName)));
+    }
 }

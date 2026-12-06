@@ -890,6 +890,179 @@ public class MemeDataEngine(ConfigService _config)
                 await SaveCategoryMetadataAsync(dir, entry.meta);
     }
 
+    public async Task<BatchMoveResult> MoveBatchSpecsAsync(
+        IEnumerable<BatchMoveItemSpec> specs,
+        BatchMoveDuplicateSourcePolicy duplicatePolicy,
+        IProgress<BatchProgress>? progress = null,
+        Action<string>? onCategoryCreated = null)
+    {
+        var list = specs.ToList();
+        uint total = (uint)list.Count;
+        if (total == 0) return BatchMoveResult.Empty;
+
+        int moved = 0, overwritten = 0, skipped = 0, removedDuplicates = 0;
+        var removedSourceMemes = new List<MemeModel>();
+        long ioDone = 0;
+
+        var sourceMetas = new Dictionary<string, (CategoryMetadata meta, bool dirty)>(StringComparer.OrdinalIgnoreCase);
+
+        async Task<(CategoryMetadata meta, bool dirty)> GetSourceMetaAsync(string categoryDir)
+        {
+            if (sourceMetas.TryGetValue(categoryDir, out var existing))
+                return existing;
+            var loaded = (await LoadCategoryMetadataAsync(categoryDir), false);
+            sourceMetas[categoryDir] = loaded;
+            return loaded;
+        }
+
+        foreach (var group in list.GroupBy(s => SanitizeCategory(s.TargetCategory), StringComparer.OrdinalIgnoreCase))
+        {
+            var safeTarget = group.Key;
+            var targetDir = SafePath.CombineChildPath(_baseDir, safeTarget);
+            var targetMeta = await LoadCategoryMetadataAsync(targetDir);
+            bool targetDirty = false;
+            bool targetCreatedNotified = false;
+
+            uint targetMaxPriority = 0;
+            foreach (var entry in targetMeta.Items.Values)
+                if (entry.Priority > targetMaxPriority) targetMaxPriority = entry.Priority;
+
+            var existingByFile = _cache.GetCategoryFileMap(safeTarget);
+            var batchSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var spec in group)
+            {
+                var meme = spec.SourceMeme;
+                if (meme.Category.Equals(safeTarget, StringComparison.OrdinalIgnoreCase))
+                {
+                    skipped++;
+                    var d = (uint)Interlocked.Increment(ref ioDone);
+                    progress?.Report(new BatchProgress(d, total));
+                    continue;
+                }
+
+                var sourceDir = SafePath.CombineChildPath(_baseDir, SanitizeCategory(meme.Category));
+                var sourceEntry = await GetSourceMetaAsync(sourceDir);
+                var fileName = meme.FileName;
+                var destPath = Path.Combine(targetDir, fileName);
+
+                bool alreadyInBatch = !batchSeen.Add(fileName);
+                bool existsInTarget = alreadyInBatch
+                    || (existingByFile.TryGetValue(fileName, out var existing) && File.Exists(existing.LocalPath))
+                    || File.Exists(destPath);
+
+                if (existsInTarget)
+                {
+                    existingByFile.TryGetValue(fileName, out var targetExisting);
+                    if (spec.OverwriteDuplicate && targetExisting != null)
+                    {
+                        var newTitle = NormalizeMemeTitle(spec.Title);
+                        if (!string.IsNullOrWhiteSpace(newTitle) &&
+                            !newTitle.Equals(targetExisting.Title, StringComparison.Ordinal))
+                        {
+                            if (targetMeta.Items.TryGetValue(fileName, out var metaEntry))
+                                metaEntry.Title = newTitle;
+                            _cache.RenameMemeTitle(targetExisting, newTitle);
+                            targetDirty = true;
+                        }
+                        overwritten++;
+                    }
+                    else
+                    {
+                        skipped++;
+                    }
+
+                    if (duplicatePolicy == BatchMoveDuplicateSourcePolicy.RemoveSource)
+                    {
+                        try
+                        {
+                            if (File.Exists(meme.LocalPath))
+                                File.Delete(meme.LocalPath);
+                        }
+                        catch (Exception ex)
+                        {
+                            Logger.Log($"[Engine] 移动删除源重复文件失败 {meme.LocalPath}: {ex.Message}");
+                        }
+
+                        sourceEntry.meta.Items.Remove(fileName);
+                        sourceMetas[sourceDir] = (sourceEntry.meta, true);
+                        _cache.RemoveMeme(meme);
+                        removedDuplicates++;
+                        removedSourceMemes.Add(meme);
+                    }
+
+                    var d = (uint)Interlocked.Increment(ref ioDone);
+                    progress?.Report(new BatchProgress(d, total));
+                    continue;
+                }
+
+                bool dirExisted = Directory.Exists(targetDir);
+                if (!dirExisted)
+                {
+                    Directory.CreateDirectory(targetDir);
+                    if (!targetCreatedNotified)
+                    {
+                        targetCreatedNotified = true;
+                        onCategoryCreated?.Invoke(safeTarget);
+                    }
+                }
+
+                bool moveOk = false;
+                try
+                {
+                    if (File.Exists(meme.LocalPath))
+                        await EcoQos.RunAsync(() => File.Move(meme.LocalPath, destPath, overwrite: false));
+                    moveOk = true;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Log($"[Engine] 移动文件失败 {fileName}: {ex.Message}");
+                }
+
+                if (moveOk)
+                {
+                    sourceEntry.meta.Items.Remove(fileName);
+                    sourceMetas[sourceDir] = (sourceEntry.meta, true);
+
+                    var newTitle = NormalizeMemeTitle(spec.Title);
+                    if (!string.IsNullOrWhiteSpace(newTitle) &&
+                        !newTitle.Equals(meme.Title, StringComparison.Ordinal))
+                    {
+                        _cache.RenameMemeTitle(meme, newTitle);
+                    }
+
+                    targetMeta.Items[fileName] = new MemeMetaEntry
+                    {
+                        Title = meme.Title,
+                        Tags = meme.Tags,
+                        Priority = ++targetMaxPriority
+                    };
+                    targetDirty = true;
+
+                    _cache.MoveMeme(meme, safeTarget, destPath, targetMaxPriority);
+                    existingByFile[fileName] = meme;
+                    moved++;
+                    removedSourceMemes.Add(meme);
+                }
+
+                var done = (uint)Interlocked.Increment(ref ioDone);
+                progress?.Report(new BatchProgress(done, total));
+            }
+
+            if (targetDirty)
+            {
+                Directory.CreateDirectory(targetDir);
+                await SaveCategoryMetadataAsync(targetDir, targetMeta);
+            }
+        }
+
+        foreach (var (dir, entry) in sourceMetas)
+            if (entry.dirty)
+                await SaveCategoryMetadataAsync(dir, entry.meta);
+
+        return new BatchMoveResult(moved, overwritten, skipped, removedDuplicates, removedSourceMemes);
+    }
+
     private sealed record MovePlan(
         MemeModel Meme,
         MoveResult Result,

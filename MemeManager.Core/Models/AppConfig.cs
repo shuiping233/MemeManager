@@ -25,6 +25,13 @@ public enum ImportRenamePromptMode
     SingleAndBatch = 2
 }
 
+// 批量移动图片时，对目标分类已存在重复项的源分类副本处理策略
+public enum BatchMoveDuplicateSourcePolicy
+{
+    KeepSource = 0,
+    RemoveSource = 1
+}
+
 // Model 层不引用 WinUI，映射在 UI 层完成。
 public enum ImageStretchMode
 {
@@ -137,6 +144,9 @@ public record AppConfig
 
     // 导入图片（拖拽/粘贴/批量导入按钮）时重命名提示框的弹出时机（默认单张和多张均弹出）。
     public ImportRenamePromptMode ImportRenamePromptMode { get; set; } = ImportRenamePromptMode.SingleAndBatch;
+
+    // 批量移动图片时，对目标分类已存在重复项（无论跳过或覆盖标题）的源分类原图处理策略（默认保留原分类重复项）。
+    public BatchMoveDuplicateSourcePolicy BatchMoveDuplicatePolicy { get; set; } = BatchMoveDuplicateSourcePolicy.KeepSource;
 
     // OCR 文本后处理默认规则（如 RemoveSpaces / RemoveEnglishPunctuation / RemoveChinesePunctuation）。
     public Dictionary<string, OcrRuleConfig> OcrPostProcessRules { get; set; } = OcrTextPostProcessor.CreateDefaultRules();

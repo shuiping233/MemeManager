@@ -54,6 +54,26 @@ public sealed record BatchImportItemSpec(
     string Title,
     bool OverwriteDuplicate);
 
+public sealed record BatchMoveItemSpec(
+    MemeModel SourceMeme,
+    string TargetCategory,
+    string Title,
+    bool OverwriteDuplicate);
+
+public sealed record BatchMoveResult(
+    int Moved,
+    int Overwritten,
+    int Skipped,
+    int RemovedDuplicates,
+    IReadOnlyList<MemeModel> RemovedSourceMemes)
+{
+    public static BatchMoveResult Empty { get; } = new(0, 0, 0, 0, Array.Empty<MemeModel>());
+}
+
+public sealed record BatchMovePromptResult(
+    IReadOnlyList<BatchMoveItemSpec> Specs,
+    BatchMoveDuplicateSourcePolicy DuplicatePolicy);
+
 /// <summary>
 /// Core 业务服务向 UI 批量编排器请求的最小抽象接口。
 /// </summary>

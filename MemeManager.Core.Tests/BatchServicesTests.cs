@@ -87,6 +87,10 @@ public sealed class BatchServicesTests : IDisposable
         public int DeleteCompleteCount { get; private set; }
         public string? ConflictTarget { get; private set; }
         public List<(string src, string dst)> ConflictPairs { get; } = new();
+        public int PromptBatchMoveCalls { get; private set; }
+        public Func<IReadOnlyList<MemeModel>, string, BatchMovePromptResult?>? BatchMovePromptHandler { get; set; }
+        public List<MemeModel> RemovedFromSource { get; } = new();
+        public List<string> CreatedCategories { get; } = new();
 
         public Task<bool> ConfirmDeleteMemeAsync(string title) => Task.FromResult(ConfirmSingleResult);
         public Task<bool> ConfirmDeleteMemesAsync(int count) => Task.FromResult(ConfirmBatchResult);
@@ -96,6 +100,18 @@ public sealed class BatchServicesTests : IDisposable
             ConflictTarget = targetCategory;
             ConflictPairs.AddRange(pairs);
             return Task.CompletedTask;
+        }
+
+        public Task<BatchMovePromptResult?> PromptBatchMoveAsync(IReadOnlyList<MemeModel> memes, string defaultCategory)
+        {
+            PromptBatchMoveCalls++;
+            return Task.FromResult(BatchMovePromptHandler?.Invoke(memes, defaultCategory));
+        }
+
+        public void OnBatchMoveComplete(IReadOnlyList<MemeModel> removedFromSource, IReadOnlyList<string> createdCategories)
+        {
+            RemovedFromSource.AddRange(removedFromSource);
+            CreatedCategories.AddRange(createdCategories);
         }
 
         public void OnDeleteComplete() => DeleteCompleteCount++;
@@ -254,5 +270,44 @@ public sealed class BatchServicesTests : IDisposable
         Assert.Equal(BatchOperationKind.Export, runner.LastKind);
         Assert.Equal(0, ui.WriteBusyCount);
         Assert.True(File.Exists(Path.Combine(exportDir, meme!.FileName)));
+    }
+
+    [Fact]
+    public async Task MemeOperationService_MoveMemesAsync_BatchPromptsAndAppliesSourcePolicy()
+    {
+        await _engine.InitializeAsync();
+        var (src1, _) = await _engine.ImportMemeAsync(CreateSourceImage("m1.png", 1, 2), "Cats", "DupTitle");
+        var (src2, _) = await _engine.ImportMemeAsync(CreateSourceImage("m2.png", 3, 4), "Cats", "NewTitle");
+        var (dstDup, _) = await _engine.ImportMemeAsync(CreateSourceImage("d1.png", 1, 2), "Dogs", "OldDogTitle");
+        Assert.NotNull(src1);
+        Assert.NotNull(src2);
+        Assert.NotNull(dstDup);
+
+        var runner = new FakeBatchRunner();
+        var ui = new FakeOperationUi
+        {
+            BatchMovePromptHandler = (memes, target) => new BatchMovePromptResult(
+                new[]
+                {
+                    new BatchMoveItemSpec(memes[0], target, "UpdatedDogTitle", OverwriteDuplicate: true),
+                    new BatchMoveItemSpec(memes[1], target, "MovedNewTitle", OverwriteDuplicate: false),
+                },
+                BatchMoveDuplicateSourcePolicy.KeepSource)
+        };
+        var service = new MemeOperationService(_engine, runner, ui);
+
+        // 全部已在目标分类时直接跳过，不弹窗
+        await service.MoveMemesAsync([dstDup!], "Dogs");
+        Assert.Equal(0, ui.PromptBatchMoveCalls);
+
+        await service.MoveMemesAsync([src1!, src2!], "Dogs");
+        Assert.Equal(1, ui.PromptBatchMoveCalls);
+        Assert.Equal(1, runner.RunCalls);
+        Assert.Equal("UpdatedDogTitle", dstDup!.Title);
+        Assert.Single(_engine.GetMemes("Cats"));
+        Assert.Equal(src1!.Hash, _engine.GetMemes("Cats")[0].Hash);
+        Assert.Equal(2, _engine.GetMemes("Dogs").Count);
+        Assert.Single(ui.RemovedFromSource);
+        Assert.Equal(src2!.Hash, ui.RemovedFromSource[0].Hash);
     }
 }
