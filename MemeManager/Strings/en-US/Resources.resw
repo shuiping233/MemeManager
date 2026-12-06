@@ -919,4 +919,16 @@ Reverted to the previous valid path.</value>
   <data name="BatchMove_PolicyRemoveSource.Text" xml:space="preserve">
     <value>Remove duplicates from source</value>
   </data>
+  <data name="BatchImport_RemoveItemToolTip.Content" xml:space="preserve">
+    <value>Remove this item</value>
+  </data>
+  <data name="BatchImport_RemoveItemMenu.Text" xml:space="preserve">
+    <value>Remove this item</value>
+  </data>
+  <data name="BatchImport_OverwriteToolTip.Content" xml:space="preserve">
+    <value>Overwrite the existing image's title</value>
+  </data>
+  <data name="BatchImport_SkipToolTip.Content" xml:space="preserve">
+    <value>Keep the existing image's title</value>
+  </data>
 </root>

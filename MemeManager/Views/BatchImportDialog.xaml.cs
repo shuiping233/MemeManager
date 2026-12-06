@@ -518,6 +518,12 @@ public sealed partial class BatchImportDialog : UserControl
         }
     }
 
+    private void ItemRow_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (IsInteractiveControlSource(args.OriginalSource as DependencyObject))
+            args.Handled = true;
+    }
+
     private bool IsInteractiveControlSource(DependencyObject? node)
     {
         while (node != null && !ReferenceEquals(node, BackdropGrid) && !ReferenceEquals(node, this))

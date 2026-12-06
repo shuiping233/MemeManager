@@ -275,7 +275,18 @@
                                 <DataTemplate x:DataType="vm:BatchImportItemViewModel">
                                     <Grid ColumnSpacing="8" Padding="4"
                                           Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                          CornerRadius="6">
+                                          CornerRadius="6"
+                                          ContextRequested="ItemRow_ContextRequested">
+                                        <Grid.ContextFlyout>
+                                            <MenuFlyout>
+                                                <MenuFlyoutItem l:Uids.Uid="BatchImport_RemoveItemMenu"
+                                                                Click="RemoveItem_Click">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <SymbolIcon Symbol="Delete"/>
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                            </MenuFlyout>
+                                        </Grid.ContextFlyout>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="24"/>
                                             <ColumnDefinition Width="64"/>
@@ -337,15 +348,26 @@
                                         <RadioButton Grid.Column="5" l:Uids.Uid="BatchImport_Overwrite"
                                                      GroupName="{x:Bind RowId}" MinWidth="0"
                                                      VerticalAlignment="Center"
-                                                     IsChecked="{x:Bind OverwriteDuplicate, Mode=TwoWay}"/>
+                                                     IsChecked="{x:Bind OverwriteDuplicate, Mode=TwoWay}">
+                                            <ToolTipService.ToolTip>
+                                                <ToolTip l:Uids.Uid="BatchImport_OverwriteToolTip"/>
+                                            </ToolTipService.ToolTip>
+                                        </RadioButton>
                                         <RadioButton Grid.Column="6" l:Uids.Uid="BatchImport_Skip"
                                                      GroupName="{x:Bind RowId}" MinWidth="0"
                                                      VerticalAlignment="Center"
-                                                     IsChecked="{x:Bind SkipDuplicate, Mode=TwoWay}"/>
+                                                     IsChecked="{x:Bind SkipDuplicate, Mode=TwoWay}">
+                                            <ToolTipService.ToolTip>
+                                                <ToolTip l:Uids.Uid="BatchImport_SkipToolTip"/>
+                                            </ToolTipService.ToolTip>
+                                        </RadioButton>
                                         <Button Grid.Column="7" VerticalAlignment="Center"
                                                 HorizontalAlignment="Center"
                                                 Background="Transparent" BorderThickness="0"
                                                 Padding="6,6" Click="RemoveItem_Click">
+                                            <ToolTipService.ToolTip>
+                                                <ToolTip l:Uids.Uid="BatchImport_RemoveItemToolTip"/>
+                                            </ToolTipService.ToolTip>
                                             <FontIcon Glyph="&#xE711;" FontSize="15"/>
                                         </Button>
                                     </Grid>
@@ -405,7 +427,18 @@
                                 <DataTemplate x:DataType="vm:BatchImportItemViewModel">
                                     <Grid ColumnSpacing="8" Padding="4"
                                           Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                          CornerRadius="6">
+                                          CornerRadius="6"
+                                          ContextRequested="ItemRow_ContextRequested">
+                                        <Grid.ContextFlyout>
+                                            <MenuFlyout>
+                                                <MenuFlyoutItem l:Uids.Uid="BatchImport_RemoveItemMenu"
+                                                                Click="RemoveItem_Click">
+                                                    <MenuFlyoutItem.Icon>
+                                                        <SymbolIcon Symbol="Delete"/>
+                                                    </MenuFlyoutItem.Icon>
+                                                </MenuFlyoutItem>
+                                            </MenuFlyout>
+                                        </Grid.ContextFlyout>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="24"/>
                                             <ColumnDefinition Width="64"/>
@@ -456,6 +489,9 @@
                                                 HorizontalAlignment="Center"
                                                 Background="Transparent" BorderThickness="0"
                                                 Padding="6,6" Click="RemoveItem_Click">
+                                            <ToolTipService.ToolTip>
+                                                <ToolTip l:Uids.Uid="BatchImport_RemoveItemToolTip"/>
+                                            </ToolTipService.ToolTip>
                                             <FontIcon Glyph="&#xE711;" FontSize="15"/>
                                         </Button>
                                     </Grid>
