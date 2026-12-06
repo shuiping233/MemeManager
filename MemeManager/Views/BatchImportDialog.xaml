@@ -75,7 +75,7 @@
             </Border.RenderTransform>
             <Grid x:Name="RootGrid"
                   MinWidth="{x:Bind DialogMinWidth}"
-                  RowSpacing="8">
+                  RowSpacing="4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -214,7 +214,8 @@
                 <Grid x:Name="ListContainerGrid"
                       Grid.Row="2"
                       MinHeight="{x:Bind DialogListMinHeight}"
-                      Visibility="{x:Bind ViewModel.IsReady, Mode=OneWay}">
+                      Visibility="{x:Bind ViewModel.IsReady, Mode=OneWay}"
+                      RowSpacing="4">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
@@ -224,7 +225,6 @@
                     <Expander Grid.Row="0" HorizontalAlignment="Stretch"
                               HorizontalContentAlignment="Stretch"
                               Padding="4"
-                              Margin="0,0,0,6"
                               IsExpanded="{x:Bind ViewModel.IsDuplicateGroupExpanded, Mode=TwoWay}"
                               Visibility="{x:Bind ViewModel.HasDuplicateItems, Mode=OneWay}">
                         <Expander.Header>
