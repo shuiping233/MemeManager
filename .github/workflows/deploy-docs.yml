@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'docs/wiki/**'
-      - '.github/workflows/deploy-docs.yml'
+      - "docs/wiki/**"
+      - ".github/workflows/deploy-docs.yml"
   workflow_dispatch:
 
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - name: Set up Vite+ (vp)
         uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: '22'
+          node-version: "22"
           run-install: false
 
       - name: Install dependencies
@@ -28,25 +28,14 @@ jobs:
         working-directory: docs/wiki
         run: vp run build
 
-      - name: Package upy bundle
-        run: |
-          mkdir -p upy_pkg
-          cp -r docs/wiki/dist upy_pkg/dist
-          cat <<EOF > upy_pkg/upy.yaml
-          name: mememanager-docs
-          version: v0.0.${{ github.run_number }}
-          type: static
-          EOF
-          (cd upy_pkg && zip -r ../bundle.zip .)
-
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: docs-bundle
-          path: bundle.zip
+          path: docs/wiki/dist/
           retention-days: 1
 
-      - name: Trigger upy Webhook
+      - name: Trigger Webhook
         env:
           UPY_WEBHOOK_URL: ${{ vars.UPY_WEBHOOK_URL }}
           UPY_WEBHOOK_SECRET: ${{ secrets.UPY_WEBHOOK_SECRET }}
