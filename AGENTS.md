@@ -3,7 +3,7 @@
 ## 全局指令
 
 尽量减少代码中的注释数量，保持严格的最低限度，请保证代码本身表达意图而不是注释。几乎不应添加任何注释，除非是在非平凡的代码、参数不自明的函数定义、以及类定义及其成员上。
-如果你发现了某些非直觉的当前仓库代码无法表示的bug或者框架性问题, 允许留下注释并指明资料地址url, 若没有外部资料路径, 则注释可以引用 docs/xxx 的文档, 并将详细注意事项和情况在docs/ 形成文档, 而不是直接塞一大坨注释进代码上下文附近
+如果你发现了某些非直觉的当前仓库代码无法表示的bug或者框架性问题, 允许留下注释并指明资料地址url, 若没有外部资料路径, 则注释可以引用 docs/dev/xxx 的文档, 并将详细注意事项和情况在docs/dev/ 形成文档, 而不是直接塞一大坨注释进代码上下文附近
 
 除非注释与你正在修改的内容直接相关，否则不要删除已有注释。
 若注释和代码实际表现不一致, 请立刻提出并提供注释修改请求和具体注释修改内容
@@ -37,18 +37,18 @@
 
 ## 其余详细细节件
 
-- 推荐用 `WeakReferenceMessenger` 单向消息做跨组件（VM↔Page、跨窗口/控件）能力调用与状态广播，判据与纪律见 `docs/vm-to-page.md`。
+- 推荐用 `WeakReferenceMessenger` 单向消息做跨组件（VM↔Page、跨窗口/控件）能力调用与状态广播，判据与纪律见 `docs/dev/vm-to-page.md`。
 
 - i18n (见 `MemeManager/Strings/README.zh-CN.md`（中文）/ `MemeManager/Strings/README.md`（English）)
 
-- XAML 绑定（详见 `docs/xaml-binding.md`）
+- XAML 绑定（详见 `docs/dev/xaml-binding.md`）
 
-- RelayCommand（详见 `docs/relay-command.md`）
+- RelayCommand（详见 `docs/dev/relay-command.md`）
 
-- VM → Page（详见 `docs/vm-to-page.md`）
+- VM → Page（详见 `docs/dev/vm-to-page.md`）
 
-- 项级操作与 UI 生命周期（详见 `docs/item-vm-and-lifecycle.md`）
+- 项级操作与 UI 生命周期（详见 `docs/dev/item-vm-and-lifecycle.md`）
 
-- 依赖注入（详见 `docs/di.md`）
+- 依赖注入（详见 `docs/dev/di.md`）
 
-- 重型 UI（详见 `docs/heavy-ui.md`）
+- 重型 UI（详见 `docs/dev/heavy-ui.md`）

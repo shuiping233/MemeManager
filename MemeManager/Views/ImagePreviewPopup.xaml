@@ -6,7 +6,7 @@
     <UserControl.Resources>
         <!-- 悬停预览浮窗的淡入/淡出必须留在 XAML：运行时构造 Storyboard 再 Children.Add 会触发
              CsWinRT 动态生成委托（Reflection.Emit），环境里 System.Reflection.Emit 不可用时会直接崩，
-             详见 docs/preview-fade-storyboard.md。 -->
+             详见 docs/dev/preview-fade-storyboard.md。 -->
         <Storyboard x:Key="PreviewFadeInStoryboard">
             <DoubleAnimation Storyboard.TargetName="PreviewBorder"
                              Storyboard.TargetProperty="Opacity"
