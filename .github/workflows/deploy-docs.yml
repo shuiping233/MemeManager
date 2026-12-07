@@ -40,6 +40,7 @@ jobs:
           UPY_WEBHOOK_URL: ${{ vars.UPY_WEBHOOK_URL }}
           UPY_WEBHOOK_SECRET: ${{ secrets.UPY_WEBHOOK_SECRET }}
         run: |
+          sleep 5
           payload='{"target":"local","force":true}'
           sig=$(printf %s "$payload" | openssl dgst -sha256 -hmac "$UPY_WEBHOOK_SECRET" | sed 's/^.* //')
           curl -fsS -X POST "$UPY_WEBHOOK_URL" \
