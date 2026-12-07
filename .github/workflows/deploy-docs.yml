@@ -1,0 +1,59 @@
+name: Deploy Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/wiki/**'
+      - '.github/workflows/deploy-docs.yml'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Vite+ (vp)
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: '22'
+          run-install: false
+
+      - name: Install dependencies
+        working-directory: docs/wiki
+        run: vp install
+
+      - name: Build Rspress docs
+        working-directory: docs/wiki
+        run: vp run build
+
+      - name: Package upy bundle
+        run: |
+          mkdir -p upy_pkg
+          cp -r docs/wiki/dist upy_pkg/dist
+          cat <<EOF > upy_pkg/upy.yaml
+          name: mememanager-docs
+          version: v0.0.${{ github.run_number }}
+          type: static
+          EOF
+          (cd upy_pkg && zip -r ../bundle.zip .)
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-bundle
+          path: bundle.zip
+          retention-days: 1
+
+      - name: Trigger upy Webhook
+        env:
+          UPY_WEBHOOK_URL: ${{ vars.UPY_WEBHOOK_URL }}
+          UPY_WEBHOOK_SECRET: ${{ secrets.UPY_WEBHOOK_SECRET }}
+        run: |
+          payload='{"target":"local","force":true}'
+          sig=$(printf %s "$payload" | openssl dgst -sha256 -hmac "$UPY_WEBHOOK_SECRET" | sed 's/^.* //')
+          curl -fsS -X POST "$UPY_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Hub-Signature-256: sha256=$sig" \
+            -d "$payload"
