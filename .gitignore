@@ -68,3 +68,8 @@ release-body.md
 
 .reasonix
 __pycache__
+
+# Rspress docs site
+docs/wiki/node_modules/
+docs/wiki/dist/
+docs/wiki/.rspress/

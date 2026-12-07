@@ -1,0 +1,26 @@
+/* Center the hero icon cleanly above the MemeManager title */
+section > div > div > div > .max-w-6xl.min-h-\[50vh\] {
+  flex-direction: column !important;
+  align-items: center !important;
+}
+
+section > div > div > div > .max-w-6xl.min-h-\[50vh\] > div:first-child {
+  order: 2 !important;
+}
+
+section > div > div > div > .max-w-6xl.min-h-\[50vh\] > div:last-child {
+  order: 1 !important;
+  margin: 0 auto 1.25rem !important;
+}
+
+.rspress-home-hero-image {
+  display: flex !important;
+  justify-content: center;
+}
+
+.rspress-home-hero-image img {
+  width: 108px !important;
+  height: 108px !important;
+  object-fit: contain;
+  margin: 0 auto;
+}
