@@ -96,6 +96,8 @@ In edit mode you can select multiple images and move or delete them in batches.
 - **Category search**: filters only the normal category list on the left; it does not affect **All Memes** or the image grid. Press `Ctrl`+`Shift`+`F` to focus it (left `Shift`).
 - Renaming an image only changes the `Title` in metadata, not the file name on disk. Search and preview both use `Title`.
 
+![Fuzzy search and hover preview](/images/image-fuzzy-search.webp)
+
 ## Tray and single instance
 
 - Closing the main window hides it to the system tray; the app keeps running

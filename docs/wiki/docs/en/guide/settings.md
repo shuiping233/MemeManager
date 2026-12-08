@@ -59,4 +59,6 @@ Imported images and logs are stored in the data directory selected by **Meme sto
 
 ## UI reference
 
-![Settings page](/images/image-settings-1.png)
+![Full settings page](/images/image-settings-all.png)
+
+The screenshot shows the layout only; actual toggle states depend on your configuration.

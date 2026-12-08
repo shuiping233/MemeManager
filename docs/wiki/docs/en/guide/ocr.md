@@ -6,9 +6,9 @@ MemeManager includes local OCR powered by [Sdcb.SimdPaddleOCR](https://github.co
 
 - Automatically recognize text and fill in the name when a single image is imported and the rename dialog appears
 - Click **OCR and fill** in the rename dialog
-- Click **OCR selected** in the batch import window, or **OCR** on an individual image
+- Click **OCR selected** in the batch import, batch rename, or batch move window, or **OCR** on an individual image
 
-**Use OCR automatically when importing images** is enabled by default. If you turn it off, you can still trigger OCR manually in the rename or batch import dialogs.
+**Use OCR automatically when importing images** is enabled by default. If you turn it off, you can still trigger OCR manually in the rename or batch dialogs.
 
 ## Tips
 

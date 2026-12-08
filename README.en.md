@@ -13,14 +13,25 @@ A high-performance tool for managing and using your meme/sticker collection, bui
 
 </div>
 
-![main-window.avif](image/main-window.avif)  
-![800-image-import.avif](image/800-image-import.avif)  
-![drag-action.avif](image/drag-action.avif)  
-![image-main-window.webp](image/image-main-window.webp)  
-![image-edit-mode.webp](image/image-edit-mode.webp)  
-![image-settings-1.png](image/image-settings-1.png)  
-![image-settings-2.png](image/image-settings-2.png)  
-![mini-mode.png](image/mini-mode.png)  
+![Main window](image/image-main-window.webp)
+
+![Fuzzy search and hover preview](image/image-fuzzy-search.webp)
+
+![Dragging images in from File Explorer](image/800-image-import.avif)
+
+![Dragging an image to send it](image/drag-action.avif)
+
+![Edit mode](image/image-edit-mode.webp)
+
+![Batch import window](image/image-batch-import.webp)
+
+![Batch rename window](image/image-batch-rename.webp)
+
+![Batch move window](image/image-batch-move.webp)
+
+<img src="image/image-settings-all.png" alt="Settings" width="400" />
+
+![Mini mode](image/mini-mode.png)
 
 ## Features
 
@@ -30,7 +41,7 @@ A high-performance tool for managing and using your meme/sticker collection, bui
 - **Minimal background footprint**: The main window releases most controls when closed, and resident background threads consume zero CPU/GPU resources. After the window is hidden, the "Background memory reclamation" strategy (configurable in Settings) waits briefly and performs a forced GC + working set trim—in measurements, background private working set can be reduced to single-digit MB and managed heap to ~3–4 MB, while the remaining ~140 MB commit size belongs to the WinUI 3 / Windows App SDK framework baseline.
 - **Keyboard shortcut support**: As many common Windows shortcuts as possible are supported, aiming to provide a Windows Explorer-style shortcut experience. See [Keyboard Shortcuts](#keyboard-shortcuts) below for details.
 - **Mini mode**: A `334x117` mini window that takes little screen space while still offering basic importing and usage of memes. See [Mini Mode](#mini-mode) below for details.
-- **Batch & single-image OCR**: Powered by `Sdcb.SimdPaddleOCR` (`ChineseV6Tiny`), supporting automatic text recognition and naming on single/batch import with configurable post-processing rules (spaces, English/Chinese punctuation, English letters, and digits). CPU overhead is minimal, with measured throughput of 25–30 images/sec and only ~200 MB of extra working set memory while the model is active.
+- **Batch & single-image OCR**: Powered by `Sdcb.SimdPaddleOCR` (`ChineseV6Tiny`), supporting automatic recognition on single-image import, manual OCR in the rename dialog, and batch OCR in the batch import/rename/move dialogs, with configurable post-processing rules (spaces, English/Chinese punctuation, English letters, and digits). CPU overhead is minimal, with measured throughput of 25–30 images/sec and only ~200 MB of extra working set memory while the model is active.
 
 ## User Guide
 
@@ -82,7 +93,7 @@ In edit mode you can multi-select images to operate on, and drag & drop is still
 
 After multi-selecting, you can also drag the selected images directly onto a category in the left bar to move the whole batch to a new category.
 
-In edit mode, the bottom shows `Select all`, `Batch import`, `Batch export`, `Batch rename`, `Batch move`, and `Delete` buttons — their functions are exactly as named.
+In edit mode, the bottom shows `Select all`, `Batch import`, `Batch export`, `Batch rename`, `Batch move`, and `Delete` buttons — their functions are exactly as named. Batch import, batch rename, and batch move open a batch dialog that groups items into duplicates and new items; you can rename each item, run OCR, choose a category for import/move, and overwrite or skip duplicates.
 
 Edit mode supports `Ctrl` to invert selection and `Shift` for batch multi-select. You can enable or disable `Explorer-style multi-select mode` in Settings to change the multi-select behavior.
 
@@ -90,7 +101,7 @@ You can also use `Ctrl`+`A` to select all or invert all images.
 
 ### Search Box
 
-Performs a fuzzy search on the image `Title`, limited to the current category. Use the `Ctrl`+`F` shortcut to focus the search box quickly.
+Performs a fuzzy search on the image `Title`, limited to the current category, and supports Chinese pinyin and initials. Use the `Ctrl`+`F` shortcut to focus the search box quickly.
 
 The category search box works the same way: it fuzzy-matches category names and only filters the ordinary category list on the left (the "All Memes" item and the image grid are unaffected). Use the `Ctrl`+`Shift`+`F` shortcut to focus it quickly (left `Shift` only).
 

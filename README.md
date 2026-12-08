@@ -15,14 +15,25 @@
 
 </div>
 
-![main-window.avif](image/main-window.avif)  
-![800-image-import.avif](image/800-image-import.avif)  
-![drag-action.avif](image/drag-action.avif)  
-![image-main-window.webp](image/image-main-window.webp)  
-![image-edit-mode.webp](image/image-edit-mode.webp)  
-![image-settings-1.png](image/image-settings-1.png)  
-![image-settings-2.png](image/image-settings-2.png)  
-![mini-mode.png](image/mini-mode.png)  
+![主界面](image/image-main-window.webp)
+
+![模糊搜索与悬停预览](image/image-fuzzy-search.webp)
+
+![从资源管理器批量拖入](image/800-image-import.avif)
+
+![拖拽发送](image/drag-action.avif)
+
+![编辑模式](image/image-edit-mode.webp)
+
+![批量导入窗口](image/image-batch-import.webp)
+
+![批量重命名窗口](image/image-batch-rename.webp)
+
+![批量移动窗口](image/image-batch-move.webp)
+
+<img src="image/image-settings-all.png" alt="设置页" width="400" />
+
+![Mini 模式](image/mini-mode.png)
 
 ## 功能特性
 
@@ -32,7 +43,7 @@
 - **尽可能小的后台占用**: 主窗口关闭后释放大部分控件, 常驻后台线程绝不占用一丁点 CPU 和 GPU 性能; 关闭后由「后台内存回收策略」（设置页可关闭）延迟做一次强制 GC + 工作集裁剪 —— 实测后台专用工作集可压到个位数 MB、托管堆约 3~4MB, 剩余约 140MB 提交内存属 WinUI3 / Windows App SDK 框架基线
 - **快捷键支持**: 已经尽可能多的支持windows常用快捷键, 目标是能提供windows资源管理器风格的快捷键体验, 具体请参见下文 [快捷键](#快捷键) 的详细描述
 - **Mini模式**: `334x117`的mini小窗口, 既不会占用过多屏幕空间, 也能拥有基础的导入和使用表情包的操作体验, 具体请见下文 [Mini模式](#Mini模式) 的详细描述
-- **支持图片批量OCR能力**: 基于 Sdcb.SimdPaddleOCR（ChineseV6Tiny）实现, 支持单图/批量导入自动识别命名, 并提供多种可配置的文本后处理策略（空格、中英文标点、英文字母、数字）, OCR实际CPU性能消耗极低, 实测有25-30张/秒的识别速度, 模型运行时仅多占用200MB工作集内存
+- **支持图片批量OCR能力**: 基于 Sdcb.SimdPaddleOCR（ChineseV6Tiny）实现, 支持单图导入自动识别命名、重命名窗口手动 OCR，以及批量导入/重命名/移动窗口的批量 OCR, 并提供多种可配置的文本后处理策略（空格、中英文标点、英文字母、数字）, OCR实际CPU性能消耗极低, 实测有25-30张/秒的识别速度, 模型运行时仅多占用200MB工作集内存
 
 ## 使用指南
 
@@ -96,6 +107,8 @@
 
 进入编辑模式后, 下方会出现 `全选`, `批量导入`, `批量导出`, `批量重命名`, `批量移动`, `删除` 按钮, 功能就如字面意思此啰嗦了
 
+批量导入、批量重命名和批量移动会打开批量操作弹窗，按「重复项 / 新增项」分组，支持逐张改名、OCR，以及导入/移动时的分类选择；重复项可以选择覆盖或跳过。
+
 编辑模式支持`Ctrl`反选和`Shift`批量多选, 可以在设置页面中打开或关闭`资源管理器风格多选操作模式`来改变多选操作模式
 
 也可以使用`Ctrl`+`A`全选和全反选图片
@@ -104,7 +117,7 @@
 
 ### 搜索表情输入框
 
-根据图片的`Title`进行模糊查询, 是只查询当前分类的图片`Title`
+根据图片的`Title`进行模糊查询, 只查询当前分类的图片`Title`, 支持中文拼音和首字母
 可以使用`Ctrl`+`F`快捷键来快速使用搜索框
 
 分类搜索框同理, 根据分类名进行模糊查询, 只过滤左侧普通分类栏(不影响"全部表情"与右侧表情网格)

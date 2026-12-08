@@ -48,7 +48,17 @@ In edit mode, a bar appears at the bottom:
 
 `Delete` deletes the selected images; it does nothing when nothing is selected. `F2` runs batch rename on the selected images.
 
-Batch rename only changes the `Title` in metadata, not the file name on disk.
+### Batch import
+
+![Batch import window](/images/image-batch-import.webp)
+
+The batch import window groups items into duplicates and new items. You can edit each name, choose a target category, run OCR, and choose whether to overwrite or skip duplicates.
+
+### Batch rename
+
+![Batch rename window](/images/image-batch-rename.webp)
+
+Batch rename supports per-image renaming and OCR. It only changes the `Title` in metadata, not the file name on disk.
 
 ## Drag and drop
 
@@ -60,6 +70,10 @@ Edit mode supports the full drag and drop workflow:
 - Categories themselves can be dragged to reorder
 
 ## Batch move and duplicates
+
+![Batch move window](/images/image-batch-move.webp)
+
+Batch move moves selected images to a target category. Its dialog groups items into duplicates and new items and supports per-image renaming, OCR, category selection, and move policy.
 
 If the target category already contains the same image, the batch move dialog lets you choose:
 

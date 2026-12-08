@@ -59,4 +59,6 @@
 
 ## 界面参考
 
-![设置页](/images/image-settings-1.png)
+![设置页全貌](/images/image-settings-all.png)
+
+截图仅展示设置页布局，具体开关状态以当前配置为准。

@@ -33,8 +33,18 @@ section > div > div > div > .max-w-6xl.min-h-\[50vh\] > div:last-child {
   max-width: min(620px, 100%);
 }
 
-.rspress-doc img[src$="image-settings-1.png"] {
-  max-width: min(400px, 100%);
+.rspress-doc img[src$="image-settings-all.png"] {
+  max-width: min(560px, 100%);
+}
+
+.rspress-doc img[src$="image-fuzzy-search.webp"],
+.rspress-doc img[src$="image-batch-import.webp"],
+.rspress-doc img[src$="image-batch-rename.webp"] {
+  max-width: min(620px, 100%);
+}
+
+.rspress-doc img[src$="image-batch-move.webp"] {
+  max-width: min(680px, 100%);
 }
 
 .rspress-doc img[src$="800-image-import.avif"],
