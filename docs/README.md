@@ -36,7 +36,7 @@
 ```bash
 cd docs/wiki
 vp i        # 等同 vp install
-vp dev
+vp run dev
 ```
 
 没有安装 Vite+ 时，可用 pnpm 等价命令：
@@ -47,6 +47,6 @@ pnpm install
 pnpm dev
 ```
 
-常用命令对照：`vp i` / `pnpm install`、`vp dev` / `pnpm dev`、`vp build` / `pnpm build`、`vp preview` / `pnpm preview`。
+常用命令对照：`vp i` / `pnpm install`、`vp run dev` / `pnpm dev`、`vp run build` / `pnpm build`、`vp run preview` / `pnpm preview`。
 
 wiki 使用仓库根目录 `image` 中的截图，通过 `docs/wiki/docs/public/images` 这个 git symlink 暴露为 `/images/<文件名>`。

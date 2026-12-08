@@ -34,19 +34,19 @@ The documentation site lives in `docs/wiki` and is built with Rspress. [Vite+](h
 ```bash
 cd docs/wiki
 vp i
-vp dev
+vp run dev
 ```
 
 Build the static site:
 
 ```bash
-vp build
+vp run build
 ```
 
 Preview the production build:
 
 ```bash
-vp preview
+vp run preview
 ```
 
 If Vite+ is not available, use the equivalent pnpm commands: `pnpm install`, `pnpm dev`, `pnpm build`, `pnpm preview`.

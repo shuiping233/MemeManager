@@ -34,19 +34,19 @@
 ```bash
 cd docs/wiki
 vp i
-vp dev
+vp run dev
 ```
 
 构建静态站点：
 
 ```bash
-vp build
+vp run build
 ```
 
 预览生产构建：
 
 ```bash
-vp preview
+vp run preview
 ```
 
 如果本机没有 Vite+，可以使用 pnpm 等价命令：`pnpm install`、`pnpm dev`、`pnpm build`、`pnpm preview`。
