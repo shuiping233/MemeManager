@@ -24,3 +24,20 @@ section > div > div > div > .max-w-6xl.min-h-\[50vh\] > div:last-child {
   object-fit: contain;
   margin: 0 auto;
 }
+
+.rspress-doc img[src$="image-main-window.webp"] {
+  max-width: min(560px, 100%);
+}
+
+.rspress-doc img[src$="image-edit-mode.webp"] {
+  max-width: min(620px, 100%);
+}
+
+.rspress-doc img[src$="image-settings-1.png"] {
+  max-width: min(400px, 100%);
+}
+
+.rspress-doc img[src$="800-image-import.avif"],
+.rspress-doc img[src$="drag-action.avif"] {
+  max-width: min(720px, 100%);
+}

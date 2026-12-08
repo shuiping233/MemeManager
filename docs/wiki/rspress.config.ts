@@ -64,6 +64,57 @@ export default defineConfig({
                   text: '快速上手',
                   link: '/guide/getting-started',
                 },
+                {
+                  text: '主界面与基础操作',
+                  link: '/guide/basics',
+                },
+              ],
+            },
+            {
+              text: '功能详解',
+              items: [
+                {
+                  text: '编辑模式与批量操作',
+                  link: '/guide/edit-mode',
+                },
+                {
+                  text: 'OCR 自动命名',
+                  link: '/guide/ocr',
+                },
+                {
+                  text: 'Mini 模式',
+                  link: '/guide/mini-mode',
+                },
+                {
+                  text: '快捷键',
+                  link: '/guide/shortcuts',
+                },
+              ],
+            },
+            {
+              text: '配置与数据',
+              items: [
+                {
+                  text: '设置',
+                  link: '/guide/settings',
+                },
+                {
+                  text: '数据目录与备份',
+                  link: '/guide/data',
+                },
+                {
+                  text: '常见问题',
+                  link: '/guide/faq',
+                },
+              ],
+            },
+            {
+              text: '开发',
+              items: [
+                {
+                  text: '从源码构建',
+                  link: '/guide/build',
+                },
               ],
             },
           ],
@@ -99,6 +150,57 @@ export default defineConfig({
                 {
                   text: 'Quick Start',
                   link: '/en/guide/getting-started',
+                },
+                {
+                  text: 'Main Window & Basics',
+                  link: '/en/guide/basics',
+                },
+              ],
+            },
+            {
+              text: 'Features',
+              items: [
+                {
+                  text: 'Edit Mode & Batch Actions',
+                  link: '/en/guide/edit-mode',
+                },
+                {
+                  text: 'OCR Naming',
+                  link: '/en/guide/ocr',
+                },
+                {
+                  text: 'Mini Mode',
+                  link: '/en/guide/mini-mode',
+                },
+                {
+                  text: 'Keyboard Shortcuts',
+                  link: '/en/guide/shortcuts',
+                },
+              ],
+            },
+            {
+              text: 'Settings & Data',
+              items: [
+                {
+                  text: 'Settings',
+                  link: '/en/guide/settings',
+                },
+                {
+                  text: 'Data & Backup',
+                  link: '/en/guide/data',
+                },
+                {
+                  text: 'FAQ',
+                  link: '/en/guide/faq',
+                },
+              ],
+            },
+            {
+              text: 'Development',
+              items: [
+                {
+                  text: 'Build from Source',
+                  link: '/en/guide/build',
                 },
               ],
             },
