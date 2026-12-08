@@ -34,6 +34,8 @@ A high-performance tool for managing and using your meme/sticker collection, bui
 
 ## User Guide
 
+> Full online documentation: <https://mmm.hxshy233.download/>
+
 ### First Install
 
 1. Visit the [GitHub Release](https://github.com/shuiping233/MemeManager/releases) or the [CNB Release](https://cnb.cool/shuiping233/MemeManager/-/releases) page of this repository and download the latest build. The archive with `runtime` in its name bundles both the .NET runtime and [Windows App Runtime], so it runs right after extraction; the archive without `runtime` is smaller, but requires the runtimes listed below so the app can reuse the ones already present on your system.
@@ -104,7 +106,7 @@ All configuration is saved in `%LOCALAPPDATA%/MemeManager/config.json`. Imported
 
 ## Keyboard Shortcuts
 
-- Global summon shortcut: default `Ctrl`+`Shift`+`.`, customizable to other shortcuts.
+- Global summon shortcut: default `Ctrl`+`Alt`+`.`, customizable to other shortcuts.
 
 - In-main-window shortcuts:
   - `Ctrl`+`F` : focus search box

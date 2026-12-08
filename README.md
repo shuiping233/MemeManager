@@ -36,6 +36,8 @@
 
 ## 使用指南
 
+> 更完整的在线文档：<https://mmm.hxshy233.download/>
+
 ### 初次安装
 
 1. 访问本仓库的 [Github Release](https://github.com/shuiping233/MemeManager/releases) 或 [CNB仓库Release](https://cnb.cool/shuiping233/MemeManager/-/releases) 页面下载最新版本的构建产物, 带`runtime`字样的压缩包中已内置 .NET 运行时和 [Windows App runtime], 解压即可直接运行; 不带`runtime`的安装包体积更小, 但需要系统已安装下文列出的运行时, 以便软件复用系统已有的运行时
@@ -121,7 +123,7 @@
 
 ## 快捷键
 
-- 全局呼出快捷键 : 默认`Ctrl`+`Shift`+`.`, 可自定义成其他快捷键
+- 全局呼出快捷键 : 默认`Ctrl`+`Alt`+`.`, 可自定义成其他快捷键
 
 - 主窗口内部快捷键(Full模式)
   - `Ctrl`+`F` : 搜索框快捷键
