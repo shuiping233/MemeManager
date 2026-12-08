@@ -48,23 +48,24 @@ jobs:
             -H "X-Hub-Signature-256: sha256=$sig" \
             -d "$payload"
 
-      # 需要配置 secrets.TENCENTCLOUD_SECRET_ID / TENCENTCLOUD_SECRET_KEY
-      # 以及 vars.EDGEONE_ZONE_ID / EDGEONE_DOMAIN；未配置时自动跳过。
-      - name: Purge EdgeOne cache
-        if: ${{ vars.EDGEONE_ZONE_ID != '' && vars.EDGEONE_DOMAIN != '' }}
-        env:
-          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
-          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
-          EDGEONE_ZONE_ID: ${{ vars.EDGEONE_ZONE_ID }}
-          EDGEONE_DOMAIN: ${{ vars.EDGEONE_DOMAIN }}
-          EDGEONE_API_ENDPOINT: ${{ vars.EDGEONE_API_ENDPOINT }}
-          EDGEONE_PURGE_DELAY_SECONDS: ${{ vars.EDGEONE_PURGE_DELAY_SECONDS }}
-        run: |
-          if [ -z "$TENCENTCLOUD_SECRET_ID" ] || [ -z "$TENCENTCLOUD_SECRET_KEY" ]; then
-            echo "EdgeOne credentials are not configured; skipping cache purge."
-            exit 0
-          fi
-          delay="${EDGEONE_PURGE_DELAY_SECONDS:-10}"
-          echo "Waiting ${delay}s for origin deployment..."
-          sleep "$delay"
-          python3 scripts/purge_edgeone_cache.py
+      # EdgeOne cache purge is temporarily disabled.
+      # Re-enable this step after configuring TENCENTCLOUD_SECRET_ID/SECRET_KEY
+      # and EDGEONE_ZONE_ID/EDGEONE_DOMAIN.
+      # - name: Purge EdgeOne cache
+      #   if: ${{ vars.EDGEONE_ZONE_ID != '' && vars.EDGEONE_DOMAIN != '' }}
+      #   env:
+      #     TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+      #     TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
+      #     EDGEONE_ZONE_ID: ${{ vars.EDGEONE_ZONE_ID }}
+      #     EDGEONE_DOMAIN: ${{ vars.EDGEONE_DOMAIN }}
+      #     EDGEONE_API_ENDPOINT: ${{ vars.EDGEONE_API_ENDPOINT }}
+      #     EDGEONE_PURGE_DELAY_SECONDS: ${{ vars.EDGEONE_PURGE_DELAY_SECONDS }}
+      #   run: |
+      #     if [ -z "$TENCENTCLOUD_SECRET_ID" ] || [ -z "$TENCENTCLOUD_SECRET_KEY" ]; then
+      #       echo "EdgeOne credentials are not configured; skipping cache purge."
+      #       exit 0
+      #     fi
+      #     delay="${EDGEONE_PURGE_DELAY_SECONDS:-10}"
+      #     echo "Waiting ${delay}s for origin deployment..."
+      #     sleep "$delay"
+      #     python3 scripts/purge_edgeone_cache.py
