@@ -1,5 +1,9 @@
 import * as path from 'node:path';
 import { defineConfig } from 'rspress/config';
+import { buildChangelog } from './scripts/build-changelog';
+
+// 在 Rspress 扫描路由前，把逐版本源文件聚合成单个 changelog 页面
+buildChangelog();
 
 export default defineConfig({
   root: path.join(__dirname, 'docs'),
@@ -45,6 +49,11 @@ export default defineConfig({
             text: '使用指南',
             link: '/guide/getting-started',
             activeMatch: '/guide/',
+          },
+          {
+            text: '更新记录',
+            link: '/changelog',
+            activeMatch: '^/changelog',
           },
           {
             text: 'GitHub Releases',
@@ -132,6 +141,11 @@ export default defineConfig({
             text: 'Guide',
             link: '/en/guide/getting-started',
             activeMatch: '/en/guide/',
+          },
+          {
+            text: 'Changelog',
+            link: '/en/changelog',
+            activeMatch: '^/en/changelog',
           },
           {
             text: 'GitHub Releases',

@@ -73,3 +73,4 @@ __pycache__
 docs/wiki/node_modules/
 docs/wiki/dist/
 docs/wiki/.rspress/
+docs/wiki/docs/zh/changelog.md
