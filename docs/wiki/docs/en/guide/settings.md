@@ -22,7 +22,7 @@ Defaults below reflect the current version and may change in future releases.
 
 | Setting | Description | Default |
 | --- | --- | --- |
-| Show rename dialog on image import | Controls whether single or batch imports open the rename / batch import dialog | Single & batch |
+| Show rename dialog on image import | Two checkboxes: show the rename dialog on single-image import and the batch import dialog on multi-image import. When neither appears and auto OCR is on, OCR runs silently in the background | Single: off; batch: on |
 | Auto OCR on image import | Fill in the name automatically when the single-image rename dialog opens | On |
 | Default OCR post-processing rules | Remove spaces, English punctuation, Chinese punctuation, English letters, or digits | All off |
 | Default batch move duplicate policy | When the target category already has the same image, keep or remove the duplicate in the source category | Keep duplicates in source category |
