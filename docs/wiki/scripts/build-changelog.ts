@@ -38,7 +38,8 @@ function parseFrontmatter(text: string): { meta: Record<string, string>; body: s
   };
 }
 
-function demoteHeadings(body: string): string {
+// 分类标题只作为正文粗体，避免进入右侧目录；右侧目录只保留版本号 H2。
+function formatBodyHeadings(body: string): string {
   let inFence = false;
   const lines = body.split('\n').map(line => {
     const trimmed = line.trimStart();
@@ -50,8 +51,8 @@ function demoteHeadings(body: string): string {
 
     const match = /^(#{1,6})\s+(.*)$/.exec(line);
     if (!match) return line;
-    const level = Math.max(3, match[1].length + 1);
-    return `${'#'.repeat(level)} ${match[2]}`;
+    const text = match[2].replace(/\s+#+\s*$/, '').trim();
+    return text ? `**${text}**` : line;
   });
   return lines.join('\n').trim();
 }
@@ -86,16 +87,12 @@ function render(entries: ChangelogEntry[]): string {
       ? `[${entry.tag}](${entry.url}) · ${entry.date}`
       : `[${entry.tag}](${entry.url})`;
     const suffix = entry.prerelease ? '（预发布）' : '';
-    const body = demoteHeadings(entry.body);
+    const body = formatBodyHeadings(entry.body);
     return `## ${label}${suffix}${body ? `\n\n${body}` : ''}`;
   });
 
   const content = sections.length ? sections.join('\n\n---\n\n') : '暂无更新记录。';
-  return `---
-outline: false
----
-
-# 更新记录
+  return `# 更新记录
 
 > 本页由 GitHub Releases 自动生成
 >
