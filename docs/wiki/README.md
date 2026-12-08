@@ -87,3 +87,15 @@ $env:GITHUB_TOKEN="..."; python scripts/sync_wiki_changelog.py
 3. 触发部署 webhook
 
 部署完成后访问 <https://mmm.hxshy233.download/> 查看。
+
+### EdgeOne 缓存刷新
+
+文档部署完成后，`deploy-docs.yml` 会调用 EdgeOne 的 `CreatePurgeTask` 刷新 `mmm.hxshy233.download` 的节点缓存。需要配置：
+
+- Secrets：`TENCENTCLOUD_SECRET_ID`、`TENCENTCLOUD_SECRET_KEY`
+- Variables：`EDGEONE_ZONE_ID`、`EDGEONE_DOMAIN`（例如 `mmm.hxshy233.download`）
+- 可选 Variables：`EDGEONE_API_ENDPOINT`（默认 `teo.tencentcloudapi.com`，国际站用 `teo.intl.tencentcloudapi.com`）、`EDGEONE_PURGE_DELAY_SECONDS`（默认 `10`）
+
+未配置 `EDGEONE_ZONE_ID` / `EDGEONE_DOMAIN` 时该步骤会跳过；配置了变量但缺少密钥时也会跳过并输出提示。
+
+更稳的做法是同时在 EdgeOne 把 HTML 的缓存规则设为不缓存或短 TTL，静态资源仍使用长缓存；API 刷缓存作为兜底。
