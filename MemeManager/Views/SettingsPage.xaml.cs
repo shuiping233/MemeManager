@@ -83,7 +83,8 @@ public sealed partial class SettingsPage : Page
             cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveEnglishLettersRule);
         OcrRuleRemoveDigitsCheckBox.IsChecked = OcrTextPostProcessor.IsRuleEnabled(
             cfg.OcrPostProcessRules, OcrTextPostProcessor.RemoveDigitsRule);
-        ImportRenamePromptComboBox.SelectedIndex = Math.Clamp((int)cfg.ImportRenamePromptMode, 0, 2);
+        PromptRenameOnSingleImportCheckBox.IsChecked = cfg.PromptRenameOnSingleImport;
+        PromptBatchDialogOnMultiImportCheckBox.IsChecked = cfg.PromptBatchDialogOnMultiImport;
         BatchMovePolicyComboBox.SelectedIndex = Math.Clamp((int)cfg.BatchMoveDuplicatePolicy, 0, 1);
         StorageFileDragToggle.IsOn = cfg.StorageFileDrag;
         CategorySplitterToggle.IsOn = cfg.CategorySplitterEnabled;
@@ -531,9 +532,8 @@ public sealed partial class SettingsPage : Page
             rules[OcrTextPostProcessor.RemoveEnglishLettersRule].Enabled = OcrRuleRemoveEnglishLettersCheckBox.IsChecked == true;
             rules[OcrTextPostProcessor.RemoveDigitsRule].Enabled = OcrRuleRemoveDigitsCheckBox.IsChecked == true;
             cfg.OcrPostProcessRules = rules;
-            cfg.ImportRenamePromptMode = ImportRenamePromptComboBox.SelectedIndex is >= 0 and <= 2
-                ? (ImportRenamePromptMode)ImportRenamePromptComboBox.SelectedIndex
-                : ImportRenamePromptMode.SingleAndBatch;
+            cfg.PromptRenameOnSingleImport = PromptRenameOnSingleImportCheckBox.IsChecked == true;
+            cfg.PromptBatchDialogOnMultiImport = PromptBatchDialogOnMultiImportCheckBox.IsChecked == true;
             cfg.BatchMoveDuplicatePolicy = BatchMovePolicyComboBox.SelectedIndex is >= 0 and <= 1
                 ? (BatchMoveDuplicateSourcePolicy)BatchMovePolicyComboBox.SelectedIndex
                 : BatchMoveDuplicateSourcePolicy.KeepSource;

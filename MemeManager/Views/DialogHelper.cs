@@ -601,6 +601,44 @@ public static class DialogHelper
         ShowMessageAsync(xamlRoot, Localization.Get("Dialog_BaseDirReverted_Title"),
             string.Format(Localization.Get("Dialog_BaseDirReverted_Message"), badPath, defaultPath));
 
+    /// <summary>
+    /// 启动时若配置文件发生损坏重置、版本不兼容重置或部分字段迁移丢弃，向用户弹出提示。
+    /// </summary>
+    public static Task ShowConfigLoadReportAsync(XamlRoot xamlRoot, ConfigLoadReport report)
+    {
+        var backupText = string.IsNullOrWhiteSpace(report.BackupPath)
+            ? Localization.Get("Dialog_ConfigReset_NoBackup")
+            : report.BackupPath;
+
+        if (report.Status == ConfigLoadStatus.ResetCorrupted)
+        {
+            return ShowMessageAsync(
+                xamlRoot,
+                Localization.Get("Dialog_ConfigReset_Title"),
+                string.Format(Localization.Get("Dialog_ConfigReset_Corrupted_Message"), backupText),
+                selectable: true);
+        }
+
+        if (report.Status == ConfigLoadStatus.ResetUnsupportedVersion)
+        {
+            var versionLabel = report.SourceVersion.HasValue ? $"v{report.SourceVersion.Value}" : "?";
+            return ShowMessageAsync(
+                xamlRoot,
+                Localization.Get("Dialog_ConfigReset_Title"),
+                string.Format(Localization.Get("Dialog_ConfigReset_UnsupportedVersion_Message"), versionLabel, backupText),
+                selectable: true);
+        }
+
+        var warningLines = string.Join("\n", report.Warnings.Select(w =>
+            string.IsNullOrWhiteSpace(w.Detail) ? $"• {w.FieldKey}" : $"• {w.FieldKey} ({w.Detail})"));
+        var fromVersion = report.SourceVersion ?? 0;
+        return ShowMessageAsync(
+            xamlRoot,
+            Localization.Get("Dialog_ConfigMigrationWarning_Title"),
+            string.Format(Localization.Get("Dialog_ConfigMigrationWarning_Message"), fromVersion, report.TargetVersion, warningLines),
+            selectable: true);
+    }
+
     // 拖拽重排失败：过滤视图与拖拽结果不再匹配（拖拽期间搜索词或数据发生变化）。
     // 调用方已把容器顺序回滚到拖拽前，这里提示原因并建议重试。
     public static Task ShowSortFailedAsync(XamlRoot xamlRoot, string reason) =>

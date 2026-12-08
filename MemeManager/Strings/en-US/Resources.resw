@@ -784,14 +784,34 @@ Reverted to the previous valid path.</value>
   <data name="Settings_ImportRenamePromptHint.Text" xml:space="preserve">
     <value>Controls when drag, paste, or import button opens the rename/batch import dialog; when hidden and auto OCR is on, OCR runs silently</value>
   </data>
-  <data name="Settings_ImportRenamePrompt_Never.Content" xml:space="preserve">
-    <value>Never</value>
+  <data name="Settings_ImportPrompt_Single.Content" xml:space="preserve">
+    <value>Show rename dialog on single image import</value>
   </data>
-  <data name="Settings_ImportRenamePrompt_SingleOnly.Content" xml:space="preserve">
-    <value>Single image only</value>
+  <data name="Settings_ImportPrompt_Batch.Content" xml:space="preserve">
+    <value>Show batch import dialog on multi-image import</value>
   </data>
-  <data name="Settings_ImportRenamePrompt_SingleAndBatch.Content" xml:space="preserve">
-    <value>Single &amp; batch images</value>
+  <data name="Dialog_ConfigReset_Title" xml:space="preserve">
+    <value>Configuration Reset</value>
+  </data>
+  <data name="Dialog_ConfigReset_Corrupted_Message" xml:space="preserve">
+    <value>The configuration file could not be parsed or was corrupted and has been reset to defaults.
+The original file was backed up to:
+{0}</value>
+  </data>
+  <data name="Dialog_ConfigReset_UnsupportedVersion_Message" xml:space="preserve">
+    <value>The configuration version ({0}) is not supported by this app version and has been reset to defaults.
+The original file was backed up to:
+{1}</value>
+  </data>
+  <data name="Dialog_ConfigReset_NoBackup" xml:space="preserve">
+    <value>(Backup failed)</value>
+  </data>
+  <data name="Dialog_ConfigMigrationWarning_Title" xml:space="preserve">
+    <value>Some Legacy Settings Were Reset</value>
+  </data>
+  <data name="Dialog_ConfigMigrationWarning_Message" xml:space="preserve">
+    <value>Configuration was upgraded from v{0} to v{1}, but the following setting(s) could not be converted and were reset to defaults:
+{2}</value>
   </data>
   <data name="BatchImport_Title" xml:space="preserve">
     <value>Batch import images</value>

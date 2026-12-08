@@ -277,11 +277,10 @@
 
             <StackPanel Spacing="6">
                 <TextBlock l:Uids.Uid="Settings_ImportRenamePrompt" FontWeight="SemiBold"/>
-                <ComboBox x:Name="ImportRenamePromptComboBox" MinWidth="220">
-                    <ComboBoxItem l:Uids.Uid="Settings_ImportRenamePrompt_Never"/>
-                    <ComboBoxItem l:Uids.Uid="Settings_ImportRenamePrompt_SingleOnly"/>
-                    <ComboBoxItem l:Uids.Uid="Settings_ImportRenamePrompt_SingleAndBatch"/>
-                </ComboBox>
+                <StackPanel Spacing="4">
+                    <CheckBox x:Name="PromptRenameOnSingleImportCheckBox" l:Uids.Uid="Settings_ImportPrompt_Single"/>
+                    <CheckBox x:Name="PromptBatchDialogOnMultiImportCheckBox" l:Uids.Uid="Settings_ImportPrompt_Batch"/>
+                </StackPanel>
                 <TextBlock l:Uids.Uid="Settings_ImportRenamePromptHint" FontSize="11" Opacity="0.6" TextWrapping="Wrap"/>
             </StackPanel>
 

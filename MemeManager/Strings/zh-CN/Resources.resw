@@ -784,14 +784,34 @@
   <data name="Settings_ImportRenamePromptHint.Text" xml:space="preserve">
     <value>控制拖拽、粘贴、导入按钮导入图片时是否弹出重命名/批量导入框；不弹出且开启自动 OCR 时将在后台静默识别并命名</value>
   </data>
-  <data name="Settings_ImportRenamePrompt_Never.Content" xml:space="preserve">
-    <value>不弹出</value>
+  <data name="Settings_ImportPrompt_Single.Content" xml:space="preserve">
+    <value>单张导入时弹出重命名框</value>
   </data>
-  <data name="Settings_ImportRenamePrompt_SingleOnly.Content" xml:space="preserve">
-    <value>仅单张导入时弹出</value>
+  <data name="Settings_ImportPrompt_Batch.Content" xml:space="preserve">
+    <value>多张导入时弹出批量导入框</value>
   </data>
-  <data name="Settings_ImportRenamePrompt_SingleAndBatch.Content" xml:space="preserve">
-    <value>单张和多张导入时弹出</value>
+  <data name="Dialog_ConfigReset_Title" xml:space="preserve">
+    <value>配置文件异常已重置</value>
+  </data>
+  <data name="Dialog_ConfigReset_Corrupted_Message" xml:space="preserve">
+    <value>配置文件无法解析或已损坏，已恢复为默认设置。
+原配置文件已备份至：
+{0}</value>
+  </data>
+  <data name="Dialog_ConfigReset_UnsupportedVersion_Message" xml:space="preserve">
+    <value>配置文件版本（{0}）不受当前应用版本支持，已恢复为默认设置。
+原配置文件已备份至：
+{1}</value>
+  </data>
+  <data name="Dialog_ConfigReset_NoBackup" xml:space="preserve">
+    <value>（备份失败）</value>
+  </data>
+  <data name="Dialog_ConfigMigrationWarning_Title" xml:space="preserve">
+    <value>部分旧配置项已重置</value>
+  </data>
+  <data name="Dialog_ConfigMigrationWarning_Message" xml:space="preserve">
+    <value>配置已从 v{0} 升级到 v{1}，但以下配置项无法转换，已恢复为默认值：
+{2}</value>
   </data>
   <data name="BatchImport_Title" xml:space="preserve">
     <value>批量导入图片</value>

@@ -68,10 +68,11 @@ public class ImportExportService
         int total = list.Count;
         if (total == 0) return;
 
-        var promptMode = _config?.Config.ImportRenamePromptMode ?? ImportRenamePromptMode.SingleAndBatch;
+        bool promptSingle = _config?.Config.PromptRenameOnSingleImport ?? false;
+        bool promptBatch = _config?.Config.PromptBatchDialogOnMultiImport ?? true;
         bool autoOcr = _config?.Config.AutoOcrOnImport ?? false;
 
-        if (total > 1 && promptMode == ImportRenamePromptMode.SingleAndBatch)
+        if (total > 1 && promptBatch)
         {
             var specs = await _ui.PromptBatchImportAsync(list, category);
             if (specs == null || specs.Count == 0) return;
@@ -106,7 +107,7 @@ public class ImportExportService
                 return;
             }
 
-            if (list.Count == 1 && result.Added.Count == 1 && promptMode != ImportRenamePromptMode.Never)
+            if (list.Count == 1 && result.Added.Count == 1 && promptSingle)
             {
                 _ = _ui.PromptSingleImportRenameAsync(result.Added[0]);
                 return;

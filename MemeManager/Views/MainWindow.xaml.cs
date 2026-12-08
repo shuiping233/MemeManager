@@ -905,6 +905,9 @@ public sealed partial class MainWindow : Window
         var xamlRoot = RootFrame.XamlRoot;
         if (xamlRoot == null) return;
 
+        if (ConfigService.LastLoadReport.RequiresUserAttention)
+            await DialogHelper.ShowConfigLoadReportAsync(xamlRoot, ConfigService.LastLoadReport);
+
         if (_engine.LastBaseDirRevertError != null)
             // 首次启动不弹窗，避免干扰用户首次使用。
             if (!_engine.LastBaseDirRevertError.Equals(AppConstants.DefaultMemeDataStoragePath()))

@@ -17,14 +17,6 @@ public enum AppMode
     Mini = 1
 }
 
-// 导入图片时重命名提示框的弹出时机
-public enum ImportRenamePromptMode
-{
-    Never = 0,
-    SingleOnly = 1,
-    SingleAndBatch = 2
-}
-
 // 批量移动图片时，对目标分类已存在重复项的源分类副本处理策略
 public enum BatchMoveDuplicateSourcePolicy
 {
@@ -61,6 +53,13 @@ public static class ImageStretchModeHelper
 // 会导致内容变化但引用未变时被误判为未变化而不写盘；届时需将集合改为不可变类型或自定义 Equals。
 public record AppConfig
 {
+    public const int CurrentVersion = 1;
+
+    /// <summary>
+    /// 配置文件结构版本号；无此字段的历史配置视为 v0，由 ConfigMigrator 链式升级到 CurrentVersion。
+    /// </summary>
+    public int Version { get; set; } = CurrentVersion;
+
     public ThemeMode Theme { get; set; } = ThemeMode.System;
 
     // 界面语言："system"=跟随系统(默认)，"zh-CN"，"en-US" 等。运行时由 WinUI3Localizer 切换。
@@ -142,8 +141,11 @@ public record AppConfig
     // 导入单张图片时是否自动使用 OCR 识别图片文字并填入重命名弹窗（默认开）。
     public bool AutoOcrOnImport { get; set; } = true;
 
-    // 导入图片（拖拽/粘贴/批量导入按钮）时重命名提示框的弹出时机（默认单张和多张均弹出）。
-    public ImportRenamePromptMode ImportRenamePromptMode { get; set; } = ImportRenamePromptMode.SingleAndBatch;
+    // 单张图片导入时是否弹出重命名框（默认关闭，配合自动 OCR 后台静默命名）。
+    public bool PromptRenameOnSingleImport { get; set; } = false;
+
+    // 多张图片导入时是否弹出批量导入框（默认开启）。
+    public bool PromptBatchDialogOnMultiImport { get; set; } = true;
 
     // 批量移动图片时，对目标分类已存在重复项（无论跳过或覆盖标题）的源分类原图处理策略（默认保留原分类重复项）。
     public BatchMoveDuplicateSourcePolicy BatchMoveDuplicatePolicy { get; set; } = BatchMoveDuplicateSourcePolicy.KeepSource;
