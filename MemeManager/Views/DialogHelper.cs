@@ -455,14 +455,19 @@ public static class DialogHelper
                 ocrCts.Cancel();
             };
             // 光标/选区必须在对话框打开后设置（构造时控件未进视觉树、操作无效）。
-            // 焦点也必须给到 TextBox，否则选区存在但输入不会进框。
+            // ContentDialog 在 Opened 之后仍会把初始焦点分配给 Content 的首个可聚焦控件，
+            // 因此需以 Low 优先级调度到布局/入场焦点落定后再把焦点和选区设回 TextBox（详见 docs/dev/dialog-focus.md）。
             dialog.Opened += (_, _) =>
             {
-                box.Focus(FocusState.Programmatic);
-                if (selectionMode == PromptTextSelectionMode.SelectAll)
-                    box.SelectAll();
-                else
-                    box.SelectionStart = box.Text.Length;
+                dialog.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (dialogClosed || userEdited) return;
+                    box.Focus(FocusState.Programmatic);
+                    if (selectionMode == PromptTextSelectionMode.SelectAll)
+                        box.SelectAll();
+                    else
+                        box.SelectionStart = box.Text.Length;
+                });
 
                 if (autoRunOcr && ocrRecognize != null)
                     _ = RunOcrFillAsync(onlyIfUnmodified: true);

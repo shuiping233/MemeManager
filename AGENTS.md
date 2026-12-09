@@ -52,3 +52,5 @@
 - 依赖注入（详见 `docs/dev/di.md`）
 
 - 重型 UI（详见 `docs/dev/heavy-ui.md`）
+
+- 弹窗焦点与键盘交互（详见 `docs/dev/dialog-focus.md`）
