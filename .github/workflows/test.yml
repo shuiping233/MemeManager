@@ -65,7 +65,7 @@ jobs:
             nuget-${{ runner.os }}-
 
       - name: Run Core unit tests
-        run: dotnet test MemeManager.Core.Tests/MemeManager.Core.Tests.csproj -p:Platform=x64 --nologo
+        run: dotnet test --project MemeManager.Core.Tests/MemeManager.Core.Tests.csproj -p:Platform=x64 --nologo
 
   test:
     runs-on: windows-latest
@@ -106,4 +106,4 @@ jobs:
           & $exe --quiet --force
           Start-Sleep -Seconds 3
       - name: Run ViewModel unit tests
-        run: dotnet test MemeManager.Tests/MemeManager.Tests.csproj -p:Platform=x64 --nologo
+        run: dotnet test --project MemeManager.Tests/MemeManager.Tests.csproj -p:Platform=x64 --nologo

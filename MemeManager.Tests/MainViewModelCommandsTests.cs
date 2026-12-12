@@ -120,7 +120,7 @@ public sealed class MainViewModelCommandsTests : IDisposable
     {
         await _engine.InitializeAsync();
         var src = Path.Combine(_rootDir, "m.png");
-        await File.WriteAllBytesAsync(src, [1, 2, 3]);
+        await File.WriteAllBytesAsync(src, [1, 2, 3], TestContext.Current.CancellationToken);
         var (model, _) = await _engine.ImportMemeAsync(src, "Cats", "Original");
         Assert.NotNull(model);
 
