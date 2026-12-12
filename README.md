@@ -243,6 +243,17 @@ Mini模式时, 主窗口置顶状态跟随Full模式的置顶状态, 提供基�
 
 本程序的语言支持由 `Strings/` 目录下的资源文件驱动，新增/维护语言的详细说明请见 [Strings/README.zh-CN.md](MemeManager/Strings/README.zh-CN.md)（英文版见 [Strings/README.md](MemeManager/Strings/README.md)）。
 
+### 单元测试
+
+日常与 CI 只跑默认测试：
+
+```powershell
+dotnet test --project MemeManager.Core.Tests/MemeManager.Core.Tests.csproj -p:Platform=x64 --nologo
+dotnet test --project MemeManager.Tests/MemeManager.Tests.csproj -p:Platform=x64 --nologo
+```
+
+OCR 等依赖真实模型、耗时较长的可选测试默认跳过，只在改动对应模块时显式运行；分类、命令与运行时机见 [docs/dev/testing.md](docs/dev/testing.md)。
+
 ## 第三方依赖库
 
 - [Windows App SDK / WinUI 3](https://github.com/microsoft/microsoft-ui-xaml) : 桌面端 UI 框架与系统集成

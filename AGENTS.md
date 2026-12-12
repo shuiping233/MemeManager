@@ -54,3 +54,5 @@
 - 重型 UI（详见 `docs/dev/heavy-ui.md`）
 
 - 弹窗焦点与键盘交互（详见 `docs/dev/dialog-focus.md`）
+
+- 单元测试：默认测试与 OCR 等可选测试的划分、命令与触发时机（详见 `docs/dev/testing.md`）
