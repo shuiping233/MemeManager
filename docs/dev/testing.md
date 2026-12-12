@@ -29,8 +29,6 @@ dotnet test --project MemeManager.Tests/MemeManager.Tests.csproj -p:Platform=x64
 
 ## 可选测试（Explicit）
 
-目前还没有已落地的可选测试；OCR 真推理与基准测试将按本节约定加入。
-
 耗时、依赖真实模型、性能或内存基准等测试，标记为：
 
 ```csharp
@@ -68,11 +66,22 @@ dotnet build MemeManager.Core.Tests/MemeManager.Core.Tests.csproj -c Release -p:
 
 注意两套参数写法：`dotnet test` 后面跟 MTP 参数用双横线（`--explicit` / `--filter-trait`）；直接运行测试 exe 时用 xUnit 原生 runner 的单横线（`-explicit` / `-trait`）。
 
+### OCR 测试图片
+
+- 位置：`MemeManager.Core.Tests/TestData/Ocr/`，构建时复制到输出目录的 `TestData/Ocr/`。
+- 生成脚本：`scripts/ocr-testdata/render.ps1`。它用 HTML+SVG 排版，通过无头 Edge/Chrome 截图，再自动保留 PNG / JPEG 中体积更小的一个。
+- 重新生成：`pwsh scripts/ocr-testdata/render.ps1`。生成后的图片直接提交，测试运行时不再依赖浏览器、字体或图像生成库。
+- 解码：`TestImageDecoder` 使用 `System.Drawing.Common`（仅测试项目依赖）读取 PNG/JPEG，输出 `Bgr24` 像素。
+- 断言分档：
+  - 硬断言只覆盖白底黑字、水平单行：`hello world`、`你好世界`、`ABC你好123`。
+  - 环形、U 形、15°/30°/45° 斜排、90°/180°/270° 旋转、深色、低对比、噪点、极小图、超宽/超高图、空白图只断言 `Status != Failed`，识别文本仅打印，不因内容不匹配而失败。
+
 ### 什么时候追加跑
 
 | 改动范围 | 需要追加 |
 | --- | --- |
 | OCR 服务、像素解码、标题归一化 | `Category=OcrIntegration` |
+| OCR 测试图片或生成脚本 | `Category=OcrIntegration` |
 | 升级 `Sdcb.SimdPaddleOCR` 或模型包 | `OcrIntegration` + `OcrBenchmark`，记录升级前后数据 |
 | 内存回收、模型卸载相关逻辑 | `OcrBenchmark` |
 | 其它新增的可选测试 | 按该测试的 Category |
