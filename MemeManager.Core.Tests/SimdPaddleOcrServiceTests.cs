@@ -28,7 +28,7 @@ public class SimdPaddleOcrServiceTests
     public async Task RecognizeAsync_ReturnsFailedWhenFileMissingOrDecodeFails()
     {
         using var ocr = new SimdPaddleOcrService(new NullDecoder());
-        var missing = await ocr.RecognizeAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".png"), "Missing");
+        var missing = await ocr.RecognizeAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".png"), "Missing", TestContext.Current.CancellationToken);
         Assert.Equal(OcrStatus.Failed, missing.Status);
         Assert.Equal(string.Empty, missing.Text);
         Assert.Equal("FileNotFound", missing.Error);
@@ -36,7 +36,7 @@ public class SimdPaddleOcrServiceTests
         var tempFile = Path.GetTempFileName();
         try
         {
-            var decodeFailed = await ocr.RecognizeAsync(tempFile, "Temp");
+            var decodeFailed = await ocr.RecognizeAsync(tempFile, "Temp", TestContext.Current.CancellationToken);
             Assert.Equal(OcrStatus.Failed, decodeFailed.Status);
             Assert.Equal(string.Empty, decodeFailed.Text);
             Assert.Equal("DecodeFailed", decodeFailed.Error);

@@ -59,7 +59,7 @@ public class ScrollIdleReclaimerTests
 
         reclaimer.NotifyReleased(3);
 
-        Assert.True(done.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(done.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(1, Volatile.Read(ref calls));
         Assert.Equal(0, reclaimer.PendingReleasedCount);
     }
@@ -83,7 +83,7 @@ public class ScrollIdleReclaimerTests
         }
 
         Assert.Equal(0, Volatile.Read(ref calls));
-        Assert.True(done.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(done.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(1, Volatile.Read(ref calls));
     }
 
@@ -118,10 +118,10 @@ public class ScrollIdleReclaimerTests
         reclaimer.Reset();
 
         reclaimer.NotifyReleased(2);
-        Assert.True(firstDone.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(firstDone.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
 
         reclaimer.NotifyReleased(2);
-        Assert.True(secondDone.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(secondDone.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(2, Volatile.Read(ref calls));
     }
 }

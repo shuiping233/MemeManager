@@ -21,7 +21,7 @@ public class DebouncerTests
         debouncer.Trigger("second");
         debouncer.Trigger("third");
 
-        Assert.True(done.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(done.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Thread.Sleep(80);
 
         lock (received)
@@ -43,7 +43,7 @@ public class DebouncerTests
         Thread.Sleep(30);
         Assert.Equal(0, Volatile.Read(ref calls));
 
-        Assert.True(done.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(done.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(1, Volatile.Read(ref calls));
     }
 
@@ -64,7 +64,7 @@ public class DebouncerTests
         Assert.Equal(0, Volatile.Read(ref calls));
 
         debouncer.Trigger();
-        Assert.True(done.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(done.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(1, Volatile.Read(ref calls));
     }
 
@@ -99,11 +99,11 @@ public class DebouncerTests
         });
 
         debouncer.Trigger(1);
-        Assert.True(firstStarted.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(firstStarted.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
 
         debouncer.Trigger(2);
-        Assert.True(firstCanceled.Wait(TimeSpan.FromSeconds(2)));
-        Assert.True(secondCompleted.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(firstCanceled.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
+        Assert.True(secondCompleted.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(2, Volatile.Read(ref completedValue));
     }
 
@@ -128,10 +128,10 @@ public class DebouncerTests
         });
 
         debouncer.Trigger();
-        Assert.True(started.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(started.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
 
         debouncer.CancelPending();
-        Assert.True(canceled.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(canceled.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public class DebouncerTests
         Thread.Sleep(90);
 
         debouncer.Trigger(2);
-        Assert.True(secondDone.Wait(TimeSpan.FromSeconds(2)));
+        Assert.True(secondDone.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(2, Volatile.Read(ref attempt));
     }
 }

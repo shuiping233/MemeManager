@@ -67,7 +67,7 @@ public sealed class MemeDataEngineTests : IDisposable
         };
         await File.WriteAllTextAsync(
             Path.Combine(catDir, AppConstants.MetadataFileName),
-            JsonSerializer.Serialize(meta, AppConstants.JsonOptions));
+            JsonSerializer.Serialize(meta, AppConstants.JsonOptions), TestContext.Current.CancellationToken);
 
         var engine = CreateEngine();
         await engine.InitializeAsync();
@@ -84,7 +84,7 @@ public sealed class MemeDataEngineTests : IDisposable
     {
         var catDir = Path.Combine(_dataDir, "Broken");
         Directory.CreateDirectory(catDir);
-        await File.WriteAllTextAsync(Path.Combine(catDir, AppConstants.MetadataFileName), "{not valid json");
+        await File.WriteAllTextAsync(Path.Combine(catDir, AppConstants.MetadataFileName), "{not valid json", TestContext.Current.CancellationToken);
 
         var engine = CreateEngine();
         await engine.InitializeAsync();
@@ -299,14 +299,14 @@ public sealed class MemeDataEngineTests : IDisposable
         var secondDataDir = Path.Combine(_rootDir, "data2");
         var catDir = Path.Combine(secondDataDir, "NewRootCat");
         Directory.CreateDirectory(catDir);
-        await File.WriteAllBytesAsync(Path.Combine(catDir, "second.png"), [1, 2]);
+        await File.WriteAllBytesAsync(Path.Combine(catDir, "second.png"), [1, 2], TestContext.Current.CancellationToken);
         var meta = new CategoryMetadata
         {
             Items = { ["second.png"] = new MemeMetaEntry { Title = "FromSecond", Priority = 1 } }
         };
         await File.WriteAllTextAsync(
             Path.Combine(catDir, AppConstants.MetadataFileName),
-            JsonSerializer.Serialize(meta, AppConstants.JsonOptions));
+            JsonSerializer.Serialize(meta, AppConstants.JsonOptions), TestContext.Current.CancellationToken);
 
         var engine = CreateEngine();
         await engine.InitializeAsync();
@@ -348,7 +348,7 @@ public sealed class MemeDataEngineTests : IDisposable
     {
         var catDir = Path.Combine(_dataDir, "Cats");
         Directory.CreateDirectory(catDir);
-        await File.WriteAllBytesAsync(Path.Combine(catDir, "img1.png"), [1, 2, 3]);
+        await File.WriteAllBytesAsync(Path.Combine(catDir, "img1.png"), [1, 2, 3], TestContext.Current.CancellationToken);
 
         var overTitle = new string('A', AppConstants.MaxMemeTitleLength + 20);
         var meta = new CategoryMetadata
@@ -357,7 +357,7 @@ public sealed class MemeDataEngineTests : IDisposable
         };
         await File.WriteAllTextAsync(
             Path.Combine(catDir, AppConstants.MetadataFileName),
-            JsonSerializer.Serialize(meta, AppConstants.JsonOptions));
+            JsonSerializer.Serialize(meta, AppConstants.JsonOptions), TestContext.Current.CancellationToken);
 
         var engine = CreateEngine();
         await engine.InitializeAsync();
@@ -393,13 +393,13 @@ public sealed class MemeDataEngineTests : IDisposable
 
         var f1 = Path.Combine(_rootDir, "f1.png");
         var f2 = Path.Combine(_rootDir, "f2.png");
-        await File.WriteAllBytesAsync(f1, [1, 2, 3]);
-        await File.WriteAllBytesAsync(f2, [4, 5, 6]);
+        await File.WriteAllBytesAsync(f1, [1, 2, 3], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f2, [4, 5, 6], TestContext.Current.CancellationToken);
 
         var (existing, _) = await engine.ImportMemeAsync(f1, "Cats", "OldTitle");
         Assert.NotNull(existing);
 
-        var preparedResult = await engine.PrepareImportItemsAsync([f1, f2]);
+        var preparedResult = await engine.PrepareImportItemsAsync([f1, f2], ct: TestContext.Current.CancellationToken);
         var prepared = preparedResult.Items;
         Assert.Equal(2, prepared.Count);
         Assert.Equal(0, preparedResult.DuplicateCount);
@@ -426,8 +426,8 @@ public sealed class MemeDataEngineTests : IDisposable
 
         var f1 = Path.Combine(_rootDir, "r1.png");
         var f2 = Path.Combine(_rootDir, "r2.png");
-        await File.WriteAllBytesAsync(f1, [1, 2, 3]);
-        await File.WriteAllBytesAsync(f2, [4, 5, 6]);
+        await File.WriteAllBytesAsync(f1, [1, 2, 3], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f2, [4, 5, 6], TestContext.Current.CancellationToken);
         var (m1, _) = await engine.ImportMemeAsync(f1, "Cats", "Old1");
         var (m2, _) = await engine.ImportMemeAsync(f2, "Cats", "Old2");
 
@@ -445,11 +445,11 @@ public sealed class MemeDataEngineTests : IDisposable
         var f1 = Path.Combine(_rootDir, "first.png");
         var f2 = Path.Combine(_rootDir, "dup.png");
         var f3 = Path.Combine(_rootDir, "unique.png");
-        await File.WriteAllBytesAsync(f1, [10, 20, 30]);
-        await File.WriteAllBytesAsync(f2, [10, 20, 30]);
-        await File.WriteAllBytesAsync(f3, [40, 50, 60]);
+        await File.WriteAllBytesAsync(f1, [10, 20, 30], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f2, [10, 20, 30], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f3, [40, 50, 60], TestContext.Current.CancellationToken);
 
-        var result = await engine.PrepareImportItemsAsync([f1, f2, f3]);
+        var result = await engine.PrepareImportItemsAsync([f1, f2, f3], ct: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, result.Items.Count);
         Assert.Equal(f1, result.Items[0].SourcePath);
@@ -470,10 +470,10 @@ public sealed class MemeDataEngineTests : IDisposable
 
         var f1 = Path.Combine(_rootDir, "b1.png");
         var f2 = Path.Combine(_rootDir, "b2.png");
-        await File.WriteAllBytesAsync(f1, [7, 8, 9]);
-        await File.WriteAllBytesAsync(f2, [7, 8, 9]);
+        await File.WriteAllBytesAsync(f1, [7, 8, 9], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f2, [7, 8, 9], TestContext.Current.CancellationToken);
 
-        var prep = await engine.PrepareImportItemsAsync([f1]);
+        var prep = await engine.PrepareImportItemsAsync([f1], ct: TestContext.Current.CancellationToken);
         var hash = prep.Items[0].Hash;
 
         var specs = new[]
@@ -504,8 +504,8 @@ public sealed class MemeDataEngineTests : IDisposable
 
         var f1 = Path.Combine(_rootDir, "m1.png");
         var f2 = Path.Combine(_rootDir, "m2.png");
-        await File.WriteAllBytesAsync(f1, [11, 22, 33]);
-        await File.WriteAllBytesAsync(f2, [11, 22, 33]);
+        await File.WriteAllBytesAsync(f1, [11, 22, 33], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f2, [11, 22, 33], TestContext.Current.CancellationToken);
 
         var result = await engine.ImportMemesAsync([f1, f2], "Cats");
 
@@ -528,9 +528,9 @@ public sealed class MemeDataEngineTests : IDisposable
         var f1 = Path.Combine(_rootDir, "mv1.png");
         var f2 = Path.Combine(_rootDir, "mv2.png");
         var f3 = Path.Combine(_rootDir, "mv3.png");
-        await File.WriteAllBytesAsync(f1, [1, 1, 1]);
-        await File.WriteAllBytesAsync(f2, [2, 2, 2]);
-        await File.WriteAllBytesAsync(f3, [3, 3, 3]);
+        await File.WriteAllBytesAsync(f1, [1, 1, 1], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f2, [2, 2, 2], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f3, [3, 3, 3], TestContext.Current.CancellationToken);
 
         var (c1, _) = await engine.ImportMemeAsync(f1, "Cats", "Cat1");
         var (c2, _) = await engine.ImportMemeAsync(f2, "Cats", "Cat2");
@@ -567,8 +567,8 @@ public sealed class MemeDataEngineTests : IDisposable
 
         var f1 = Path.Combine(_rootDir, "dc1.png");
         var f2 = Path.Combine(_rootDir, "dc2.png");
-        await File.WriteAllBytesAsync(f1, [1, 2, 3]);
-        await File.WriteAllBytesAsync(f2, [4, 5, 6]);
+        await File.WriteAllBytesAsync(f1, [1, 2, 3], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(f2, [4, 5, 6], TestContext.Current.CancellationToken);
         await engine.ImportMemeAsync(f1, "TempCat", "One");
         await engine.ImportMemeAsync(f2, "TempCat", "Two");
 
@@ -576,7 +576,7 @@ public sealed class MemeDataEngineTests : IDisposable
         var progress = new Progress<BatchProgress>(p => reported.Add(p));
 
         bool ok = await engine.DeleteCategoryAsync("TempCat", progress);
-        await Task.Delay(50);
+        await Task.Delay(50, TestContext.Current.CancellationToken);
 
         Assert.True(ok);
         Assert.False(Directory.Exists(Path.Combine(engine.BaseDir, "TempCat")));

@@ -44,7 +44,7 @@ public class UpdateServiceTests
 
         Assert.Equal("v1.2.3", svc.LatestVersion);
         // 慢源确实被取消（而不是等它自然完成）
-        await slowCancelled.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await slowCancelled.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         Assert.NotEqual(UpdateCheckState.Checking, svc.CheckState);
         Assert.False(svc.IsChecking);
     }
@@ -79,7 +79,7 @@ public class UpdateServiceTests
 
         var svc = new UpdateService(new[] { client });
         var first = svc.CheckAsync();
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
         // 进行中再次调用：应被短路立即返回，不并发执行
         await svc.CheckAsync();
