@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>OpenMemeProtocol.Tests</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OpenMemeProtocol.Abstractions\OpenMemeProtocol.Abstractions.csproj" />
+    <ProjectReference Include="..\OpenMemeProtocol.Exporter\OpenMemeProtocol.Exporter.csproj" />
+    <ProjectReference Include="..\OpenMemeProtocol.Importer\OpenMemeProtocol.Importer.csproj" />
+  </ItemGroup>
+
+</Project>
