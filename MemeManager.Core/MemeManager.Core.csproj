@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OpenMemeProtocol.Exporter\OpenMemeProtocol.Exporter.csproj" />
+    <ProjectReference Include="..\OpenMemeProtocol.Importer\OpenMemeProtocol.Importer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="..\.editorconfig" />
   </ItemGroup>
 
