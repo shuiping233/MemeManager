@@ -129,36 +129,33 @@
                                       HorizontalContentAlignment="Stretch"
                                       Padding="4">
                                 <Expander.Header>
-                                    <Grid ColumnSpacing="8">
+                                    <Grid ColumnSpacing="8" Padding="0,4" Margin="-4,0,0,0" HorizontalAlignment="Stretch">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="24"/>
+                                            <ColumnDefinition Width="64"/>
+                                            <ColumnDefinition Width="*" MinWidth="140"/>
                                         </Grid.ColumnDefinitions>
                                         <CheckBox Grid.Column="0"
                                                   IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
                                                   VerticalAlignment="Center"
                                                   MinWidth="0"
-                                                  Padding="4,0,0,0"/>
-                                        <StackPanel Grid.Column="1"
-                                                    Orientation="Horizontal"
-                                                    Spacing="6"
-                                                    VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind CategoryName}"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       ToolTipService.ToolTip="{x:Bind CategoryName}"
-                                                       MaxWidth="320"/>
+                                                  Padding="0"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{x:Bind CategoryName}"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTipService.ToolTip="{x:Bind CategoryName}"/>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                             <TextBlock Text="{x:Bind CountText, Mode=OneWay}"
                                                        Opacity="0.7"
+                                                       FontSize="12"
                                                        VerticalAlignment="Center"/>
+                                            <Button l:Uids.Uid="BatchImport_GroupOcr"
+                                                    Tag="{x:Bind}"
+                                                    Click="OcrGroup_Click"
+                                                    VerticalAlignment="Center"/>
                                         </StackPanel>
-                                        <Button Grid.Column="2"
-                                                l:Uids.Uid="BatchImport_GroupOcr"
-                                                Tag="{x:Bind}"
-                                                Click="OcrGroup_Click"
-                                                Margin="4,0,0,0"/>
                                     </Grid>
                                 </Expander.Header>
 
