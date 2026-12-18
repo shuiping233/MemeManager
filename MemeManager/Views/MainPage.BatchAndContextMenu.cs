@@ -494,13 +494,15 @@ public sealed partial class MainPage
         if (models.Count == 0) return;
 
         var vm = new OmpExportViewModel(
-            models,
             App.GetService<IOcrService>(),
             progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
             ConfigService.Config.OcrPostProcessRules,
             profile);
 
-        var overlay = new OmpExportOverlay(vm, ConfigService);
+        var overlay = new OmpExportOverlay(
+            vm,
+            ConfigService,
+            (progress, ct) => vm.LoadModelsAsync(models, progress, ct));
         if (!await App.MainWindow.ShowBatchOverlayAsync(overlay)) return;
 
         var exportModels = vm.BuildSelectedModels();

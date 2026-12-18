@@ -52,6 +52,12 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
     public ObservableCollection<string> Categories { get; }
     public bool IsNotBatchRenameMode { get; }
     public MemeModel? SourceMeme { get; }
+    public bool ShowCategoryColumn { get; init; } = true;
+    public bool ShowOriginalTitle { get; init; } = true;
+    public bool ShowDuplicateRadios { get; init; } = true;
+    public bool EffectiveShowCategoryColumn => ShowCategoryColumn && IsNotBatchRenameMode;
+    public bool EffectiveShowOriginalTitle => ShowOriginalTitle && IsDuplicate;
+    public bool EffectiveShowDuplicateRadios => ShowDuplicateRadios && IsDuplicate;
 
     [ObservableProperty]
     private bool _isChecked = true;
@@ -64,6 +70,8 @@ public sealed partial class BatchImportItemViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEdit))]
+    [NotifyPropertyChangedFor(nameof(EffectiveShowOriginalTitle))]
+    [NotifyPropertyChangedFor(nameof(EffectiveShowDuplicateRadios))]
     private bool _isDuplicate;
 
     [ObservableProperty]

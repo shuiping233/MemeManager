@@ -470,7 +470,7 @@ public sealed partial class MainWindow : Window
 
     private void OnRootFrameGettingFocusDuringOverlay(UIElement sender, Microsoft.UI.Xaml.Input.GettingFocusEventArgs args)
     {
-        if (_activeBatchOverlay is { IsClosing: false } and Microsoft.UI.Xaml.Controls.Control overlayControl)
+        if (_activeBatchOverlay is { IsClosing: false } and Microsoft.UI.Xaml.Controls.Control { IsLoaded: true, IsTabStop: true } overlayControl)
         {
             if (!args.TrySetNewFocusedElement(overlayControl))
                 args.Cancel = true;
