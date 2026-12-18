@@ -118,6 +118,16 @@ public sealed partial class MainPage : Page, IExternalDropPage, IImageReleasable
             CategorySplitter.Visibility = message.Enabled ? Visibility.Visible : Visibility.Collapsed;
         });
 
+        WeakReferenceMessenger.Default.Register<OmpFullBackupRequestedMessage>(this, (recipient, message) =>
+        {
+            _ = FullBackupOmpCoreAsync();
+        });
+
+        WeakReferenceMessenger.Default.Register<OmpFullRestoreRequestedMessage>(this, (recipient, message) =>
+        {
+            _ = RestoreOmpCoreAsync();
+        });
+
         // 置顶开关：与窗口当前置顶状态同步（窗口级状态由 MainWindow 持有）
         TopMostToggle.IsChecked = App.MainWindow.IsTopMost;
 

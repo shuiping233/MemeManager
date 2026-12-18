@@ -33,3 +33,11 @@ public class AboutRequestedMessage
 public class ProgramExitRequestedMessage
 {
 }
+
+public class OmpFullBackupRequestedMessage
+{
+}
+
+public class OmpFullRestoreRequestedMessage
+{
+}

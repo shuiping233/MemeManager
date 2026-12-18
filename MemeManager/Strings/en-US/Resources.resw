@@ -1026,4 +1026,19 @@ The original file was backed up to:
   <data name="OmpImport_InvalidPackageTitle" xml:space="preserve">
     <value>Invalid OMP Package</value>
   </data>
+  <data name="OmpFullBackup_Title" xml:space="preserve">
+    <value>Full Backup to OMP Package</value>
+  </data>
+  <data name="Settings_FullBackupOmp.Content" xml:space="preserve">
+    <value>Full backup images</value>
+  </data>
+  <data name="Settings_RestoreOmp.Content" xml:space="preserve">
+    <value>Import image backup (OMP)</value>
+  </data>
+  <data name="Settings_BackupConfig.Content" xml:space="preserve">
+    <value>Backup config</value>
+  </data>
+  <data name="Settings_RestoreConfig.Content" xml:space="preserve">
+    <value>Import config</value>
+  </data>
 </root>

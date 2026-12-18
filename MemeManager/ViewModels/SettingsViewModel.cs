@@ -293,4 +293,18 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void Close()
         => WeakReferenceMessenger.Default.Send(new CloseSettingsRequestedMessage());
+
+    [RelayCommand]
+    private void FullBackupOmp()
+    {
+        WeakReferenceMessenger.Default.Send(new CloseSettingsRequestedMessage());
+        WeakReferenceMessenger.Default.Send(new OmpFullBackupRequestedMessage());
+    }
+
+    [RelayCommand]
+    private void RestoreOmp()
+    {
+        WeakReferenceMessenger.Default.Send(new CloseSettingsRequestedMessage());
+        WeakReferenceMessenger.Default.Send(new OmpFullRestoreRequestedMessage());
+    }
 }

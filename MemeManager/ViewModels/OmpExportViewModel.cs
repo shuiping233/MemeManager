@@ -94,10 +94,13 @@ public sealed partial class OmpExportViewModel : ObservableObject
         IReadOnlyList<MemeModel> models,
         IOcrService ocrService,
         Func<string, string>? formatOcrProgress = null,
-        IReadOnlyDictionary<string, OcrRuleConfig>? initialOcrRules = null)
+        IReadOnlyDictionary<string, OcrRuleConfig>? initialOcrRules = null,
+        OmpProfile profile = OmpProfile.Shared)
     {
         _ocrService = ocrService;
         _formatOcrProgress = formatOcrProgress ?? (s => s);
+        Profile = profile;
+        _ompIncludeAllCategories = profile == OmpProfile.Backup;
 
         _ocrRemoveSpaces = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveSpacesRule);
         _ocrRemoveEnglishPunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveEnglishPunctuationRule);
@@ -126,30 +129,11 @@ public sealed partial class OmpExportViewModel : ObservableObject
     }
 
     public ObservableCollection<OmpExportCategoryGroup> CategoryGroups { get; } = new();
+    public OmpProfile Profile { get; }
+    public bool IsFullBackupMode => Profile == OmpProfile.Backup;
 
     [ObservableProperty]
     private bool _isAllChecked = true;
-
-    [ObservableProperty]
-    private OmpProfile _ompExportProfile = OmpProfile.Backup;
-
-    public bool IsOmpExportBackupProfile
-    {
-        get => OmpExportProfile == OmpProfile.Backup;
-        set { if (value) OmpExportProfile = OmpProfile.Backup; }
-    }
-
-    public bool IsOmpExportSharedProfile
-    {
-        get => OmpExportProfile == OmpProfile.Shared;
-        set { if (value) OmpExportProfile = OmpProfile.Shared; }
-    }
-
-    partial void OnOmpExportProfileChanged(OmpProfile value)
-    {
-        OnPropertyChanged(nameof(IsOmpExportBackupProfile));
-        OnPropertyChanged(nameof(IsOmpExportSharedProfile));
-    }
 
     [ObservableProperty]
     private int _ompSplitSizeMb;

@@ -70,6 +70,20 @@
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button x:Name="FullBackupOmpButton" l:Uids.Uid="Settings_FullBackupOmp"
+                        Command="{x:Bind ViewModel.FullBackupOmpCommand}"/>
+                <Button x:Name="RestoreOmpButton" l:Uids.Uid="Settings_RestoreOmp"
+                        Command="{x:Bind ViewModel.RestoreOmpCommand}"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button x:Name="BackupConfigButton" l:Uids.Uid="Settings_BackupConfig"
+                        IsEnabled="False"/>
+                <Button x:Name="RestoreConfigButton" l:Uids.Uid="Settings_RestoreConfig"
+                        IsEnabled="False"/>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="6">
                 <Button x:Name="FeedbackButton" l:Uids.Uid="Settings_Feedback"
                         Command="{x:Bind ViewModel.FeedbackCommand}"/>
                 <Grid>

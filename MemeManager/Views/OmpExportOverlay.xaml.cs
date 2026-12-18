@@ -35,7 +35,9 @@ public sealed partial class OmpExportOverlay : UserControl, IBatchOverlay
         PreviewPopupControl.Configure(configService, Placement.Right, "[OMP导出预览]");
 
         Shell.Configure(
-            Localization.Get("OmpExport_Title"),
+            viewModel.IsFullBackupMode
+                ? Localization.Get("OmpFullBackup_Title")
+                : Localization.Get("OmpExport_Title"),
             Localization.Get("OmpExport_Confirm"),
             Localization.Get("Dialog_Cancel"));
 
