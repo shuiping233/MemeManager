@@ -148,6 +148,7 @@
                                                        FontWeight="SemiBold"
                                                        VerticalAlignment="Center"
                                                        TextTrimming="CharacterEllipsis"
+                                                       ToolTipService.ToolTip="{x:Bind CategoryName}"
                                                        MaxWidth="320"/>
                                             <TextBlock Text="{x:Bind CountText, Mode=OneWay}"
                                                        Opacity="0.7"

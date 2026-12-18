@@ -1041,4 +1041,12 @@
   <data name="Settings_RestoreConfig.Content" xml:space="preserve">
     <value>导入配置文件</value>
   </data>
+  <data name="OmpBadge_ToolTip_Shared" xml:space="preserve">
+    <value>Shared：仅包含图片、标题、标签与分类结构，默认跳过本地重复项
+OMP：OpenMemeProtocol v{0} 开放表情包交换协议</value>
+  </data>
+  <data name="OmpBadge_ToolTip_Backup" xml:space="preserve">
+    <value>Backup：包含完整分类顺序与使用统计，默认保留/补全元数据
+OMP：OpenMemeProtocol v{0} 开放表情包交换协议</value>
+  </data>
 </root>
