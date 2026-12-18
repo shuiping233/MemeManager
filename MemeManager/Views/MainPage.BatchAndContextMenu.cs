@@ -4,10 +4,10 @@ using MemeManager.Services;
 using MemeManager.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.Windows.Storage.Pickers;
 using OpenMemeProtocol.Abstractions;
 using OpenMemeProtocol.Exporter;
 using OpenMemeProtocol.Importer;
-using Windows.Storage.Pickers;
 
 namespace MemeManager.Views;
 

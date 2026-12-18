@@ -29,7 +29,6 @@
             <DataTemplate x:DataType="vm:BatchImportItemViewModel">
                 <Grid ColumnSpacing="8" Padding="4"
                       Background="{ThemeResource LayerFillColorDefaultBrush}"
-                      CornerRadius="6"
                       ContextRequested="ItemRow_ContextRequested">
                     <Grid.ContextFlyout>
                         <MenuFlyout>
