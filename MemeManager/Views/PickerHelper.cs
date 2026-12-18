@@ -1,12 +1,11 @@
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
-using Windows.Storage.Pickers;
+using Microsoft.Windows.Storage.Pickers;
 
 namespace MemeManager.Views;
 
 /// <summary>
-/// 封装 WinUI 的文件/文件夹选择器，统一处理 Win32 窗口句柄绑定与
-/// Win10 兼容性（必须指定 FileTypeFilter 否则 PickSingleFolderAsync 抛 E_FAIL）。
+/// 封装 Windows App SDK 的桌面文件/文件夹选择器，统一通过 AppWindowId 绑定窗口。
 /// </summary>
 public static class PickerHelper
 {
@@ -17,11 +16,10 @@ public static class PickerHelper
         Window? owner = null,
         PickerLocationId suggestedLocation = PickerLocationId.PicturesLibrary)
     {
-        var picker = new FolderPicker();
-        Initialize(picker, owner);
-        picker.SuggestedStartLocation = suggestedLocation;
-        // Win10 要求至少指定一个文件类型筛选器，否则 PickSingleFolderAsync 抛 E_FAIL
-        picker.FileTypeFilter.Add("*");
+        var picker = new FolderPicker(GetAppWindowId(owner))
+        {
+            SuggestedStartLocation = suggestedLocation
+        };
 
         var folder = await picker.PickSingleFolderAsync();
         return folder?.Path;
@@ -35,9 +33,10 @@ public static class PickerHelper
         PickerLocationId suggestedLocation = PickerLocationId.PicturesLibrary,
         params (string Name, string Extension)[] fileTypes)
     {
-        var picker = new FileOpenPicker();
-        Initialize(picker, owner);
-        picker.SuggestedStartLocation = suggestedLocation;
+        var picker = new FileOpenPicker(GetAppWindowId(owner))
+        {
+            SuggestedStartLocation = suggestedLocation
+        };
         if (fileTypes.Length == 0)
             picker.FileTypeFilter.Add("*");
         else
@@ -56,9 +55,10 @@ public static class PickerHelper
         PickerLocationId suggestedLocation = PickerLocationId.PicturesLibrary,
         params (string Name, string Extension)[] fileTypes)
     {
-        var picker = new FileOpenPicker();
-        Initialize(picker, owner);
-        picker.SuggestedStartLocation = suggestedLocation;
+        var picker = new FileOpenPicker(GetAppWindowId(owner))
+        {
+            SuggestedStartLocation = suggestedLocation
+        };
         if (fileTypes.Length == 0)
             picker.FileTypeFilter.Add("*");
         else
@@ -73,13 +73,6 @@ public static class PickerHelper
     {
         var window = owner ?? App.MainWindow;
         var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
-        var winId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hWnd);
-        return winId;
-    }
-
-    private static void Initialize(object picker, Window? owner)
-    {
-        var hWnd = owner is null ? WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow) : WinRT.Interop.WindowNative.GetWindowHandle(owner);
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, hWnd);
+        return Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hWnd);
     }
 }
