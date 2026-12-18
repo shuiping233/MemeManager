@@ -32,12 +32,19 @@ public sealed partial class OmpExportOverlay : UserControl, IBatchOverlay
         InitializeComponent();
         PreviewPopupControl.Configure(configService, Placement.Right, "[OMP导出预览]");
 
+        string version = OpenMemeProtocol.Abstractions.OmpConstants.ProtocolVersion;
+        string badgeTip = string.Format(
+            Localization.Get(viewModel.IsFullBackupMode ? "OmpBadge_ToolTip_Backup" : "OmpBadge_ToolTip_Shared"),
+            version);
+
         Shell.Configure(
             viewModel.IsFullBackupMode
                 ? Localization.Get("OmpFullBackup_Title")
                 : Localization.Get("OmpExport_Title"),
             Localization.Get("OmpExport_Confirm"),
-            Localization.Get("Dialog_Cancel"));
+            Localization.Get("Dialog_Cancel"),
+            titleBadge: $"{viewModel.Profile} · OMP v{version}",
+            titleBadgeToolTip: badgeTip);
 
         Shell.HostHeightChanged += hostH =>
         {

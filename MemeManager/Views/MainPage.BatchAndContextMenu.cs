@@ -245,66 +245,23 @@ public sealed partial class MainPage
 
         try
         {
-            var prepared = new List<PreparedImportItem>(inspectResult.Items.Count);
-            var ompByHash = new Dictionary<string, OmpItem>(StringComparer.OrdinalIgnoreCase);
-            var importer = new OmpImporter();
-
-            await foreach (var verified in importer.ReadVerifiedMediaAsync(inspectResult))
-            {
-                await using (verified)
-                {
-                    string ext = Path.GetExtension(verified.Item.FilePath);
-                    if (string.IsNullOrEmpty(ext)) ext = ".png";
-                    string stagedPath = Path.Combine(previewStageDir, $"{verified.Item.Sha256}{ext}");
-                    await using (var fs = new FileStream(stagedPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, useAsync: true))
-                        await verified.ContentStream.CopyToAsync(fs);
-
-                    prepared.Add(new PreparedImportItem(stagedPath, verified.Item.Sha256, ext, verified.Item.Name));
-                    ompByHash[verified.Item.Sha256] = verified.Item;
-                }
-            }
-
-            if (prepared.Count == 0) return;
-
-            var categoryNames = new List<string>(ViewModel.AllCategoryNames);
-            foreach (var cat in inspectResult.Categories)
-            {
-                if (!string.IsNullOrWhiteSpace(cat.Name) && !categoryNames.Contains(cat.Name, StringComparer.OrdinalIgnoreCase))
-                    categoryNames.Add(cat.Name);
-            }
-
-            var vm = new BatchImportViewModel(
-                prepared,
-                categoryNames,
+            var vm = new OmpImportViewModel(
+                inspectResult,
+                ViewModel.AllCategoryNames,
                 defaultCategory,
                 (cat, fileName) => _engine.FindExistingMemeInCategory(cat, fileName),
                 App.GetService<IOcrService>(),
                 progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
-                isBatchRenameMode: false,
-                defaultOverwriteDuplicates: inspectResult.Profile == OmpProfile.Backup,
-                initialOcrRules: ConfigService.Config.OcrPostProcessRules,
-                mode: BatchOverlayMode.OmpImport);
+                ConfigService.Config.OcrPostProcessRules);
 
-            vm.ConfigureOmpImport(inspectResult);
+            var overlay = new OmpImportOverlay(
+                vm,
+                ConfigService,
+                (progress, ct) => vm.StageAndLoadAsync(previewStageDir, defaultCategory, progress, ct));
 
-            var overlay = new BatchImportDialog(vm, ConfigService, autoRunOcr: false);
             if (!await App.MainWindow.ShowBatchOverlayAsync(overlay)) return;
 
-            var specs = vm.BuildSpecs();
-            if (specs.Count == 0) return;
-
-            var selections = new List<OmpImportSelection>(specs.Count);
-            foreach (var spec in specs)
-            {
-                if (!ompByHash.TryGetValue(spec.Hash, out var ompItem)) continue;
-                selections.Add(new OmpImportSelection(
-                    ompItem,
-                    spec.TargetCategory,
-                    spec.Title,
-                    vm.OmpDuplicatePolicy,
-                    vm.OmpImportMetadata));
-            }
-
+            var selections = vm.BuildSelections();
             if (selections.Count == 0) return;
 
             OmpCommitResult? commitResult = null;

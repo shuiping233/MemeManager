@@ -73,9 +73,29 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock x:Name="DialogTitleText"
-                           Grid.Row="0"
-                           Style="{ThemeResource SubtitleTextBlockStyle}"/>
+                <Grid Grid.Row="0" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="DialogTitleText"
+                               Grid.Column="0"
+                               Style="{ThemeResource SubtitleTextBlockStyle}"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center"/>
+                    <Border x:Name="TitleBadgeBorder"
+                            Grid.Column="1"
+                            Visibility="Collapsed"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            CornerRadius="4"
+                            Padding="8,4"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="TitleBadgeText"
+                                   FontSize="12"
+                                   Opacity="0.85"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
 
                 <Grid Grid.Row="1">
                     <ContentPresenter x:Name="BodyContentPresenter"

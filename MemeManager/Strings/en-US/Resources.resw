@@ -1041,4 +1041,12 @@ The original file was backed up to:
   <data name="Settings_RestoreConfig.Content" xml:space="preserve">
     <value>Import config</value>
   </data>
+  <data name="OmpBadge_ToolTip_Shared" xml:space="preserve">
+    <value>Shared: Images, titles, tags, and categories only; skips local duplicates by default
+OMP: OpenMemeProtocol v{0} standard meme package format</value>
+  </data>
+  <data name="OmpBadge_ToolTip_Backup" xml:space="preserve">
+    <value>Backup: Includes category order and usage stats; preserves/fills metadata by default
+OMP: OpenMemeProtocol v{0} standard meme package format</value>
+  </data>
 </root>

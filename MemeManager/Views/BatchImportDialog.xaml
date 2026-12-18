@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:MemeManager.Views"
     xmlns:vm="using:MemeManager.ViewModels"
-    xmlns:omp="using:OpenMemeProtocol.Abstractions"
     xmlns:l="using:WinUI3Localizer"
     IsTabStop="True"
     UseSystemFocusVisuals="False"
@@ -205,66 +204,6 @@
                             </Grid>
                         </ScrollViewer>
                     </Grid>
-
-                    <!-- OMP 导入工具链（独立第二行，避免被挤出视野） -->
-                    <StackPanel Orientation="Horizontal"
-                                Spacing="8"
-                                Visibility="{x:Bind ViewModel.IsOmpImportMode, Mode=OneWay}">
-                        <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                CornerRadius="4"
-                                Padding="8,4"
-                                VerticalAlignment="Center">
-                            <TextBlock Text="{x:Bind ViewModel.OmpPackageInfoSummary, Mode=OneWay}"
-                                       FontSize="12"
-                                       VerticalAlignment="Center"/>
-                        </Border>
-                        <DropDownButton l:Uids.Uid="OmpImport_MergePolicyButton">
-                            <DropDownButton.Flyout>
-                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                    <RadioMenuFlyoutItem l:Uids.Uid="OmpImport_DupSkip"
-                                                         GroupName="OmpDupPolicy"
-                                                         IsChecked="{x:Bind ViewModel.IsOmpDupSkip, Mode=TwoWay}"/>
-                                    <RadioMenuFlyoutItem l:Uids.Uid="OmpImport_DupFillEmpty"
-                                                         GroupName="OmpDupPolicy"
-                                                         IsChecked="{x:Bind ViewModel.IsOmpDupFillEmpty, Mode=TwoWay}"/>
-                                    <RadioMenuFlyoutItem l:Uids.Uid="OmpImport_DupOverwrite"
-                                                         GroupName="OmpDupPolicy"
-                                                         IsChecked="{x:Bind ViewModel.IsOmpDupOverwrite, Mode=TwoWay}"/>
-                                    <MenuFlyoutSeparator/>
-                                    <RadioMenuFlyoutItem l:Uids.Uid="OmpImport_CatCreateMissing"
-                                                         GroupName="OmpCatPolicy"
-                                                         IsChecked="{x:Bind ViewModel.IsOmpCatCreateMissing, Mode=TwoWay}"/>
-                                    <RadioMenuFlyoutItem l:Uids.Uid="OmpImport_CatFillEmpty"
-                                                         GroupName="OmpCatPolicy"
-                                                         IsChecked="{x:Bind ViewModel.IsOmpCatFillEmpty, Mode=TwoWay}"/>
-                                    <RadioMenuFlyoutItem l:Uids.Uid="OmpImport_CatOverwrite"
-                                                         GroupName="OmpCatPolicy"
-                                                         IsChecked="{x:Bind ViewModel.IsOmpCatOverwrite, Mode=TwoWay}"/>
-                                    <MenuFlyoutSeparator/>
-                                    <ToggleMenuFlyoutItem l:Uids.Uid="OmpImport_UseMetadata"
-                                                          IsChecked="{x:Bind ViewModel.OmpImportMetadata, Mode=TwoWay}"/>
-                                </MenuFlyout>
-                            </DropDownButton.Flyout>
-                        </DropDownButton>
-                        <Button Content="{x:Bind ViewModel.OmpDiagnosticsBadgeText, Mode=OneWay}"
-                                Visibility="{x:Bind ViewModel.HasOmpDiagnostics, Mode=OneWay}"
-                                Foreground="{ThemeResource SystemFillColorCautionBrush}">
-                            <Button.Flyout>
-                                <Flyout Placement="BottomEdgeAlignedLeft">
-                                    <ItemsControl ItemsSource="{x:Bind ViewModel.OmpDiagnostics}" MaxWidth="360" MaxHeight="260">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="omp:OmpDiagnostic">
-                                                <StackPanel Margin="0,2" Spacing="2">
-                                                    <TextBlock Text="{x:Bind Code}" FontWeight="SemiBold" FontSize="12"/>
-                                                    <TextBlock Text="{x:Bind Message}" TextWrapping="Wrap" FontSize="12" Opacity="0.85"/>
-                                                </StackPanel>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                    </StackPanel>
                     </StackPanel>
                 </Border>
 

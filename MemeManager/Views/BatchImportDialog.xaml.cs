@@ -62,7 +62,6 @@ public sealed partial class BatchImportDialog : UserControl, IBatchOverlay
         {
             BatchOverlayMode.Rename => Localization.Get("BatchRename_Title"),
             BatchOverlayMode.Move => Localization.Get("BatchMove_Title"),
-            BatchOverlayMode.OmpImport => Localization.Get("OmpImport_Title"),
             _ => Localization.Get("BatchImport_Title")
         };
         if (ViewModel.IsBatchRenameMode)

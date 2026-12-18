@@ -43,13 +43,34 @@ public sealed partial class BatchOverlayShell : UserControl, IBatchOverlay
         set => BodyContentPresenter.Content = value;
     }
 
-    public void Configure(string title, string confirmText, string cancelText, object? bodyContent = null)
+    public void Configure(
+        string title,
+        string confirmText,
+        string cancelText,
+        object? bodyContent = null,
+        string? titleBadge = null,
+        string? titleBadgeToolTip = null)
     {
         DialogTitleText.Text = title;
         ConfirmButton.Content = confirmText;
         CancelButton.Content = cancelText;
         if (bodyContent != null)
             BodyContentPresenter.Content = bodyContent;
+
+        if (!string.IsNullOrWhiteSpace(titleBadge))
+        {
+            TitleBadgeText.Text = titleBadge;
+            TitleBadgeBorder.Visibility = Visibility.Visible;
+            ToolTipService.SetToolTip(
+                TitleBadgeBorder,
+                string.IsNullOrWhiteSpace(titleBadgeToolTip) ? null : titleBadgeToolTip);
+        }
+        else
+        {
+            TitleBadgeText.Text = string.Empty;
+            TitleBadgeBorder.Visibility = Visibility.Collapsed;
+            ToolTipService.SetToolTip(TitleBadgeBorder, null);
+        }
     }
 
     public void SetConfirmEnabled(bool enabled) => ConfirmButton.IsEnabled = enabled && !_isPreparing;
