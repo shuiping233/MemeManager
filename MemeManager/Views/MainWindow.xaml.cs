@@ -17,7 +17,7 @@ public sealed partial class MainWindow : Window
     private readonly IntPtr _hWnd;
     private readonly MemeDataEngine _engine;
     private readonly IBackgroundMemoryReclaimer _memoryReclaimer;
-    private BatchImportDialog? _activeBatchOverlay;
+    private IBatchOverlay? _activeBatchOverlay;
     private readonly ConfigService ConfigService = App.GetService<ConfigService>();
 
     private AppWindow? _appWindow;
@@ -448,7 +448,7 @@ public sealed partial class MainWindow : Window
         return fallback;
     }
 
-    public async Task<bool> ShowBatchOverlayAsync(BatchImportDialog overlay)
+    public async Task<bool> ShowBatchOverlayAsync(IBatchOverlay overlay)
     {
         if (_activeBatchOverlay != null) return false;
         _activeBatchOverlay = overlay;
@@ -470,9 +470,9 @@ public sealed partial class MainWindow : Window
 
     private void OnRootFrameGettingFocusDuringOverlay(UIElement sender, Microsoft.UI.Xaml.Input.GettingFocusEventArgs args)
     {
-        if (_activeBatchOverlay is { IsClosing: false } overlay)
+        if (_activeBatchOverlay is { IsClosing: false } and Microsoft.UI.Xaml.Controls.Control overlayControl)
         {
-            if (!args.TrySetNewFocusedElement(overlay))
+            if (!args.TrySetNewFocusedElement(overlayControl))
                 args.Cancel = true;
         }
     }
