@@ -15,7 +15,6 @@ public enum BatchOverlayMode
     Import,
     Rename,
     Move,
-    OmpExport,
     OmpImport
 }
 
@@ -201,51 +200,8 @@ public sealed partial class BatchImportViewModel : ObservableObject
     public BatchOverlayMode Mode { get; }
     public bool IsBatchRenameMode => Mode == BatchOverlayMode.Rename;
     public bool IsBatchMoveMode => Mode == BatchOverlayMode.Move;
-    public bool IsOmpExportMode => Mode == BatchOverlayMode.OmpExport;
     public bool IsOmpImportMode => Mode == BatchOverlayMode.OmpImport;
-    public bool IsOmpMode => Mode is BatchOverlayMode.OmpExport or BatchOverlayMode.OmpImport;
     public bool IsNotBatchRenameMode => Mode != BatchOverlayMode.Rename;
-    public bool IsCategoryBatchEditable => Mode is BatchOverlayMode.Import or BatchOverlayMode.Move or BatchOverlayMode.OmpImport;
-
-    [ObservableProperty]
-    private OmpProfile _ompExportProfile = OmpProfile.Backup;
-
-    public bool IsOmpExportBackupProfile
-    {
-        get => OmpExportProfile == OmpProfile.Backup;
-        set { if (value) OmpExportProfile = OmpProfile.Backup; }
-    }
-
-    public bool IsOmpExportSharedProfile
-    {
-        get => OmpExportProfile == OmpProfile.Shared;
-        set { if (value) OmpExportProfile = OmpProfile.Shared; }
-    }
-
-    partial void OnOmpExportProfileChanged(OmpProfile value)
-    {
-        OnPropertyChanged(nameof(IsOmpExportBackupProfile));
-        OnPropertyChanged(nameof(IsOmpExportSharedProfile));
-    }
-
-    [ObservableProperty]
-    private int _ompSplitSizeMb;
-
-    public bool IsOmpSplitNone { get => OmpSplitSizeMb == 0; set { if (value) OmpSplitSizeMb = 0; } }
-    public bool IsOmpSplit50Mb { get => OmpSplitSizeMb == 50; set { if (value) OmpSplitSizeMb = 50; } }
-    public bool IsOmpSplit100Mb { get => OmpSplitSizeMb == 100; set { if (value) OmpSplitSizeMb = 100; } }
-    public bool IsOmpSplit500Mb { get => OmpSplitSizeMb == 500; set { if (value) OmpSplitSizeMb = 500; } }
-
-    partial void OnOmpSplitSizeMbChanged(int value)
-    {
-        OnPropertyChanged(nameof(IsOmpSplitNone));
-        OnPropertyChanged(nameof(IsOmpSplit50Mb));
-        OnPropertyChanged(nameof(IsOmpSplit100Mb));
-        OnPropertyChanged(nameof(IsOmpSplit500Mb));
-    }
-
-    [ObservableProperty]
-    private bool _ompIncludeAllCategories;
 
     [ObservableProperty]
     private string _ompPackageInfoSummary = string.Empty;
@@ -286,9 +242,6 @@ public sealed partial class BatchImportViewModel : ObservableObject
 
     public bool HasOmpDiagnostics => OmpDiagnostics.Count > 0;
     public string OmpDiagnosticsBadgeText => $"! ({OmpDiagnostics.Count})";
-
-    public long? GetSelectedMaxPackageSizeBytes() =>
-        OmpSplitSizeMb > 0 ? (long)OmpSplitSizeMb * 1024L * 1024L : null;
 
     public void ConfigureOmpImport(OmpInspectResult inspectResult)
     {

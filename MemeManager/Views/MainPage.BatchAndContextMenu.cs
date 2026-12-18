@@ -469,34 +469,17 @@ public sealed partial class MainPage
         var selected = SelectedMemeViewModels();
         if (selected.Count == 0) return;
 
-        var prepared = selected
-            .Select(m => new PreparedImportItem(m.Model.LocalPath, m.Model.Hash, m.Model.Extension, m.Title))
-            .ToList();
-        var byPath = selected.ToDictionary(m => m.Model.LocalPath, m => m.Model, StringComparer.OrdinalIgnoreCase);
-
-        var vm = new BatchImportViewModel(
-            prepared,
-            ViewModel.AllCategoryNames,
-            ImportTargetCategory,
-            (_, _) => null,
+        var models = selected.Select(m => m.Model).ToList();
+        var vm = new OmpExportViewModel(
+            models,
             App.GetService<IOcrService>(),
             progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
-            isBatchRenameMode: false,
-            defaultOverwriteDuplicates: true,
-            initialOcrRules: ConfigService.Config.OcrPostProcessRules,
-            mode: BatchOverlayMode.OmpExport,
-            sourceMemesByPath: byPath);
+            ConfigService.Config.OcrPostProcessRules);
 
-        var overlay = new BatchImportDialog(vm, ConfigService, autoRunOcr: false);
+        var overlay = new OmpExportOverlay(vm, ConfigService);
         if (!await App.MainWindow.ShowBatchOverlayAsync(overlay)) return;
 
-        var specs = vm.BuildSpecs();
-        var exportModels = new List<MemeModel>(specs.Count);
-        foreach (var spec in specs)
-        {
-            if (byPath.TryGetValue(spec.SourcePath, out var model))
-                exportModels.Add(model);
-        }
+        var exportModels = vm.BuildSelectedModels();
         if (exportModels.Count == 0) return;
 
         var folder = await PickerHelper.PickFolderAsync(App.MainWindow);
