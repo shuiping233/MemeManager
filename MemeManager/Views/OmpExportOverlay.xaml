@@ -4,7 +4,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:MemeManager.Views"
     xmlns:vm="using:MemeManager.ViewModels"
-    xmlns:l="using:WinUI3Localizer">
+    xmlns:l="using:WinUI3Localizer"
+    IsTabStop="True"
+    UseSystemFocusVisuals="False"
+    TabNavigation="Cycle">
 
     <Grid>
         <local:BatchOverlayShell x:Name="Shell">
@@ -14,7 +17,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- 顶部 OMP 导出工具栏（无分类下拉与新增分类） -->
+                <!-- 顶部 OMP 导出工具栏 -->
                 <Border Grid.Row="0"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -105,121 +108,68 @@
                     </Grid>
                 </Border>
 
-                <!-- 按分类名分组的 Expander 列表 -->
-                <ScrollViewer x:Name="GroupsScrollViewer"
-                              Grid.Row="1"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.CategoryGroups}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:OmpExportCategoryGroup">
-                                <Expander IsExpanded="True"
-                                          HorizontalAlignment="Stretch"
-                                          HorizontalContentAlignment="Stretch"
-                                          Margin="0,0,0,8">
-                                    <Expander.Header>
-                                        <Grid ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <CheckBox Grid.Column="0"
-                                                      IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
-                                                      VerticalAlignment="Center"
-                                                      MinWidth="0"
-                                                      Padding="4,0,0,0"/>
-                                            <StackPanel Grid.Column="1"
-                                                        Orientation="Horizontal"
-                                                        Spacing="6"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="{x:Bind CategoryName}"
-                                                           FontWeight="SemiBold"
-                                                           VerticalAlignment="Center"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           MaxWidth="320"/>
-                                                <TextBlock Text="{x:Bind CountText, Mode=OneWay}"
-                                                           Opacity="0.7"
-                                                           VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                            <Button Grid.Column="2"
-                                                    l:Uids.Uid="BatchImport_GroupOcr"
-                                                    Tag="{x:Bind}"
-                                                    Click="OcrGroup_Click"
-                                                    Margin="4,0,0,0"/>
-                                        </Grid>
-                                    </Expander.Header>
+                <!-- 虚拟化分类 Expander 列表，内部复用 BatchMemeListView -->
+                <ListView x:Name="GroupsListView"
+                          Grid.Row="1"
+                          ItemsSource="{x:Bind ViewModel.CategoryGroups}"
+                          SelectionMode="None"
+                          IsMultiSelectCheckBoxEnabled="False"
+                          MaxHeight="520">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0,0,0,6"/>
+                            <Setter Property="MinHeight" Value="0"/>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:OmpExportCategoryGroup">
+                            <Expander IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
+                                      HorizontalAlignment="Stretch"
+                                      HorizontalContentAlignment="Stretch"
+                                      Padding="4">
+                                <Expander.Header>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox Grid.Column="0"
+                                                  IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
+                                                  VerticalAlignment="Center"
+                                                  MinWidth="0"
+                                                  Padding="4,0,0,0"/>
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    Spacing="6"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind CategoryName}"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       MaxWidth="320"/>
+                                            <TextBlock Text="{x:Bind CountText, Mode=OneWay}"
+                                                       Opacity="0.7"
+                                                       VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2"
+                                                l:Uids.Uid="BatchImport_GroupOcr"
+                                                Tag="{x:Bind}"
+                                                Click="OcrGroup_Click"
+                                                Margin="4,0,0,0"/>
+                                    </Grid>
+                                </Expander.Header>
 
-                                    <ItemsControl ItemsSource="{x:Bind Items}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:OmpExportItemViewModel">
-                                                <Grid Padding="8,6" ColumnSpacing="10">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="64"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
-
-                                                    <CheckBox Grid.Column="0"
-                                                              IsChecked="{x:Bind IsChecked, Mode=TwoWay}"
-                                                              VerticalAlignment="Center"
-                                                              MinWidth="0"/>
-
-                                                    <Border Grid.Column="1"
-                                                            Width="64" Height="64"
-                                                            CornerRadius="6"
-                                                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                                                            Tag="{x:Bind SourcePath}"
-                                                            PointerEntered="Thumbnail_PointerEntered"
-                                                            PointerExited="Thumbnail_PointerExited">
-                                                        <Image Loaded="Thumbnail_Loaded"
-                                                               Tag="{x:Bind SourcePath}"
-                                                               Stretch="UniformToFill"/>
-                                                    </Border>
-
-                                                    <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
-                                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                                            <Button l:Uids.Uid="BatchImport_ItemOcr"
-                                                                    Tag="{x:Bind}"
-                                                                    Click="OcrItem_Click"
-                                                                    Padding="8,2"
-                                                                    FontSize="12"/>
-                                                            <TextBlock Text="{x:Bind local:BatchImportDialog.FormatOcrStatus(OcrStatus, IsOcrRunning), Mode=OneWay}"
-                                                                       Foreground="{x:Bind local:BatchImportDialog.FormatOcrStatusBrush(OcrStatus, IsOcrRunning), Mode=OneWay}"
-                                                                       FontSize="12"
-                                                                       VerticalAlignment="Center"/>
-                                                            <TextBlock Text="{x:Bind local:BatchImportDialog.FormatOcrElapsed(OcrElapsedSeconds, IsOcrRunning), Mode=OneWay}"
-                                                                       FontSize="12"
-                                                                       Opacity="0.7"
-                                                                       VerticalAlignment="Center"/>
-                                                        </StackPanel>
-                                                        <TextBox Text="{x:Bind Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                 HorizontalAlignment="Stretch"/>
-                                                    </StackPanel>
-
-                                                    <Button Grid.Column="3"
-                                                            VerticalAlignment="Center"
-                                                            HorizontalAlignment="Center"
-                                                            Background="Transparent"
-                                                            BorderThickness="0"
-                                                            Padding="6,6"
-                                                            Tag="{x:Bind}"
-                                                            Click="RemoveItem_Click">
-                                                        <ToolTipService.ToolTip>
-                                                            <ToolTip l:Uids.Uid="BatchImport_RemoveItemToolTip"/>
-                                                        </ToolTipService.ToolTip>
-                                                        <FontIcon Glyph="&#xE711;" FontSize="15"/>
-                                                    </Button>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Expander>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                                <local:BatchMemeListView ItemsSource="{x:Bind Items}"
+                                                         ListMaxHeight="340"
+                                                         Loaded="GroupListView_Loaded"
+                                                         ItemOcrRequested="List_ItemOcrRequested"
+                                                         ItemRemoved="List_ItemRemoved"/>
+                            </Expander>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
             </Grid>
         </local:BatchOverlayShell>
 

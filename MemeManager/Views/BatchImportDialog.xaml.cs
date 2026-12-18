@@ -75,8 +75,8 @@ public sealed partial class BatchImportDialog : UserControl, IBatchOverlay
         var selectionMode = configService.Config.ExplorerStyleMultiSelect
             ? ListViewSelectionMode.Extended
             : ListViewSelectionMode.Multiple;
-        DuplicateListView.SelectionMode = selectionMode;
-        NewListView.SelectionMode = selectionMode;
+        DuplicateListView.Configure(configService, PreviewPopupControl, selectionMode);
+        NewListView.Configure(configService, PreviewPopupControl, selectionMode);
 
         ViewModel.SelectionSynced += OnViewModelSelectionSynced;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -288,13 +288,13 @@ public sealed partial class BatchImportDialog : UserControl, IBatchOverlay
 
         if (dupVisible && newVisible)
         {
-            DuplicateListView.MaxHeight = totalMax * 0.48;
-            NewListView.MaxHeight = totalMax * 0.52;
+            DuplicateListView.ListMaxHeight = totalMax * 0.48;
+            NewListView.ListMaxHeight = totalMax * 0.52;
         }
         else
         {
-            DuplicateListView.MaxHeight = totalMax;
-            NewListView.MaxHeight = totalMax;
+            DuplicateListView.ListMaxHeight = totalMax;
+            NewListView.ListMaxHeight = totalMax;
         }
     }
 
@@ -304,8 +304,8 @@ public sealed partial class BatchImportDialog : UserControl, IBatchOverlay
         _syncingSelection = true;
         try
         {
-            SyncListViewSelection(DuplicateListView, ViewModel.DuplicateItems);
-            SyncListViewSelection(NewListView, ViewModel.NewItems);
+            SyncListViewSelection(DuplicateListView.InnerListView, ViewModel.DuplicateItems);
+            SyncListViewSelection(NewListView.InnerListView, ViewModel.NewItems);
         }
         finally
         {
@@ -418,12 +418,11 @@ public sealed partial class BatchImportDialog : UserControl, IBatchOverlay
         ViewModel.RemoveChecked();
     }
 
-    private void RemoveItem_Click(object sender, RoutedEventArgs e)
-    {
-        PreviewPopupControl.Hide(immediate: true, reason: "RemoveItem");
-        if (sender is FrameworkElement { DataContext: BatchImportItemViewModel item })
-            ViewModel.RemoveItem(item);
-    }
+    private void List_ItemRemoved(BatchImportItemViewModel item)
+        => ViewModel.RemoveItem(item);
+
+    private void List_ItemOcrRequested(BatchImportItemViewModel item)
+        => _ = ViewModel.RunOcrForItemAsync(item, _ocrCts.Token);
 
     private void OcrSelected_Click(object sender, RoutedEventArgs e) =>
         _ = ViewModel.RunBatchOcrAsync(ViewModel.GetCheckedEditableItems(), _ocrCts.Token);
@@ -434,112 +433,8 @@ public sealed partial class BatchImportDialog : UserControl, IBatchOverlay
     private void NewGroupOcr_Click(object sender, RoutedEventArgs e) =>
         _ = ViewModel.RunBatchOcrAsync(ViewModel.GetCheckedNewItems(), _ocrCts.Token);
 
-    private void ItemOcr_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: BatchImportItemViewModel item })
-            _ = ViewModel.RunOcrForItemAsync(item, _ocrCts.Token);
-    }
-
-    private void Thumb_DataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
-    {
-        if (sender is not Border { Child: Image img })
-            return;
-
-        if (args.NewValue is not BatchImportItemViewModel item)
-        {
-            img.Source = null;
-            return;
-        }
-
-        img.Stretch = _thumbnailStretch;
-        if (File.Exists(item.SourcePath))
-        {
-            img.Source = new BitmapImage(new Uri(item.SourcePath))
-            {
-                DecodePixelWidth = 96
-            };
-        }
-        else
-        {
-            img.Source = null;
-        }
-    }
-
-    private void Thumb_PointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: BatchImportItemViewModel item } anchor &&
-            !string.IsNullOrWhiteSpace(item.SourcePath))
-        {
-            var pos = e.GetCurrentPoint(null).Position;
-            var cfg = _configService.Config;
-            double maxW = cfg.PreviewMaxWidth > 0 ? cfg.PreviewMaxWidth : AppConstants.PreviewMaxWidth;
-            double maxH = cfg.PreviewMaxHeight > 0 ? cfg.PreviewMaxHeight : AppConstants.PreviewMaxHeight;
-            PreviewPopupControl.RequestShow(anchor, pos, () =>
-            {
-                if (!File.Exists(item.SourcePath)) return null;
-                var (nw, nh) = ImagePreviewPopup.ReadNativePixelSize(item.SourcePath);
-                var bmp = new BitmapImage
-                {
-                    CreateOptions = BitmapCreateOptions.IgnoreImageCache
-                };
-                if (nw > maxW || nh > maxH)
-                {
-                    var (w, h) = Utils.FitWithin(nw, nh, maxW, maxH);
-                    if (w >= h)
-                        bmp.DecodePixelWidth = (int)Math.Round(w);
-                    else
-                        bmp.DecodePixelHeight = (int)Math.Round(h);
-                }
-                bmp.UriSource = new Uri(item.SourcePath);
-                return new ImagePreviewRequest(
-                    anchor,
-                    bmp,
-                    Title: null,
-                    LogTitle: item.Title,
-                    SourcePath: item.SourcePath,
-                    NaturalSize: (nw, nh));
-            });
-        }
-    }
-
-    private void Thumb_PointerMoved(object sender, PointerRoutedEventArgs e) =>
-        PreviewPopupControl.OnContainerPointerMoved(e.GetCurrentPoint(null).Position);
-
-    private void Thumb_PointerExited(object sender, PointerRoutedEventArgs e) =>
-        PreviewPopupControl.OnAnchorPointerExited();
-
     private void BackdropGrid_PointerMoved(object sender, PointerRoutedEventArgs e) =>
         PreviewPopupControl.OnContainerPointerMoved(e.GetCurrentPoint(null).Position);
-
-    private void TitleBox_KeyDown(object sender, KeyRoutedEventArgs e)
-    {
-        if (e.Key is VirtualKey.Up or VirtualKey.Down)
-            e.Handled = true;
-    }
-
-    private async void TitleBox_Paste(object sender, TextControlPasteEventArgs e)
-    {
-        if (sender is not TextBox box) return;
-        e.Handled = true;
-        try
-        {
-            var data = Clipboard.GetContent();
-            if (!data.Contains(StandardDataFormats.Text)) return;
-            var raw = await data.GetTextAsync();
-            var pasted = BatchImportItemViewModel.SanitizeTitle(raw);
-            var current = box.Text ?? string.Empty;
-            int selStart = Math.Clamp(box.SelectionStart, 0, current.Length);
-            int selLen = Math.Clamp(box.SelectionLength, 0, current.Length - selStart);
-            var merged = BatchImportItemViewModel.SanitizeTitle(
-                current[..selStart] + pasted + current[(selStart + selLen)..]);
-            box.Text = merged;
-            box.SelectionStart = Math.Min(merged.Length, selStart + pasted.Length);
-        }
-        catch (Exception ex)
-        {
-            Logger.Log($"[BatchImport] 粘贴标题失败: {ex.Message}");
-        }
-    }
 
     private void Confirm_Click(object sender, RoutedEventArgs e) => CloseOverlay(confirmed: true);
 
@@ -553,12 +448,6 @@ public sealed partial class BatchImportDialog : UserControl, IBatchOverlay
             e.Handled = true;
             Focus(FocusState.Programmatic);
         }
-    }
-
-    private void ItemRow_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
-    {
-        if (IsInteractiveControlSource(args.OriginalSource as DependencyObject))
-            args.Handled = true;
     }
 
     private bool IsInteractiveControlSource(DependencyObject? node)

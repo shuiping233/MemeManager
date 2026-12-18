@@ -1,4 +1,5 @@
 using MemeManager.Infrastructure;
+using MemeManager.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -12,10 +13,13 @@ namespace MemeManager.Views;
 public sealed partial class BatchOverlayShell : UserControl, IBatchOverlay
 {
     private readonly TaskCompletionSource<bool> _tcs = new();
+    private readonly CancellationTokenSource _prepareCts = new();
     private Panel? _hostContainer;
     private Control? _previousFocus;
+    private Func<IProgress<BatchProgress>, CancellationToken, Task>? _prepareWork;
     private bool _closed;
     private bool _confirmed;
+    private bool _isPreparing;
 
     public bool IsClosing => _closed;
     private double DialogMinWidth => AppConstants.BatchDialogMinWidth;
@@ -48,7 +52,39 @@ public sealed partial class BatchOverlayShell : UserControl, IBatchOverlay
             BodyContentPresenter.Content = bodyContent;
     }
 
-    public void SetConfirmEnabled(bool enabled) => ConfirmButton.IsEnabled = enabled;
+    public void SetConfirmEnabled(bool enabled) => ConfirmButton.IsEnabled = enabled && !_isPreparing;
+
+    public void SetPreparing(bool isPreparing, string? statusText = null, double value = 0, double maximum = 100)
+    {
+        _isPreparing = isPreparing;
+        PreparingOverlay.Visibility = isPreparing ? Visibility.Visible : Visibility.Collapsed;
+        BodyContentPresenter.Visibility = isPreparing ? Visibility.Collapsed : Visibility.Visible;
+        ConfirmButton.IsEnabled = !isPreparing;
+
+        if (statusText != null)
+            PreparingStatusText.Text = statusText;
+
+        if (maximum > 0)
+        {
+            PreparingProgressBar.IsIndeterminate = false;
+            PreparingProgressBar.Maximum = maximum;
+            PreparingProgressBar.Value = value;
+        }
+        else
+        {
+            PreparingProgressBar.IsIndeterminate = true;
+        }
+    }
+
+    public Task<bool> ShowWithPrepareAsync(
+        Panel hostContainer,
+        Func<IProgress<BatchProgress>, CancellationToken, Task> prepareWork,
+        string? initialStatusText = null)
+    {
+        _prepareWork = prepareWork;
+        SetPreparing(true, initialStatusText ?? string.Empty, 0, 0);
+        return ShowAsync(hostContainer);
+    }
 
     public Task<bool> ShowAsync(Panel hostContainer)
     {
@@ -64,7 +100,7 @@ public sealed partial class BatchOverlayShell : UserControl, IBatchOverlay
 
     public void Dismiss() => CloseOverlay(confirmed: false);
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
+    private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         Loaded -= OnLoaded;
         UpdateLayoutConstraints();
@@ -73,6 +109,34 @@ public sealed partial class BatchOverlayShell : UserControl, IBatchOverlay
             ConfirmButton.Focus(FocusState.Programmatic);
         else
             CancelButton.Focus(FocusState.Programmatic);
+
+        if (_prepareWork != null)
+        {
+            try
+            {
+                long lastReportTicks = 0;
+                var progress = new Progress<BatchProgress>(p =>
+                {
+                    long now = Environment.TickCount64;
+                    if (p.Completed < p.Total && now - lastReportTicks < 33) return;
+                    lastReportTicks = now;
+
+                    SetPreparing(
+                        true,
+                        p.CurrentItemName ?? PreparingStatusText.Text,
+                        p.Completed,
+                        p.Total);
+                });
+
+                await _prepareWork(progress, _prepareCts.Token);
+                if (!_closed && !_prepareCts.IsCancellationRequested)
+                    SetPreparing(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Overlay dismissed while preparing
+            }
+        }
     }
 
     private void UpdateLayoutConstraints(double? fallbackHostHeight = null)
@@ -109,6 +173,8 @@ public sealed partial class BatchOverlayShell : UserControl, IBatchOverlay
         if (_closed) return;
         _closed = true;
         _confirmed = confirmed;
+        _prepareCts.Cancel();
+        _prepareCts.Dispose();
         ClosingRequested?.Invoke();
         ((Storyboard)Resources["OverlayHideStoryboard"]).Begin();
     }

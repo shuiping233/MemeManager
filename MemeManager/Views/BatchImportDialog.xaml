@@ -351,121 +351,12 @@
                             </Grid>
                         </Expander.Header>
 
-                        <ListView x:Name="DuplicateListView"
-                                  MaxHeight="{x:Bind DialogListMaxHeight}"
-                                  ItemsSource="{x:Bind ViewModel.DuplicateItems}"
-                                  IsMultiSelectCheckBoxEnabled="False"
-                                  SelectionChanged="GroupListView_SelectionChanged">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                    <Setter Property="Padding" Value="4,4"/>
-                                    <Setter Property="MinHeight" Value="0"/>
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:BatchImportItemViewModel">
-                                    <Grid ColumnSpacing="8" Padding="4"
-                                          Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                          CornerRadius="6"
-                                          ContextRequested="ItemRow_ContextRequested">
-                                        <Grid.ContextFlyout>
-                                            <MenuFlyout>
-                                                <MenuFlyoutItem l:Uids.Uid="BatchImport_RemoveItemMenu"
-                                                                Click="RemoveItem_Click">
-                                                    <MenuFlyoutItem.Icon>
-                                                        <SymbolIcon Symbol="Delete"/>
-                                                    </MenuFlyoutItem.Icon>
-                                                </MenuFlyoutItem>
-                                            </MenuFlyout>
-                                        </Grid.ContextFlyout>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="24"/>
-                                            <ColumnDefinition Width="64"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="80"/>
-                                            <ColumnDefinition Width="*" MinWidth="140"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="47"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
-                                                  VerticalAlignment="Center"
-                                                  IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
-                                                  IsChecked="{x:Bind IsChecked, Mode=TwoWay}"/>
-                                        <Border Grid.Column="1" Width="64" Height="64" CornerRadius="4"
-                                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                                                PointerEntered="Thumb_PointerEntered"
-                                                PointerMoved="Thumb_PointerMoved"
-                                                PointerExited="Thumb_PointerExited"
-                                                DataContextChanged="Thumb_DataContextChanged">
-                                            <Image Width="64" Height="64"/>
-                                        </Border>
-                                        <ComboBox Grid.Column="2" Width="80" VerticalAlignment="Center"
-                                                  ItemsSource="{x:Bind Categories}"
-                                                  SelectedItem="{x:Bind Category, Mode=TwoWay}"
-                                                  IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
-                                                  ItemTemplate="{StaticResource CategoryComboItemTemplate}"
-                                                  MaxDropDownHeight="{StaticResource CategoryDropDownMaxHeight}"
-                                                  Visibility="{x:Bind IsNotBatchRenameMode}"/>
-                                        <TextBlock Grid.Column="3" VerticalAlignment="Center"
-                                                   Text="{x:Bind ExistingTitle, Mode=OneWay}"
-                                                   TextWrapping="Wrap"
-                                                   MaxHeight="60"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   ToolTipService.ToolTip="{x:Bind ExistingTitle, Mode=OneWay}"
-                                                   Opacity="0.75"/>
-                                        <StackPanel Grid.Column="4" Spacing="4" VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <Button l:Uids.Uid="BatchImport_ItemOcr"
-                                                        Padding="8,2" FontSize="11"
-                                                        IsEnabled="{x:Bind CanClickOcr, Mode=OneWay}"
-                                                        Click="ItemOcr_Click"/>
-                                                <TextBlock FontSize="11" VerticalAlignment="Center"
-                                                           Text="{x:Bind local:BatchImportDialog.FormatOcrStatus(LastOcrStatus, IsOcrRunning), Mode=OneWay}"
-                                                           Foreground="{x:Bind local:BatchImportDialog.FormatOcrStatusBrush(LastOcrStatus, IsOcrRunning), Mode=OneWay}"/>
-                                                <TextBlock FontSize="11" Opacity="0.65" VerticalAlignment="Center"
-                                                           Text="{x:Bind local:BatchImportDialog.FormatOcrElapsed(OcrElapsedSeconds, IsOcrRunning), Mode=OneWay}"/>
-                                            </StackPanel>
-                                            <TextBox Text="{x:Bind Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     MaxLength="256"
-                                                     IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
-                                                     TextWrapping="Wrap"
-                                                     AcceptsReturn="False"
-                                                     MaxHeight="50"
-                                                     KeyDown="TitleBox_KeyDown"
-                                                     Paste="TitleBox_Paste"/>
-                                        </StackPanel>
-                                        <RadioButton Grid.Column="5" l:Uids.Uid="BatchImport_Overwrite"
-                                                     GroupName="{x:Bind RowId}" MinWidth="0"
-                                                     VerticalAlignment="Center"
-                                                     IsChecked="{x:Bind OverwriteDuplicate, Mode=TwoWay}">
-                                            <ToolTipService.ToolTip>
-                                                <ToolTip l:Uids.Uid="BatchImport_OverwriteToolTip"/>
-                                            </ToolTipService.ToolTip>
-                                        </RadioButton>
-                                        <RadioButton Grid.Column="6" l:Uids.Uid="BatchImport_Skip"
-                                                     GroupName="{x:Bind RowId}" MinWidth="0"
-                                                     VerticalAlignment="Center"
-                                                     IsChecked="{x:Bind SkipDuplicate, Mode=TwoWay}">
-                                            <ToolTipService.ToolTip>
-                                                <ToolTip l:Uids.Uid="BatchImport_SkipToolTip"/>
-                                            </ToolTipService.ToolTip>
-                                        </RadioButton>
-                                        <Button Grid.Column="7" VerticalAlignment="Center"
-                                                HorizontalAlignment="Center"
-                                                Background="Transparent" BorderThickness="0"
-                                                Padding="6,6" Click="RemoveItem_Click">
-                                            <ToolTipService.ToolTip>
-                                                <ToolTip l:Uids.Uid="BatchImport_RemoveItemToolTip"/>
-                                            </ToolTipService.ToolTip>
-                                            <FontIcon Glyph="&#xE711;" FontSize="15"/>
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
+                        <local:BatchMemeListView x:Name="DuplicateListView"
+                                                 ListMaxHeight="{x:Bind DialogListMaxHeight}"
+                                                 ItemsSource="{x:Bind ViewModel.DuplicateItems}"
+                                                 ListSelectionChanged="GroupListView_SelectionChanged"
+                                                 ItemOcrRequested="List_ItemOcrRequested"
+                                                 ItemRemoved="List_ItemRemoved"/>
                     </Expander>
 
                     <!-- 新增项分组 -->
@@ -503,93 +394,12 @@
                             </Grid>
                         </Expander.Header>
 
-                        <ListView x:Name="NewListView"
-                                  MaxHeight="{x:Bind DialogListMaxHeight}"
-                                  ItemsSource="{x:Bind ViewModel.NewItems}"
-                                  IsMultiSelectCheckBoxEnabled="False"
-                                  SelectionChanged="GroupListView_SelectionChanged">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                    <Setter Property="Padding" Value="4,4"/>
-                                    <Setter Property="MinHeight" Value="0"/>
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:BatchImportItemViewModel">
-                                    <Grid ColumnSpacing="8" Padding="4"
-                                          Background="{ThemeResource LayerFillColorDefaultBrush}"
-                                          CornerRadius="6"
-                                          ContextRequested="ItemRow_ContextRequested">
-                                        <Grid.ContextFlyout>
-                                            <MenuFlyout>
-                                                <MenuFlyoutItem l:Uids.Uid="BatchImport_RemoveItemMenu"
-                                                                Click="RemoveItem_Click">
-                                                    <MenuFlyoutItem.Icon>
-                                                        <SymbolIcon Symbol="Delete"/>
-                                                    </MenuFlyoutItem.Icon>
-                                                </MenuFlyoutItem>
-                                            </MenuFlyout>
-                                        </Grid.ContextFlyout>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="24"/>
-                                            <ColumnDefinition Width="64"/>
-                                            <ColumnDefinition Width="80"/>
-                                            <ColumnDefinition Width="*" MinWidth="140"/>
-                                            <ColumnDefinition Width="45"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <CheckBox Grid.Column="0" MinWidth="0" Padding="0"
-                                                  VerticalAlignment="Center"
-                                                  IsEnabled="{x:Bind CanEdit, Mode=OneWay}"
-                                                  IsChecked="{x:Bind IsChecked, Mode=TwoWay}"/>
-                                        <Border Grid.Column="1" Width="64" Height="64" CornerRadius="4"
-                                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-                                                PointerEntered="Thumb_PointerEntered"
-                                                PointerMoved="Thumb_PointerMoved"
-                                                PointerExited="Thumb_PointerExited"
-                                                DataContextChanged="Thumb_DataContextChanged">
-                                            <Image Width="64" Height="64"/>
-                                        </Border>
-                                        <ComboBox Grid.Column="2" VerticalAlignment="Center"
-                                                  HorizontalAlignment="Stretch"
-                                                  ItemTemplate="{StaticResource CategoryComboItemTemplate}"
-                                                  MaxDropDownHeight="{StaticResource CategoryDropDownMaxHeight}"
-                                                  ItemsSource="{x:Bind Categories}"
-                                                  SelectedItem="{x:Bind Category, Mode=TwoWay}"/>
-                                        <StackPanel Grid.Column="3" Spacing="4" VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <Button l:Uids.Uid="BatchImport_ItemOcr"
-                                                        Padding="8,2" FontSize="11"
-                                                        IsEnabled="{x:Bind CanClickOcr, Mode=OneWay}"
-                                                        Click="ItemOcr_Click"/>
-                                                <TextBlock FontSize="11" VerticalAlignment="Center"
-                                                           Text="{x:Bind local:BatchImportDialog.FormatOcrStatus(LastOcrStatus, IsOcrRunning), Mode=OneWay}"
-                                                           Foreground="{x:Bind local:BatchImportDialog.FormatOcrStatusBrush(LastOcrStatus, IsOcrRunning), Mode=OneWay}"/>
-                                                <TextBlock FontSize="11" Opacity="0.65" VerticalAlignment="Center"
-                                                           Text="{x:Bind local:BatchImportDialog.FormatOcrElapsed(OcrElapsedSeconds, IsOcrRunning), Mode=OneWay}"/>
-                                            </StackPanel>
-                                            <TextBox Text="{x:Bind Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     MaxLength="256"
-                                                     TextWrapping="Wrap"
-                                                     AcceptsReturn="False"
-                                                     MaxHeight="50"
-                                                     KeyDown="TitleBox_KeyDown"
-                                                     Paste="TitleBox_Paste"/>
-                                        </StackPanel>
-                                        <Button Grid.Column="4" VerticalAlignment="Center"
-                                                HorizontalAlignment="Center"
-                                                Background="Transparent" BorderThickness="0"
-                                                Padding="6,6" Click="RemoveItem_Click">
-                                            <ToolTipService.ToolTip>
-                                                <ToolTip l:Uids.Uid="BatchImport_RemoveItemToolTip"/>
-                                            </ToolTipService.ToolTip>
-                                            <FontIcon Glyph="&#xE711;" FontSize="15"/>
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
+                        <local:BatchMemeListView x:Name="NewListView"
+                                                 ListMaxHeight="{x:Bind DialogListMaxHeight}"
+                                                 ItemsSource="{x:Bind ViewModel.NewItems}"
+                                                 ListSelectionChanged="GroupListView_SelectionChanged"
+                                                 ItemOcrRequested="List_ItemOcrRequested"
+                                                 ItemRemoved="List_ItemRemoved"/>
                     </Expander>
 
                 </Grid>

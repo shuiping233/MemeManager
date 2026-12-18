@@ -8,52 +8,26 @@ using OpenMemeProtocol.Abstractions;
 
 namespace MemeManager.ViewModels;
 
-public sealed partial class OmpExportItemViewModel : ObservableObject
-{
-    private readonly Action<OmpExportItemViewModel>? _onCheckedChanged;
-
-    public OmpExportItemViewModel(MemeModel model, Action<OmpExportItemViewModel>? onCheckedChanged = null)
-    {
-        Model = model;
-        _title = model.Title;
-        _onCheckedChanged = onCheckedChanged;
-    }
-
-    public MemeModel Model { get; }
-    public string SourcePath => Model.LocalPath;
-    public string FileName => Model.FileName;
-
-    [ObservableProperty]
-    private bool _isChecked = true;
-
-    [ObservableProperty]
-    private string _title;
-
-    [ObservableProperty]
-    private bool _isOcrRunning;
-
-    [ObservableProperty]
-    private OcrStatus? _ocrStatus;
-
-    [ObservableProperty]
-    private double? _ocrElapsedSeconds;
-
-    partial void OnIsCheckedChanged(bool value) => _onCheckedChanged?.Invoke(this);
-}
-
 public sealed partial class OmpExportCategoryGroup : ObservableObject
 {
     private readonly Action<OmpExportCategoryGroup>? _onGroupCheckedChanged;
     private bool _suppressCheckSync;
 
-    public OmpExportCategoryGroup(string categoryName, Action<OmpExportCategoryGroup>? onGroupCheckedChanged = null)
+    public OmpExportCategoryGroup(
+        string categoryName,
+        bool isExpanded,
+        Action<OmpExportCategoryGroup>? onGroupCheckedChanged = null)
     {
         CategoryName = categoryName;
+        _isExpanded = isExpanded;
         _onGroupCheckedChanged = onGroupCheckedChanged;
     }
 
     public string CategoryName { get; }
-    public ObservableCollection<OmpExportItemViewModel> Items { get; } = new();
+    public ObservableCollection<BatchImportItemViewModel> Items { get; } = new();
+
+    [ObservableProperty]
+    private bool _isExpanded;
 
     [ObservableProperty]
     private bool _isChecked = true;
@@ -88,10 +62,10 @@ public sealed partial class OmpExportViewModel : ObservableObject
 {
     private readonly IOcrService _ocrService;
     private readonly Func<string, string> _formatOcrProgress;
+    private readonly ObservableCollection<string> _emptyCategories = new();
     private bool _suppressAllSync;
 
     public OmpExportViewModel(
-        IReadOnlyList<MemeModel> models,
         IOcrService ocrService,
         Func<string, string>? formatOcrProgress = null,
         IReadOnlyDictionary<string, OcrRuleConfig>? initialOcrRules = null,
@@ -107,25 +81,6 @@ public sealed partial class OmpExportViewModel : ObservableObject
         _ocrRemoveChinesePunctuation = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveChinesePunctuationRule);
         _ocrRemoveEnglishLetters = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveEnglishLettersRule);
         _ocrRemoveDigits = OcrTextPostProcessor.IsRuleEnabled(initialOcrRules, OcrTextPostProcessor.RemoveDigitsRule);
-
-        foreach (var group in models.GroupBy(
-            m => string.IsNullOrWhiteSpace(m.Category) ? AppConstants.DefaultCategory : m.Category,
-            StringComparer.OrdinalIgnoreCase))
-        {
-            var catGroup = new OmpExportCategoryGroup(group.Key, _ => SyncAllCheckedFromGroups());
-            foreach (var model in group)
-            {
-                catGroup.Items.Add(new OmpExportItemViewModel(model, _ =>
-                {
-                    catGroup.SyncCheckedFromItems();
-                    SyncAllCheckedFromGroups();
-                }));
-            }
-            catGroup.NotifyCountChanged();
-            CategoryGroups.Add(catGroup);
-        }
-
-        SyncAllCheckedFromGroups();
     }
 
     public ObservableCollection<OmpExportCategoryGroup> CategoryGroups { get; } = new();
@@ -184,6 +139,59 @@ public sealed partial class OmpExportViewModel : ObservableObject
         _suppressAllSync = false;
     }
 
+    public async Task LoadModelsAsync(
+        IReadOnlyList<MemeModel> models,
+        IProgress<BatchProgress>? progress = null,
+        CancellationToken ct = default)
+    {
+        var grouped = await Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+            return models
+                .GroupBy(m => string.IsNullOrWhiteSpace(m.Category) ? AppConstants.DefaultCategory : m.Category, StringComparer.OrdinalIgnoreCase)
+                .Select(g => (Category: g.Key, Models: g.ToList()))
+                .ToList();
+        }, ct);
+
+        CategoryGroups.Clear();
+        int total = grouped.Count;
+        for (int idx = 0; idx < total; idx++)
+        {
+            ct.ThrowIfCancellationRequested();
+            var (catName, catModels) = grouped[idx];
+            bool expand = total <= 1 || idx == 0;
+            var catGroup = new OmpExportCategoryGroup(catName, expand, _ => SyncAllCheckedFromGroups());
+
+            foreach (var model in catModels)
+            {
+                var prepared = new PreparedImportItem(model.LocalPath, model.Hash, model.Extension, model.Title);
+                var itemVm = new BatchImportItemViewModel(
+                    prepared,
+                    catName,
+                    _emptyCategories,
+                    onSelectionChanged: () =>
+                    {
+                        catGroup.SyncCheckedFromItems();
+                        SyncAllCheckedFromGroups();
+                    },
+                    isNotBatchRenameMode: false,
+                    sourceMeme: model)
+                {
+                    ShowCategoryColumn = false,
+                    ShowOriginalTitle = false,
+                    ShowDuplicateRadios = false
+                };
+                catGroup.Items.Add(itemVm);
+            }
+
+            catGroup.NotifyCountChanged();
+            CategoryGroups.Add(catGroup);
+            progress?.Report(new BatchProgress((uint)(idx + 1), (uint)total));
+        }
+
+        SyncAllCheckedFromGroups();
+    }
+
     private void SyncAllCheckedFromGroups()
     {
         if (_suppressAllSync) return;
@@ -196,7 +204,7 @@ public sealed partial class OmpExportViewModel : ObservableObject
     public long? GetSelectedMaxPackageSizeBytes() =>
         OmpSplitSizeMb > 0 ? (long)OmpSplitSizeMb * 1024L * 1024L : null;
 
-    public void RemoveItem(OmpExportItemViewModel item)
+    public void RemoveItem(BatchImportItemViewModel item)
     {
         for (int i = CategoryGroups.Count - 1; i >= 0; i--)
         {
@@ -243,9 +251,9 @@ public sealed partial class OmpExportViewModel : ObservableObject
         {
             foreach (var item in group.Items)
             {
-                if (!item.IsChecked) continue;
-                item.Model.Title = string.IsNullOrWhiteSpace(item.Title) ? item.Model.Title : item.Title.Trim();
-                result.Add(item.Model);
+                if (!item.IsChecked || item.SourceMeme == null) continue;
+                item.SourceMeme.Title = string.IsNullOrWhiteSpace(item.Title) ? item.SourceMeme.Title : item.Title.Trim();
+                result.Add(item.SourceMeme);
             }
         }
         return result;
@@ -270,11 +278,11 @@ public sealed partial class OmpExportViewModel : ObservableObject
         }
     }
 
-    public async Task RunOcrForItemAsync(OmpExportItemViewModel item, CancellationToken ct = default)
+    public async Task RunOcrForItemAsync(BatchImportItemViewModel item, CancellationToken ct = default)
     {
         if (item.IsOcrRunning) return;
         item.IsOcrRunning = true;
-        item.OcrStatus = null;
+        item.LastOcrStatus = null;
         item.OcrElapsedSeconds = null;
         var sw = Stopwatch.StartNew();
         try
@@ -282,7 +290,7 @@ public sealed partial class OmpExportViewModel : ObservableObject
             var rules = BuildOcrRules();
             var result = await _ocrService.RecognizeAsync(item.SourcePath, item.Title, ct);
             sw.Stop();
-            item.OcrStatus = result.Status;
+            item.LastOcrStatus = result.Status;
             item.OcrElapsedSeconds = sw.Elapsed.TotalSeconds;
             if (result.Status == OcrStatus.Success && !string.IsNullOrWhiteSpace(result.Text))
             {
@@ -295,7 +303,7 @@ public sealed partial class OmpExportViewModel : ObservableObject
         catch
         {
             sw.Stop();
-            item.OcrStatus = OcrStatus.Failed;
+            item.LastOcrStatus = OcrStatus.Failed;
             item.OcrElapsedSeconds = sw.Elapsed.TotalSeconds;
         }
         finally
@@ -304,7 +312,7 @@ public sealed partial class OmpExportViewModel : ObservableObject
         }
     }
 
-    private async Task RunOcrBatchAsync(IReadOnlyList<OmpExportItemViewModel> targets, CancellationToken ct)
+    private async Task RunOcrBatchAsync(IReadOnlyList<BatchImportItemViewModel> targets, CancellationToken ct)
     {
         if (targets.Count == 0) return;
         IsOcrRunning = true;
