@@ -8,7 +8,7 @@
 
     <Grid>
         <local:BatchOverlayShell x:Name="Shell">
-            <Grid RowSpacing="12">
+            <Grid RowSpacing="4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
@@ -50,19 +50,6 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <DropDownButton l:Uids.Uid="OmpExport_ProfileButton">
-                                        <DropDownButton.Flyout>
-                                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                                <RadioMenuFlyoutItem l:Uids.Uid="OmpExport_ProfileBackup"
-                                                                     GroupName="OmpExportProfile"
-                                                                     IsChecked="{x:Bind ViewModel.IsOmpExportBackupProfile, Mode=TwoWay}"/>
-                                                <RadioMenuFlyoutItem l:Uids.Uid="OmpExport_ProfileShared"
-                                                                     GroupName="OmpExportProfile"
-                                                                     IsChecked="{x:Bind ViewModel.IsOmpExportSharedProfile, Mode=TwoWay}"/>
-                                            </MenuFlyout>
-                                        </DropDownButton.Flyout>
-                                    </DropDownButton>
-
                                     <DropDownButton l:Uids.Uid="OmpExport_SplitButton">
                                         <DropDownButton.Flyout>
                                             <MenuFlyout Placement="BottomEdgeAlignedLeft">
@@ -134,7 +121,6 @@
                                         <Grid ColumnSpacing="8">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
@@ -143,16 +129,20 @@
                                                       VerticalAlignment="Center"
                                                       MinWidth="0"
                                                       Padding="4,0,0,0"/>
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{x:Bind CategoryName}"
-                                                       FontWeight="SemiBold"
-                                                       VerticalAlignment="Center"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Grid.Column="2"
-                                                       Text="{x:Bind CountText, Mode=OneWay}"
-                                                       Opacity="0.7"
-                                                       VerticalAlignment="Center"/>
-                                            <Button Grid.Column="3"
+                                            <StackPanel Grid.Column="1"
+                                                        Orientation="Horizontal"
+                                                        Spacing="6"
+                                                        VerticalAlignment="Center">
+                                                <TextBlock Text="{x:Bind CategoryName}"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           MaxWidth="320"/>
+                                                <TextBlock Text="{x:Bind CountText, Mode=OneWay}"
+                                                           Opacity="0.7"
+                                                           VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="2"
                                                     l:Uids.Uid="BatchImport_GroupOcr"
                                                     Tag="{x:Bind}"
                                                     Click="OcrGroup_Click"
@@ -209,11 +199,18 @@
                                                     </StackPanel>
 
                                                     <Button Grid.Column="3"
-                                                            Content="×"
-                                                            Tag="{x:Bind}"
-                                                            Click="RemoveItem_Click"
                                                             VerticalAlignment="Center"
-                                                            Padding="8,4"/>
+                                                            HorizontalAlignment="Center"
+                                                            Background="Transparent"
+                                                            BorderThickness="0"
+                                                            Padding="6,6"
+                                                            Tag="{x:Bind}"
+                                                            Click="RemoveItem_Click">
+                                                        <ToolTipService.ToolTip>
+                                                            <ToolTip l:Uids.Uid="BatchImport_RemoveItemToolTip"/>
+                                                        </ToolTipService.ToolTip>
+                                                        <FontIcon Glyph="&#xE711;" FontSize="15"/>
+                                                    </Button>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>

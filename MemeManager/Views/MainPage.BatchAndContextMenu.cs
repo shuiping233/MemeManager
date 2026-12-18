@@ -464,17 +464,41 @@ public sealed partial class MainPage
         await _importExport.BatchExportCoreAsync(models, folder);
     }
 
-    private async Task BatchExportOmpCoreAsync()
+    private Task BatchExportOmpCoreAsync()
     {
         var selected = SelectedMemeViewModels();
-        if (selected.Count == 0) return;
+        if (selected.Count == 0) return Task.CompletedTask;
+        return ExportOmpWithOverlayAsync(selected.Select(m => m.Model).ToList(), OmpProfile.Shared, $"memes_{DateTime.Now:yyyyMMdd_HHmmss}");
+    }
 
-        var models = selected.Select(m => m.Model).ToList();
+    private Task FullBackupOmpCoreAsync()
+    {
+        var allModels = _engine.GetAllMemes();
+        if (allModels.Count == 0) return Task.CompletedTask;
+        return ExportOmpWithOverlayAsync(allModels, OmpProfile.Backup, $"MemeManager_Backup_{DateTime.Now:yyyyMMdd_HHmmss}");
+    }
+
+    private async Task RestoreOmpCoreAsync()
+    {
+        var files = await PickerHelper.PickMultipleFilesAsync(
+            App.MainWindow,
+            PickerLocationId.DocumentsLibrary,
+            (Localization.Get("Omp_PackageFileType"), ".omp"));
+        if (files.Count == 0) return;
+
+        await RunOmpImportAsync(files, ImportTargetCategory);
+    }
+
+    private async Task ExportOmpWithOverlayAsync(IReadOnlyList<MemeModel> models, OmpProfile profile, string defaultBaseName)
+    {
+        if (models.Count == 0) return;
+
         var vm = new OmpExportViewModel(
             models,
             App.GetService<IOcrService>(),
             progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
-            ConfigService.Config.OcrPostProcessRules);
+            ConfigService.Config.OcrPostProcessRules,
+            profile);
 
         var overlay = new OmpExportOverlay(vm, ConfigService);
         if (!await App.MainWindow.ShowBatchOverlayAsync(overlay)) return;
@@ -489,7 +513,7 @@ public sealed partial class MainPage
         var exportOptions = new OmpExportOptions
         {
             OutputDirectory = folder,
-            BaseFileName = $"memes_{DateTime.Now:yyyyMMdd_HHmmss}",
+            BaseFileName = defaultBaseName,
             MaxPackageSizeBytes = vm.GetSelectedMaxPackageSizeBytes()
         };
 
@@ -502,7 +526,7 @@ public sealed partial class MainPage
                 exportResult = await ompService.ExportToOmpAsync(
                     exportModels,
                     exportOptions,
-                    vm.OmpExportProfile,
+                    vm.Profile,
                     "MemeManager",
                     vm.OmpIncludeAllCategories,
                     progress);
