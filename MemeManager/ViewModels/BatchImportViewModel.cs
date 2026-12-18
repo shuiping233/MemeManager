@@ -5,13 +5,18 @@ using MemeManager.Infrastructure;
 using MemeManager.Models;
 using MemeManager.Services;
 
+using OpenMemeProtocol.Abstractions;
+using OpenMemeProtocol.Importer;
+
 namespace MemeManager.ViewModels;
 
 public enum BatchOverlayMode
 {
     Import,
     Rename,
-    Move
+    Move,
+    OmpExport,
+    OmpImport
 }
 
 public sealed partial class BatchImportItemViewModel : ObservableObject
@@ -196,7 +201,117 @@ public sealed partial class BatchImportViewModel : ObservableObject
     public BatchOverlayMode Mode { get; }
     public bool IsBatchRenameMode => Mode == BatchOverlayMode.Rename;
     public bool IsBatchMoveMode => Mode == BatchOverlayMode.Move;
+    public bool IsOmpExportMode => Mode == BatchOverlayMode.OmpExport;
+    public bool IsOmpImportMode => Mode == BatchOverlayMode.OmpImport;
+    public bool IsOmpMode => Mode is BatchOverlayMode.OmpExport or BatchOverlayMode.OmpImport;
     public bool IsNotBatchRenameMode => Mode != BatchOverlayMode.Rename;
+    public bool IsCategoryBatchEditable => Mode is BatchOverlayMode.Import or BatchOverlayMode.Move or BatchOverlayMode.OmpImport;
+
+    [ObservableProperty]
+    private OmpProfile _ompExportProfile = OmpProfile.Backup;
+
+    public bool IsOmpExportBackupProfile
+    {
+        get => OmpExportProfile == OmpProfile.Backup;
+        set { if (value) OmpExportProfile = OmpProfile.Backup; }
+    }
+
+    public bool IsOmpExportSharedProfile
+    {
+        get => OmpExportProfile == OmpProfile.Shared;
+        set { if (value) OmpExportProfile = OmpProfile.Shared; }
+    }
+
+    partial void OnOmpExportProfileChanged(OmpProfile value)
+    {
+        OnPropertyChanged(nameof(IsOmpExportBackupProfile));
+        OnPropertyChanged(nameof(IsOmpExportSharedProfile));
+    }
+
+    [ObservableProperty]
+    private int _ompSplitSizeMb;
+
+    public bool IsOmpSplitNone { get => OmpSplitSizeMb == 0; set { if (value) OmpSplitSizeMb = 0; } }
+    public bool IsOmpSplit50Mb { get => OmpSplitSizeMb == 50; set { if (value) OmpSplitSizeMb = 50; } }
+    public bool IsOmpSplit100Mb { get => OmpSplitSizeMb == 100; set { if (value) OmpSplitSizeMb = 100; } }
+    public bool IsOmpSplit500Mb { get => OmpSplitSizeMb == 500; set { if (value) OmpSplitSizeMb = 500; } }
+
+    partial void OnOmpSplitSizeMbChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsOmpSplitNone));
+        OnPropertyChanged(nameof(IsOmpSplit50Mb));
+        OnPropertyChanged(nameof(IsOmpSplit100Mb));
+        OnPropertyChanged(nameof(IsOmpSplit500Mb));
+    }
+
+    [ObservableProperty]
+    private bool _ompIncludeAllCategories;
+
+    [ObservableProperty]
+    private string _ompPackageInfoSummary = string.Empty;
+
+    [ObservableProperty]
+    private OmpDuplicatePolicy _ompDuplicatePolicy = OmpDuplicatePolicy.Skip;
+
+    public bool IsOmpDupSkip { get => OmpDuplicatePolicy == OmpDuplicatePolicy.Skip; set { if (value) OmpDuplicatePolicy = OmpDuplicatePolicy.Skip; } }
+    public bool IsOmpDupFillEmpty { get => OmpDuplicatePolicy == OmpDuplicatePolicy.FillEmptyMetadata; set { if (value) OmpDuplicatePolicy = OmpDuplicatePolicy.FillEmptyMetadata; } }
+    public bool IsOmpDupOverwrite { get => OmpDuplicatePolicy == OmpDuplicatePolicy.OverwriteMetadata; set { if (value) OmpDuplicatePolicy = OmpDuplicatePolicy.OverwriteMetadata; } }
+
+    partial void OnOmpDuplicatePolicyChanged(OmpDuplicatePolicy value)
+    {
+        OnPropertyChanged(nameof(IsOmpDupSkip));
+        OnPropertyChanged(nameof(IsOmpDupFillEmpty));
+        OnPropertyChanged(nameof(IsOmpDupOverwrite));
+        DuplicateGroupOverwrite = value == OmpDuplicatePolicy.OverwriteMetadata;
+    }
+
+    [ObservableProperty]
+    private OmpCategoryMergePolicy _ompCategoryMergePolicy = OmpCategoryMergePolicy.FillEmptyAttributes;
+
+    public bool IsOmpCatCreateMissing { get => OmpCategoryMergePolicy == OmpCategoryMergePolicy.CreateMissingOnly; set { if (value) OmpCategoryMergePolicy = OmpCategoryMergePolicy.CreateMissingOnly; } }
+    public bool IsOmpCatFillEmpty { get => OmpCategoryMergePolicy == OmpCategoryMergePolicy.FillEmptyAttributes; set { if (value) OmpCategoryMergePolicy = OmpCategoryMergePolicy.FillEmptyAttributes; } }
+    public bool IsOmpCatOverwrite { get => OmpCategoryMergePolicy == OmpCategoryMergePolicy.OverwriteExisting; set { if (value) OmpCategoryMergePolicy = OmpCategoryMergePolicy.OverwriteExisting; } }
+
+    partial void OnOmpCategoryMergePolicyChanged(OmpCategoryMergePolicy value)
+    {
+        OnPropertyChanged(nameof(IsOmpCatCreateMissing));
+        OnPropertyChanged(nameof(IsOmpCatFillEmpty));
+        OnPropertyChanged(nameof(IsOmpCatOverwrite));
+    }
+
+    [ObservableProperty]
+    private bool _ompImportMetadata;
+
+    public ObservableCollection<OmpDiagnostic> OmpDiagnostics { get; } = new();
+
+    public bool HasOmpDiagnostics => OmpDiagnostics.Count > 0;
+    public string OmpDiagnosticsBadgeText => $"! ({OmpDiagnostics.Count})";
+
+    public long? GetSelectedMaxPackageSizeBytes() =>
+        OmpSplitSizeMb > 0 ? (long)OmpSplitSizeMb * 1024L * 1024L : null;
+
+    public void ConfigureOmpImport(OmpInspectResult inspectResult)
+    {
+        OmpPackageInfoSummary = $"{inspectResult.Profile} · OMP v{inspectResult.PrimaryHeader.OmpVersion}";
+        if (inspectResult.Profile == OmpProfile.Backup)
+        {
+            OmpDuplicatePolicy = OmpDuplicatePolicy.FillEmptyMetadata;
+            OmpCategoryMergePolicy = OmpCategoryMergePolicy.OverwriteExisting;
+            OmpImportMetadata = true;
+        }
+        else
+        {
+            OmpDuplicatePolicy = OmpDuplicatePolicy.Skip;
+            OmpCategoryMergePolicy = OmpCategoryMergePolicy.FillEmptyAttributes;
+            OmpImportMetadata = false;
+        }
+
+        OmpDiagnostics.Clear();
+        foreach (var diag in inspectResult.Diagnostics)
+            OmpDiagnostics.Add(diag);
+        OnPropertyChanged(nameof(HasOmpDiagnostics));
+        OnPropertyChanged(nameof(OmpDiagnosticsBadgeText));
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMovePolicyKeepSource))]

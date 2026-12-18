@@ -22,7 +22,7 @@ public static class ImageDragHelper
         {
             var items = await view.GetStorageItemsAsync();
             foreach (var item in items)
-                if (item is StorageFile file && MainPage.IsImage(file.FileType))
+                if (item is StorageFile file && MainPage.IsImportableFile(file.FileType))
                     paths.Add(file.Path);
         }
 
@@ -152,7 +152,7 @@ public static class ImageDragHelper
     // 返回 (Success, Imported)：Success=false 表示被“忙”守卫拒绝；Imported 为本次新增张数。
     public static async Task<(bool Success, int Imported)> ImportPathsAsync(IEnumerable<string> paths, string category)
     {
-        var list = paths.Where(p => File.Exists(p) && MainPage.IsImage(Path.GetExtension(p))).ToList();
+        var list = paths.Where(p => File.Exists(p) && MainPage.IsImportableFile(Path.GetExtension(p))).ToList();
         if (list.Count == 0) return (false, 0);
 
         if (App.DataEngine.IsBusyWriting)

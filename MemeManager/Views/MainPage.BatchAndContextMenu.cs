@@ -4,6 +4,9 @@ using MemeManager.Services;
 using MemeManager.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using OpenMemeProtocol.Abstractions;
+using OpenMemeProtocol.Exporter;
+using OpenMemeProtocol.Importer;
 using Windows.Storage.Pickers;
 
 namespace MemeManager.Views;
@@ -154,7 +157,8 @@ public sealed partial class MainPage
             App.MainWindow,
             PickerLocationId.PicturesLibrary,
             (Localization.Get("Meme_ImageFileType"), ".png"), (Localization.Get("Meme_ImageFileType"), ".jpg"), (Localization.Get("Meme_ImageFileType"), ".jpeg"),
-            (Localization.Get("Meme_ImageFileType"), ".gif"), (Localization.Get("Meme_ImageFileType"), ".webp"), (Localization.Get("Meme_ImageFileType"), ".bmp"));
+            (Localization.Get("Meme_ImageFileType"), ".gif"), (Localization.Get("Meme_ImageFileType"), ".webp"), (Localization.Get("Meme_ImageFileType"), ".bmp"),
+            (Localization.Get("Omp_PackageFileType"), ".omp"));
 
         if (files.Count == 0) return;
 
@@ -180,16 +184,164 @@ public sealed partial class MainPage
     // 导入过程中新建分类时，经 onCategoryCreated 回调把新分类加入左侧栏（ViewModel 状态）。
     private async Task RunBatchImportAsync(IEnumerable<string> files, string category)
     {
-        await _importExport.RunBatchImportAsync(files, category, onCategoryCreated: createdName =>
+        var fileList = files.ToList();
+        var ompFiles = fileList.Where(f => f.EndsWith(".omp", StringComparison.OrdinalIgnoreCase)).ToList();
+        var imageFiles = fileList.Where(f => !f.EndsWith(".omp", StringComparison.OrdinalIgnoreCase)).ToList();
+
+        if (ompFiles.Count > 0)
+            await RunOmpImportAsync(ompFiles, category);
+
+        if (imageFiles.Count > 0)
         {
-            // 导入过程中引擎新建了分类：经 VM 插入（全量名单 + 按关键词重算视图），分类栏即时可见。
-            // 判重用全量名单（搜索态下新分类可能不在视图里）。
-            if (!ViewModel.AllCategoryNames.Any(n => n.Equals(createdName, StringComparison.OrdinalIgnoreCase)))
+            await _importExport.RunBatchImportAsync(imageFiles, category, onCategoryCreated: createdName =>
             {
-                ViewModel.InsertCategory(createdName);
-                RefreshCategoryPaneUi();
+                if (!ViewModel.AllCategoryNames.Any(n => n.Equals(createdName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    ViewModel.InsertCategory(createdName);
+                    RefreshCategoryPaneUi();
+                }
+            });
+        }
+    }
+
+    private async Task RunOmpImportAsync(IReadOnlyList<string> ompFiles, string defaultCategory)
+    {
+        if (!TryGuardWrite()) return;
+
+        IReadOnlyList<string> packagesToInspect = ompFiles;
+        if (ompFiles.Count == 1)
+        {
+            var discovered = OmpSplitDiscovery.DiscoverSiblingParts(ompFiles[0]);
+            if (discovered.Count > 1)
+            {
+                var confirmResult = await DialogHelper.ConfirmAsync(
+                    this.XamlRoot,
+                    Localization.Get("OmpImport_DiscoverPartsTitle"),
+                    string.Format(Localization.Get("OmpImport_DiscoverPartsMessage"), discovered.Count),
+                    Localization.Get("OmpImport_MergeAllParts"),
+                    Localization.Get("OmpImport_OnlyCurrentPart"));
+                if (confirmResult == ContentDialogResult.Primary)
+                    packagesToInspect = discovered;
             }
-        });
+        }
+
+        var ompService = App.GetService<OmpPackageService>();
+        OmpInspectResult inspectResult;
+        try
+        {
+            inspectResult = await ompService.InspectOmpAsync(packagesToInspect);
+        }
+        catch (Exception ex)
+        {
+            await DialogHelper.ShowErrorAsync(
+                this.XamlRoot,
+                Localization.Get("OmpImport_InvalidPackageTitle"),
+                ex.Message);
+            return;
+        }
+
+        string previewStageDir = Path.Combine(Path.GetTempPath(), "MemeManager_OmpPreview_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(previewStageDir);
+
+        try
+        {
+            var prepared = new List<PreparedImportItem>(inspectResult.Items.Count);
+            var ompByHash = new Dictionary<string, OmpItem>(StringComparer.OrdinalIgnoreCase);
+            var importer = new OmpImporter();
+
+            await foreach (var verified in importer.ReadVerifiedMediaAsync(inspectResult))
+            {
+                await using (verified)
+                {
+                    string ext = Path.GetExtension(verified.Item.FilePath);
+                    if (string.IsNullOrEmpty(ext)) ext = ".png";
+                    string stagedPath = Path.Combine(previewStageDir, $"{verified.Item.Sha256}{ext}");
+                    await using (var fs = new FileStream(stagedPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536, useAsync: true))
+                        await verified.ContentStream.CopyToAsync(fs);
+
+                    prepared.Add(new PreparedImportItem(stagedPath, verified.Item.Sha256, ext, verified.Item.Name));
+                    ompByHash[verified.Item.Sha256] = verified.Item;
+                }
+            }
+
+            if (prepared.Count == 0) return;
+
+            var categoryNames = new List<string>(ViewModel.AllCategoryNames);
+            foreach (var cat in inspectResult.Categories)
+            {
+                if (!string.IsNullOrWhiteSpace(cat.Name) && !categoryNames.Contains(cat.Name, StringComparer.OrdinalIgnoreCase))
+                    categoryNames.Add(cat.Name);
+            }
+
+            var vm = new BatchImportViewModel(
+                prepared,
+                categoryNames,
+                defaultCategory,
+                (cat, fileName) => _engine.FindExistingMemeInCategory(cat, fileName),
+                App.GetService<IOcrService>(),
+                progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
+                isBatchRenameMode: false,
+                defaultOverwriteDuplicates: inspectResult.Profile == OmpProfile.Backup,
+                initialOcrRules: ConfigService.Config.OcrPostProcessRules,
+                mode: BatchOverlayMode.OmpImport);
+
+            vm.ConfigureOmpImport(inspectResult);
+
+            var overlay = new BatchImportDialog(vm, ConfigService, autoRunOcr: false);
+            if (!await App.MainWindow.ShowBatchOverlayAsync(overlay)) return;
+
+            var specs = vm.BuildSpecs();
+            if (specs.Count == 0) return;
+
+            var selections = new List<OmpImportSelection>(specs.Count);
+            foreach (var spec in specs)
+            {
+                if (!ompByHash.TryGetValue(spec.Hash, out var ompItem)) continue;
+                selections.Add(new OmpImportSelection(
+                    ompItem,
+                    spec.TargetCategory,
+                    spec.Title,
+                    vm.OmpDuplicatePolicy,
+                    vm.OmpImportMetadata));
+            }
+
+            if (selections.Count == 0) return;
+
+            OmpCommitResult? commitResult = null;
+            await _batchRunner.RunAsync(
+                BatchOperationKind.Import,
+                selections.Count,
+                async progress =>
+                {
+                    commitResult = await ompService.CommitOmpImportAsync(
+                        inspectResult,
+                        selections,
+                        vm.OmpCategoryMergePolicy,
+                        onCategoryCreated: createdName =>
+                        {
+                            DispatcherQueue.TryEnqueue(() =>
+                            {
+                                if (!ViewModel.AllCategoryNames.Any(n => n.Equals(createdName, StringComparison.OrdinalIgnoreCase)))
+                                {
+                                    ViewModel.InsertCategory(createdName);
+                                    RefreshCategoryPaneUi();
+                                }
+                            });
+                        },
+                        progress: progress);
+                    return commitResult.ImportResult;
+                },
+                targetCategory: defaultCategory,
+                onUiComplete: () =>
+                {
+                    if (commitResult != null)
+                        Log($"OMP 导入完成: 新增/覆盖 {commitResult.ImportResult.Imported} 个, 跳过 {commitResult.ImportResult.Duplicate} 个");
+                });
+        }
+        finally
+        {
+            try { if (Directory.Exists(previewStageDir)) Directory.Delete(previewStageDir, recursive: true); } catch { }
+        }
     }
 
     // IImportExportUi：单张导入重复的提示弹窗（服务不引用 XamlRoot，经此回调甩回 Page）。
@@ -291,6 +443,12 @@ public sealed partial class MainPage
             itemVm.Title = itemVm.Model.Title;
     }
 
+    private void BatchExportFolder_Click(object sender, RoutedEventArgs e)
+        => _ = BatchExportCoreAsync();
+
+    private void BatchExportOmp_Click(object sender, RoutedEventArgs e)
+        => _ = BatchExportOmpCoreAsync();
+
     private async Task BatchExportCoreAsync()
     {
         var selected = SelectedMemeViewModels();
@@ -304,6 +462,73 @@ public sealed partial class MainPage
 
         // 批量导出按钮：明确为 copy 语义，委托 ImportExportService（不占用写入锁）。
         await _importExport.BatchExportCoreAsync(models, folder);
+    }
+
+    private async Task BatchExportOmpCoreAsync()
+    {
+        var selected = SelectedMemeViewModels();
+        if (selected.Count == 0) return;
+
+        var prepared = selected
+            .Select(m => new PreparedImportItem(m.Model.LocalPath, m.Model.Hash, m.Model.Extension, m.Title))
+            .ToList();
+        var byPath = selected.ToDictionary(m => m.Model.LocalPath, m => m.Model, StringComparer.OrdinalIgnoreCase);
+
+        var vm = new BatchImportViewModel(
+            prepared,
+            ViewModel.AllCategoryNames,
+            ImportTargetCategory,
+            (_, _) => null,
+            App.GetService<IOcrService>(),
+            progress => string.Format(Localization.Get("BatchImport_OcrProgressPrefix"), progress),
+            isBatchRenameMode: false,
+            defaultOverwriteDuplicates: true,
+            initialOcrRules: ConfigService.Config.OcrPostProcessRules,
+            mode: BatchOverlayMode.OmpExport,
+            sourceMemesByPath: byPath);
+
+        var overlay = new BatchImportDialog(vm, ConfigService, autoRunOcr: false);
+        if (!await App.MainWindow.ShowBatchOverlayAsync(overlay)) return;
+
+        var specs = vm.BuildSpecs();
+        var exportModels = new List<MemeModel>(specs.Count);
+        foreach (var spec in specs)
+        {
+            if (byPath.TryGetValue(spec.SourcePath, out var model))
+                exportModels.Add(model);
+        }
+        if (exportModels.Count == 0) return;
+
+        var folder = await PickerHelper.PickFolderAsync(App.MainWindow);
+        if (folder == null) return;
+
+        var ompService = App.GetService<OmpPackageService>();
+        var exportOptions = new OmpExportOptions
+        {
+            OutputDirectory = folder,
+            BaseFileName = $"memes_{DateTime.Now:yyyyMMdd_HHmmss}",
+            MaxPackageSizeBytes = vm.GetSelectedMaxPackageSizeBytes()
+        };
+
+        OmpExportResult? exportResult = null;
+        await _batchRunner.RunAsync(
+            BatchOperationKind.Export,
+            exportModels.Count,
+            async progress =>
+            {
+                exportResult = await ompService.ExportToOmpAsync(
+                    exportModels,
+                    exportOptions,
+                    vm.OmpExportProfile,
+                    "MemeManager",
+                    vm.OmpIncludeAllCategories,
+                    progress);
+            },
+            onUiComplete: () =>
+            {
+                if (exportResult != null)
+                    Log($"OMP 导出完成: {exportResult.PartCount} 个包, {exportResult.TotalItems} 张图片, 共 {exportResult.TotalBytes} 字节 -> {folder}");
+            });
     }
 
     // 删除当前选中的表情：复用删除按钮的确认弹窗 + 写锁守卫 + 后台删除流程。

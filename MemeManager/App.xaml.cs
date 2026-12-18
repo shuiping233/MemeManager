@@ -293,6 +293,7 @@ public partial class App : Application
         services.AddSingleton<SearchService>();
         services.AddSingleton<ClipboardService>();
         services.AddSingleton<CategoryService>();
+        services.AddSingleton<OmpPackageService>();
         services.AddSingleton<IUpdateServiceClient, GithubReleaseClient>();
         services.AddSingleton<IUpdateServiceClient, CnbReleaseClient>();
         services.AddSingleton<UpdateService>();
