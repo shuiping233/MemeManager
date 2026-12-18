@@ -951,4 +951,79 @@
   <data name="BatchImport_SkipToolTip.Content" xml:space="preserve">
     <value>保留已有图片的名称（不覆盖）</value>
   </data>
+  <data name="BatchExport_Images.Text" xml:space="preserve">
+    <value>导出为普通图片</value>
+  </data>
+  <data name="BatchExport_OmpPackage.Text" xml:space="preserve">
+    <value>导出为 .omp 协议包</value>
+  </data>
+  <data name="Omp_PackageFileType" xml:space="preserve">
+    <value>OMP 表情包</value>
+  </data>
+  <data name="OmpExport_Title" xml:space="preserve">
+    <value>导出为 OMP 协议包</value>
+  </data>
+  <data name="OmpExport_Confirm" xml:space="preserve">
+    <value>导出</value>
+  </data>
+  <data name="OmpExport_ProfileButton.Content" xml:space="preserve">
+    <value>包意图</value>
+  </data>
+  <data name="OmpExport_ProfileBackup.Text" xml:space="preserve">
+    <value>Backup（完整备份：含统计与分类顺序）</value>
+  </data>
+  <data name="OmpExport_ProfileShared.Text" xml:space="preserve">
+    <value>Shared（分享包：仅图片、标签与分类）</value>
+  </data>
+  <data name="OmpExport_SplitButton.Content" xml:space="preserve">
+    <value>分包大小</value>
+  </data>
+  <data name="OmpExport_SplitNone.Text" xml:space="preserve">
+    <value>单包（不拆分）</value>
+  </data>
+  <data name="OmpExport_IncludeEmptyCategories.Content" xml:space="preserve">
+    <value>包含全部空分类</value>
+  </data>
+  <data name="OmpImport_Title" xml:space="preserve">
+    <value>从 OMP 协议包导入</value>
+  </data>
+  <data name="OmpImport_MergePolicyButton.Content" xml:space="preserve">
+    <value>合并策略</value>
+  </data>
+  <data name="OmpImport_DupSkip.Text" xml:space="preserve">
+    <value>重复图片：跳过</value>
+  </data>
+  <data name="OmpImport_DupFillEmpty.Text" xml:space="preserve">
+    <value>重复图片：补全空字段</value>
+  </data>
+  <data name="OmpImport_DupOverwrite.Text" xml:space="preserve">
+    <value>重复图片：覆盖元数据</value>
+  </data>
+  <data name="OmpImport_CatCreateMissing.Text" xml:space="preserve">
+    <value>分类：仅新建缺失</value>
+  </data>
+  <data name="OmpImport_CatFillEmpty.Text" xml:space="preserve">
+    <value>分类：补全空属性</value>
+  </data>
+  <data name="OmpImport_CatOverwrite.Text" xml:space="preserve">
+    <value>分类：覆盖分类顺序</value>
+  </data>
+  <data name="OmpImport_UseMetadata.Text" xml:space="preserve">
+    <value>导入使用统计（次数与时间）</value>
+  </data>
+  <data name="OmpImport_DiscoverPartsTitle" xml:space="preserve">
+    <value>发现同系列分包</value>
+  </data>
+  <data name="OmpImport_DiscoverPartsMessage" xml:space="preserve">
+    <value>检测到同目录下共有 {0} 个同系列分包，是否一起合并导入？</value>
+  </data>
+  <data name="OmpImport_MergeAllParts" xml:space="preserve">
+    <value>合并全部</value>
+  </data>
+  <data name="OmpImport_OnlyCurrentPart" xml:space="preserve">
+    <value>仅导入当前包</value>
+  </data>
+  <data name="OmpImport_InvalidPackageTitle" xml:space="preserve">
+    <value>OMP 包校验失败</value>
+  </data>
 </root>

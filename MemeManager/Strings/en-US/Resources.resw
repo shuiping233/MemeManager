@@ -951,4 +951,79 @@ The original file was backed up to:
   <data name="BatchImport_SkipToolTip.Content" xml:space="preserve">
     <value>Keep the existing image's title</value>
   </data>
+  <data name="BatchExport_Images.Text" xml:space="preserve">
+    <value>Export as images</value>
+  </data>
+  <data name="BatchExport_OmpPackage.Text" xml:space="preserve">
+    <value>Export as .omp package</value>
+  </data>
+  <data name="Omp_PackageFileType" xml:space="preserve">
+    <value>OMP Package</value>
+  </data>
+  <data name="OmpExport_Title" xml:space="preserve">
+    <value>Export OMP Package</value>
+  </data>
+  <data name="OmpExport_Confirm" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="OmpExport_ProfileButton.Content" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="OmpExport_ProfileBackup.Text" xml:space="preserve">
+    <value>Backup (with stats &amp; category order)</value>
+  </data>
+  <data name="OmpExport_ProfileShared.Text" xml:space="preserve">
+    <value>Shared (images, tags &amp; categories only)</value>
+  </data>
+  <data name="OmpExport_SplitButton.Content" xml:space="preserve">
+    <value>Split Size</value>
+  </data>
+  <data name="OmpExport_SplitNone.Text" xml:space="preserve">
+    <value>Single package</value>
+  </data>
+  <data name="OmpExport_IncludeEmptyCategories.Content" xml:space="preserve">
+    <value>Include empty categories</value>
+  </data>
+  <data name="OmpImport_Title" xml:space="preserve">
+    <value>Import OMP Package</value>
+  </data>
+  <data name="OmpImport_MergePolicyButton.Content" xml:space="preserve">
+    <value>Merge Policy</value>
+  </data>
+  <data name="OmpImport_DupSkip.Text" xml:space="preserve">
+    <value>Duplicates: Skip</value>
+  </data>
+  <data name="OmpImport_DupFillEmpty.Text" xml:space="preserve">
+    <value>Duplicates: Fill empty metadata</value>
+  </data>
+  <data name="OmpImport_DupOverwrite.Text" xml:space="preserve">
+    <value>Duplicates: Overwrite metadata</value>
+  </data>
+  <data name="OmpImport_CatCreateMissing.Text" xml:space="preserve">
+    <value>Categories: Create missing only</value>
+  </data>
+  <data name="OmpImport_CatFillEmpty.Text" xml:space="preserve">
+    <value>Categories: Fill empty</value>
+  </data>
+  <data name="OmpImport_CatOverwrite.Text" xml:space="preserve">
+    <value>Categories: Overwrite order</value>
+  </data>
+  <data name="OmpImport_UseMetadata.Text" xml:space="preserve">
+    <value>Import usage stats</value>
+  </data>
+  <data name="OmpImport_DiscoverPartsTitle" xml:space="preserve">
+    <value>Split Packages Detected</value>
+  </data>
+  <data name="OmpImport_DiscoverPartsMessage" xml:space="preserve">
+    <value>Found {0} matching split parts in the same folder. Merge and import all parts together?</value>
+  </data>
+  <data name="OmpImport_MergeAllParts" xml:space="preserve">
+    <value>Merge All</value>
+  </data>
+  <data name="OmpImport_OnlyCurrentPart" xml:space="preserve">
+    <value>Current Only</value>
+  </data>
+  <data name="OmpImport_InvalidPackageTitle" xml:space="preserve">
+    <value>Invalid OMP Package</value>
+  </data>
 </root>

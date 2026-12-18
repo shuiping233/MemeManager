@@ -62,12 +62,18 @@ public sealed partial class BatchImportDialog : UserControl
         {
             BatchOverlayMode.Rename => Localization.Get("BatchRename_Title"),
             BatchOverlayMode.Move => Localization.Get("BatchMove_Title"),
+            BatchOverlayMode.OmpExport => Localization.Get("OmpExport_Title"),
+            BatchOverlayMode.OmpImport => Localization.Get("OmpImport_Title"),
             _ => Localization.Get("BatchImport_Title")
         };
         if (ViewModel.IsBatchRenameMode)
             DupGroupTitleText.Text = Localization.Get("BatchRename_GroupTitle");
 
-        ConfirmButton.Content = Localization.Get("BatchImport_Confirm");
+        ConfirmButton.Content = ViewModel.Mode switch
+        {
+            BatchOverlayMode.OmpExport => Localization.Get("OmpExport_Confirm"),
+            _ => Localization.Get("BatchImport_Confirm")
+        };
         CancelButton.Content = Localization.Get("Dialog_Cancel");
         ConfirmNewCategoryButton.Content = Localization.Get("Dialog_OK");
 

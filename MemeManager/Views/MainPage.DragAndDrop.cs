@@ -614,6 +614,9 @@ public sealed partial class MainPage
         await RunBatchImportAsync(paths, ImportTargetCategory);
     }
 
-    // 图片扩展名判断：供拖拽/外部窗口等 View 层场景复用（引擎/VM 层直接用 AppConstants.IsImage）。
+    // 图片/OMP 包扩展名判断：供拖拽/外部窗口等 View 层场景复用。
     internal static bool IsImage(string ext) => AppConstants.IsImage(ext);
+
+    internal static bool IsImportableFile(string ext) =>
+        AppConstants.IsImage(ext) || ext.Equals(".omp", StringComparison.OrdinalIgnoreCase);
 }
