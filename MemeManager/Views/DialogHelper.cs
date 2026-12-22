@@ -215,7 +215,6 @@ public static class DialogHelper
             bool userEdited = false;
             bool dialogClosed = false;
             bool initialSelectionApplied = false;
-            bool tabStopsRestored = false;
 
             var box = new TextBox
             {
@@ -276,7 +275,6 @@ public static class DialogHelper
             };
 
             object content = box;
-            DropDownButton? rulesButton = null;
             Button? ocrButton = null;
             TextBlock? ocrStatusText = null;
             TextBlock? ocrElapsedText = null;
@@ -381,7 +379,7 @@ public static class DialogHelper
                 {
                     Content = Localization.Get("Dialog_OcrFill_Button"),
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    IsTabStop = false,
+                    TabIndex = 2,
                 };
                 ocrButton.Click += async (_, _) => await RunOcrFillAsync(onlyIfUnmodified: false);
 
@@ -416,11 +414,11 @@ public static class DialogHelper
                 rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveEnglishLetters", removeEnglishLetters, v => removeEnglishLetters = v));
                 rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveDigits", removeDigits, v => removeDigits = v));
 
-                rulesButton = new DropDownButton
+                var rulesButton = new DropDownButton
                 {
                     Content = Localization.Get("Dialog_OcrRules"),
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    IsTabStop = false,
+                    TabIndex = 1,
                     Flyout = new Flyout
                     {
                         Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft,
@@ -437,10 +435,21 @@ public static class DialogHelper
                 topRow.Children.Add(ocrStatusText);
                 topRow.Children.Add(ocrElapsedText);
 
-                var panel = new StackPanel { Spacing = 8 };
+                var panel = new Grid { RowSpacing = 8 };
+                panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+                box.TabIndex = 3;
+                Grid.SetRow(box, 2);
+                Grid.SetRow(rulesButton, 0);
+                Grid.SetRow(topRow, 1);
+
+                // ContentDialog 初始焦点按视觉树 Children 顺序查找首个可聚焦控件，
+                // 因此将 box 置于 Children[0]，同时用 Grid.Row 保持视觉上自上而下的布局。
+                panel.Children.Add(box);
                 panel.Children.Add(rulesButton);
                 panel.Children.Add(topRow);
-                panel.Children.Add(box);
                 content = panel;
             }
 
@@ -470,14 +479,6 @@ public static class DialogHelper
                     box.SelectionStart = box.Text.Length;
             }
 
-            void RestoreOcrTabStops()
-            {
-                if (tabStopsRestored) return;
-                tabStopsRestored = true;
-                if (rulesButton != null) rulesButton.IsTabStop = true;
-                if (ocrButton != null) ocrButton.IsTabStop = true;
-            }
-
             box.GotFocus += (_, _) =>
             {
                 if (box.FocusState != FocusState.Pointer)
@@ -485,19 +486,14 @@ public static class DialogHelper
             };
 
             // 光标/选区必须在对话框打开后设置（构造时控件未进视觉树、操作无效）。
-            // 辅助按钮在构造时先关闭 IsTabStop，避免 ContentDialog 入场或前置菜单关闭时的异步焦点恢复抢占首焦点；
-            // 待 Opened 后的 Low 回调把焦点和选区落定到 TextBox 后再恢复按钮的 IsTabStop（详见 docs/dev/dialog-focus.md）。
+            // 配合视觉树首位为 TextBox + Low 优先级调度确保焦点和选区稳定落定（详见 docs/dev/dialog-focus.md）。
             dialog.Opened += (_, _) =>
             {
                 dialog.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
                 {
-                    if (dialogClosed) return;
-                    if (!userEdited)
-                    {
-                        box.Focus(FocusState.Programmatic);
-                        ApplyInitialSelection();
-                    }
-                    dialog.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RestoreOcrTabStops);
+                    if (dialogClosed || userEdited) return;
+                    box.Focus(FocusState.Programmatic);
+                    ApplyInitialSelection();
                 });
 
                 if (autoRunOcr && ocrRecognize != null)
