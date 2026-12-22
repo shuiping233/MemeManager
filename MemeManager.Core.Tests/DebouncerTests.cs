@@ -137,20 +137,24 @@ public class DebouncerTests
     [Fact]
     public void AsyncDebouncer_IsolatesException_AndAllowsSubsequentTriggers()
     {
+        using var firstFailed = new ManualResetEventSlim(false);
         using var secondDone = new ManualResetEventSlim(false);
         int attempt = 0;
 
         var debouncer = new AsyncDebouncer<int>(TimeSpan.FromMilliseconds(25), _ =>
         {
             if (Interlocked.Increment(ref attempt) == 1)
+            {
+                firstFailed.Set();
                 throw new InvalidOperationException("simulated failure");
+            }
 
             secondDone.Set();
             return Task.CompletedTask;
         });
 
         debouncer.Trigger(1);
-        Thread.Sleep(90);
+        Assert.True(firstFailed.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
 
         debouncer.Trigger(2);
         Assert.True(secondDone.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
