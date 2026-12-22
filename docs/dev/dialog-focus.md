@@ -21,8 +21,8 @@
 - 在 `ContentDialog.Opened` 事件里**同步**调用 `target.Focus(FocusState.Programmatic)`，可能早于框架内部的模板/入场焦点初始化，导致焦点随后被框架拉回 `Content` 的第一个可聚焦控件。
 - 若 `TextBox` 上方存在 `Button` / `DropDownButton` 等可聚焦控件，仅靠 `Opened` 中单次 `DispatcherQueuePriority.Low` 回调仍可能与 `ContentDialog` 入场过渡或前置 `MenuFlyout` 关闭时的焦点恢复发生竞态，导致焦点被拉回上方按钮。
 - 显式指定弹窗初始焦点时，应：
-  1. 使用 `Grid` 代替 `StackPanel` 承载 `Content`：视觉上仍用 `Grid.Row` 让辅助按钮在上方、`TextBox` 在下方，但在 `Children` 集合中把 `TextBox` 放在第一个（`Children[0]`），同时用 `TabIndex` 维持从上到下的 `Tab` 顺序，使框架的 `FindFirstFocusableElement` 始终只命中 `TextBox`；
-  2. 通过 `DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ...)` 将焦点与选区落定到 `TextBox`（并在 `TextBox.GotFocus` 非指针聚焦时兜底补齐选区）；
+  1. 使用 `Grid` 代替 `StackPanel` 承载 `Content`：视觉上仍用 `Grid.Row` 让辅助按钮在上方、`TextBox` 在下方，但在 `Children` 集合中把 `TextBox` 放在第一个（`Children[0]`），且不给上方按钮设置更小的 `TabIndex`，使框架的 `FindFirstFocusableElement` 始终优先命中 `TextBox`；
+  2. 在 `dialog.Opened` 与 `TextBox.Loaded` 均已就绪后，通过 `DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, ...)` 将焦点与选区落定到 `TextBox`（并在 `TextBox.GotFocus` 非指针聚焦时兜底补齐选区），避免 `Opened.Low` 早于 `Loaded` 执行导致 `Focus` 返回 `false`；
   3. 做好弹窗已关闭/用户已开始输入的保护（如 `if (dialogClosed || userEdited) return;`）。
 
 ## 4. 变更弹窗时的自查清单

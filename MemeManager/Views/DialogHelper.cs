@@ -213,6 +213,7 @@ public static class DialogHelper
 
             bool applyingProgrammatic = false;
             bool userEdited = false;
+            bool dialogOpened = false;
             bool dialogClosed = false;
             bool initialSelectionApplied = false;
 
@@ -225,6 +226,7 @@ public static class DialogHelper
                 MaxHeight = Math.Clamp(xamlRoot.Size.Height * 0.45, 160, 360),
                 MaxLength = maxLength,
             };
+
             ScrollViewer.SetVerticalScrollBarVisibility(box, ScrollBarVisibility.Auto);
             box.Paste += async (_, e) =>
             {
@@ -379,7 +381,6 @@ public static class DialogHelper
                 {
                     Content = Localization.Get("Dialog_OcrFill_Button"),
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    TabIndex = 2,
                 };
                 ocrButton.Click += async (_, _) => await RunOcrFillAsync(onlyIfUnmodified: false);
 
@@ -418,7 +419,6 @@ public static class DialogHelper
                 {
                     Content = Localization.Get("Dialog_OcrRules"),
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    TabIndex = 1,
                     Flyout = new Flyout
                     {
                         Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft,
@@ -440,13 +440,12 @@ public static class DialogHelper
                 panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
                 panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-                box.TabIndex = 3;
                 Grid.SetRow(box, 2);
                 Grid.SetRow(rulesButton, 0);
                 Grid.SetRow(topRow, 1);
 
                 // ContentDialog 初始焦点按视觉树 Children 顺序查找首个可聚焦控件，
-                // 因此将 box 置于 Children[0]，同时用 Grid.Row 保持视觉上自上而下的布局。
+                // 因此将 box 置于 Children[0]（不设更大 TabIndex），同时用 Grid.Row 保持视觉上自上而下的布局。
                 panel.Children.Add(box);
                 panel.Children.Add(rulesButton);
                 panel.Children.Add(topRow);
@@ -479,6 +478,19 @@ public static class DialogHelper
                     box.SelectionStart = box.Text.Length;
             }
 
+            void ScheduleInitialFocus()
+            {
+                if (!dialogOpened || !box.IsLoaded || dialogClosed || userEdited) return;
+                dialog.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (dialogClosed || userEdited) return;
+                    bool ok = box.Focus(FocusState.Programmatic);
+                    if (ok || box.FocusState != FocusState.Unfocused)
+                        ApplyInitialSelection();
+                });
+            }
+
+            box.Loaded += (_, _) => ScheduleInitialFocus();
             box.GotFocus += (_, _) =>
             {
                 if (box.FocusState != FocusState.Pointer)
@@ -486,15 +498,11 @@ public static class DialogHelper
             };
 
             // 光标/选区必须在对话框打开后设置（构造时控件未进视觉树、操作无效）。
-            // 配合视觉树首位为 TextBox + Low 优先级调度确保焦点和选区稳定落定（详见 docs/dev/dialog-focus.md）。
+            // 配合视觉树首位为 TextBox + (Opened && Loaded) 后 Low 优先级调度确保焦点和选区稳定落定（详见 docs/dev/dialog-focus.md）。
             dialog.Opened += (_, _) =>
             {
-                dialog.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
-                {
-                    if (dialogClosed || userEdited) return;
-                    box.Focus(FocusState.Programmatic);
-                    ApplyInitialSelection();
-                });
+                dialogOpened = true;
+                ScheduleInitialFocus();
 
                 if (autoRunOcr && ocrRecognize != null)
                     _ = RunOcrFillAsync(onlyIfUnmodified: true);
