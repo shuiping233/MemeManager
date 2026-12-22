@@ -138,6 +138,7 @@ public sealed partial class BatchOverlayShell : UserControl, IBatchOverlay
                 long lastReportTicks = 0;
                 var progress = new Progress<BatchProgress>(p =>
                 {
+                    if (!_isPreparing || _closed || _prepareCts.IsCancellationRequested) return;
                     long now = Environment.TickCount64;
                     if (p.Completed < p.Total && now - lastReportTicks < 33) return;
                     lastReportTicks = now;
@@ -156,6 +157,12 @@ public sealed partial class BatchOverlayShell : UserControl, IBatchOverlay
             catch (OperationCanceledException)
             {
                 // Overlay dismissed while preparing
+            }
+            catch (Exception ex)
+            {
+                Logger.Log($"[BatchOverlayShell] 准备阶段失败: {ex.Message}");
+                if (!_closed)
+                    SetPreparing(false);
             }
         }
     }
