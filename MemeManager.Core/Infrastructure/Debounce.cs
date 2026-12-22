@@ -7,18 +7,18 @@ public interface IDebouncer<T>
     public void CancelPending();
 }
 
-public class Debouncer<T>(TimeSpan delay, Action<T> action) : AsyncDebouncer<T>(delay, t =>
+public class Debouncer<T>(TimeSpan delay, Action<T> action, TimeProvider? timeProvider = null) : AsyncDebouncer<T>(delay, t =>
 {
     action(t);
     return Task.CompletedTask;
-}) { }
+}, timeProvider) { }
 
 public class Debouncer : Debouncer<object?>
 {
-    public Debouncer(TimeSpan delay, Action action) : base(delay, _ =>
+    public Debouncer(TimeSpan delay, Action action, TimeProvider? timeProvider = null) : base(delay, _ =>
         {
             action();
-        })
+        }, timeProvider)
     { }
 
     public void Trigger()
@@ -30,6 +30,7 @@ public class Debouncer : Debouncer<object?>
 public class AsyncDebouncer<T> : IDebouncer<T>
 {
     private readonly TimeSpan _delay;
+    private readonly TimeProvider _timeProvider;
 
     private readonly Func<T, CancellationToken, Task> _asyncAction;
 
@@ -38,13 +39,15 @@ public class AsyncDebouncer<T> : IDebouncer<T>
 
     public CancellationToken? Token => _cts?.Token;
 
-    public AsyncDebouncer(TimeSpan delay, Func<T, CancellationToken, Task> asyncAction)
+    public AsyncDebouncer(TimeSpan delay, Func<T, CancellationToken, Task> asyncAction, TimeProvider? timeProvider = null)
     {
         _delay = delay;
         _asyncAction = asyncAction;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public AsyncDebouncer(TimeSpan delay, Func<T, Task> asyncAction) : this(delay, (data, _) => asyncAction(data))
+    public AsyncDebouncer(TimeSpan delay, Func<T, Task> asyncAction, TimeProvider? timeProvider = null)
+        : this(delay, (data, _) => asyncAction(data), timeProvider)
     {
     }
 
@@ -66,7 +69,7 @@ public class AsyncDebouncer<T> : IDebouncer<T>
     {
         try
         {
-            await Task.Delay(_delay, token);
+            await Task.Delay(_delay, _timeProvider, token);
 
             await _asyncAction(data, token);
         }
@@ -96,11 +99,13 @@ public class AsyncDebouncer<T> : IDebouncer<T>
 
 public class AsyncDebouncer : AsyncDebouncer<object?>
 {
-    public AsyncDebouncer(TimeSpan delay, Func<Task> asyncAction) : base(delay, (_) => asyncAction())
+    public AsyncDebouncer(TimeSpan delay, Func<Task> asyncAction, TimeProvider? timeProvider = null)
+        : base(delay, (_) => asyncAction(), timeProvider)
     {
     }
 
-    public AsyncDebouncer(TimeSpan delay, Func<CancellationToken, Task> asyncAction) : base(delay, (_, token) => asyncAction(token))
+    public AsyncDebouncer(TimeSpan delay, Func<CancellationToken, Task> asyncAction, TimeProvider? timeProvider = null)
+        : base(delay, (_, token) => asyncAction(token), timeProvider)
     {
     }
 

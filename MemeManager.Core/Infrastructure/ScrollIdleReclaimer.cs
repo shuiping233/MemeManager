@@ -20,15 +20,17 @@ public sealed class ScrollIdleReclaimer
 {
     private readonly ScrollIdleReclaimOptions _options;
     private readonly Action _collectAction;
+    private readonly TimeProvider _timeProvider;
     private readonly Lock _lock = new();
     private int _pendingReleasedCount;
-    private long _lastActivityTickMs;
+    private long _lastActivityTimestamp;
     private CancellationTokenSource? _activeCts;
 
-    public ScrollIdleReclaimer(ScrollIdleReclaimOptions options, Action? collectAction = null)
+    public ScrollIdleReclaimer(ScrollIdleReclaimOptions options, Action? collectAction = null, TimeProvider? timeProvider = null)
     {
         _options = options;
         _collectAction = collectAction ?? MemoryDiagnostics.CollectOptimizedNonBlocking;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public int PendingReleasedCount
@@ -50,7 +52,7 @@ public sealed class ScrollIdleReclaimer
         if (count <= 0)
             return;
 
-        Volatile.Write(ref _lastActivityTickMs, Environment.TickCount64);
+        Volatile.Write(ref _lastActivityTimestamp, _timeProvider.GetTimestamp());
 
         CancellationTokenSource? ctsToStart = null;
         lock (_lock)
@@ -69,7 +71,7 @@ public sealed class ScrollIdleReclaimer
 
     public void NotifyActivity()
     {
-        Volatile.Write(ref _lastActivityTickMs, Environment.TickCount64);
+        Volatile.Write(ref _lastActivityTimestamp, _timeProvider.GetTimestamp());
     }
 
     public void Reset()
@@ -89,16 +91,15 @@ public sealed class ScrollIdleReclaimer
     private async Task WaitAndCollectAsync(CancellationTokenSource myCts)
     {
         var token = myCts.Token;
-        long delayMs = Math.Max(1, (long)Math.Ceiling(_options.IdleDelay.TotalMilliseconds));
 
         try
         {
             while (!token.IsCancellationRequested)
             {
-                long remaining = delayMs - (Environment.TickCount64 - Volatile.Read(ref _lastActivityTickMs));
-                if (remaining > 0)
+                var remaining = _options.IdleDelay - _timeProvider.GetElapsedTime(Volatile.Read(ref _lastActivityTimestamp));
+                if (remaining > TimeSpan.Zero)
                 {
-                    await Task.Delay((int)Math.Min(remaining, int.MaxValue), token).ConfigureAwait(false);
+                    await Task.Delay(remaining, _timeProvider, token).ConfigureAwait(false);
                     continue;
                 }
 
@@ -108,8 +109,8 @@ public sealed class ScrollIdleReclaimer
                     if (!ReferenceEquals(_activeCts, myCts) || token.IsCancellationRequested)
                         return;
 
-                    long recheckRemaining = delayMs - (Environment.TickCount64 - Volatile.Read(ref _lastActivityTickMs));
-                    if (recheckRemaining > 0)
+                    var recheckRemaining = _options.IdleDelay - _timeProvider.GetElapsedTime(Volatile.Read(ref _lastActivityTimestamp));
+                    if (recheckRemaining > TimeSpan.Zero)
                         continue;
 
                     if (ShouldSchedule(_pendingReleasedCount, _options))

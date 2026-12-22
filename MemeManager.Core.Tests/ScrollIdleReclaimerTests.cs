@@ -36,11 +36,12 @@ public class ScrollIdleReclaimerTests
     [Fact]
     public void NotifyReleased_DoesNotTrigger_WhenBelowThreshold()
     {
+        var time = new ManualTimeProvider();
         int calls = 0;
-        var reclaimer = new ScrollIdleReclaimer(new(3, TimeSpan.FromMilliseconds(30)), () => Interlocked.Increment(ref calls));
+        var reclaimer = new ScrollIdleReclaimer(new(3, TimeSpan.FromMilliseconds(30)), () => Interlocked.Increment(ref calls), time);
 
         reclaimer.NotifyReleased(2);
-        Thread.Sleep(100);
+        time.Advance(TimeSpan.FromMilliseconds(100));
 
         Assert.Equal(0, Volatile.Read(ref calls));
         Assert.Equal(2, reclaimer.PendingReleasedCount);
@@ -49,15 +50,17 @@ public class ScrollIdleReclaimerTests
     [Fact]
     public void NotifyReleased_TriggersOnceAfterIdle_AndClearsPendingCount()
     {
+        var time = new ManualTimeProvider();
         using var done = new ManualResetEventSlim(false);
         int calls = 0;
         var reclaimer = new ScrollIdleReclaimer(new(3, TimeSpan.FromMilliseconds(30)), () =>
         {
             Interlocked.Increment(ref calls);
             done.Set();
-        });
+        }, time);
 
         reclaimer.NotifyReleased(3);
+        time.Advance(TimeSpan.FromMilliseconds(30));
 
         Assert.True(done.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(1, Volatile.Read(ref calls));
@@ -67,22 +70,28 @@ public class ScrollIdleReclaimerTests
     [Fact]
     public void NotifyActivity_PushesOutIdleTrigger_WhileScrollingContinues()
     {
+        var time = new ManualTimeProvider();
         using var done = new ManualResetEventSlim(false);
         int calls = 0;
         var reclaimer = new ScrollIdleReclaimer(new(2, TimeSpan.FromMilliseconds(80)), () =>
         {
             Interlocked.Increment(ref calls);
             done.Set();
-        });
+        }, time);
 
         reclaimer.NotifyReleased(2);
         for (int i = 0; i < 4; i++)
         {
-            Thread.Sleep(35);
+            time.Advance(TimeSpan.FromMilliseconds(35));
             reclaimer.NotifyActivity();
+            Assert.True(SpinWait.SpinUntil(() => time.ActiveTimerCount == 1, TimeSpan.FromSeconds(2)));
         }
 
         Assert.Equal(0, Volatile.Read(ref calls));
+        time.Advance(TimeSpan.FromMilliseconds(79));
+        Assert.Equal(0, Volatile.Read(ref calls));
+
+        time.Advance(TimeSpan.FromMilliseconds(1));
         Assert.True(done.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(1, Volatile.Read(ref calls));
     }
@@ -90,12 +99,13 @@ public class ScrollIdleReclaimerTests
     [Fact]
     public void Reset_CancelsPendingCollectAndZeroesCount()
     {
+        var time = new ManualTimeProvider();
         int calls = 0;
-        var reclaimer = new ScrollIdleReclaimer(new(2, TimeSpan.FromMilliseconds(60)), () => Interlocked.Increment(ref calls));
+        var reclaimer = new ScrollIdleReclaimer(new(2, TimeSpan.FromMilliseconds(60)), () => Interlocked.Increment(ref calls), time);
 
         reclaimer.NotifyReleased(5);
         reclaimer.Reset();
-        Thread.Sleep(140);
+        time.Advance(TimeSpan.FromMilliseconds(140));
 
         Assert.Equal(0, Volatile.Read(ref calls));
         Assert.Equal(0, reclaimer.PendingReleasedCount);
@@ -104,6 +114,7 @@ public class ScrollIdleReclaimerTests
     [Fact]
     public void NotifyReleased_CanTriggerAgain_AfterResetAndAfterCompletion()
     {
+        var time = new ManualTimeProvider();
         using var firstDone = new ManualResetEventSlim(false);
         using var secondDone = new ManualResetEventSlim(false);
         int calls = 0;
@@ -112,15 +123,17 @@ public class ScrollIdleReclaimerTests
             int c = Interlocked.Increment(ref calls);
             if (c == 1) firstDone.Set();
             else if (c == 2) secondDone.Set();
-        });
+        }, time);
 
         reclaimer.NotifyReleased(2);
         reclaimer.Reset();
 
         reclaimer.NotifyReleased(2);
+        time.Advance(TimeSpan.FromMilliseconds(30));
         Assert.True(firstDone.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
 
         reclaimer.NotifyReleased(2);
+        time.Advance(TimeSpan.FromMilliseconds(30));
         Assert.True(secondDone.Wait(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         Assert.Equal(2, Volatile.Read(ref calls));
     }

@@ -573,15 +573,19 @@ public sealed class MemeDataEngineTests : IDisposable
         await engine.ImportMemeAsync(f2, "TempCat", "Two");
 
         var reported = new List<BatchProgress>();
-        var progress = new Progress<BatchProgress>(p => reported.Add(p));
+        var progress = new SyncProgress<BatchProgress>(p => reported.Add(p));
 
         bool ok = await engine.DeleteCategoryAsync("TempCat", progress);
-        await Task.Delay(50, TestContext.Current.CancellationToken);
 
         Assert.True(ok);
         Assert.False(Directory.Exists(Path.Combine(engine.BaseDir, "TempCat")));
         Assert.Empty(engine.GetMemes("TempCat"));
         Assert.NotEmpty(reported);
         Assert.Contains(reported, p => p.Completed == p.Total && p.Total >= 2);
+    }
+
+    private sealed class SyncProgress<T>(Action<T> handler) : IProgress<T>
+    {
+        public void Report(T value) => handler(value);
     }
 }
