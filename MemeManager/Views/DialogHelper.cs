@@ -214,6 +214,8 @@ public static class DialogHelper
             bool applyingProgrammatic = false;
             bool userEdited = false;
             bool dialogClosed = false;
+            bool initialSelectionApplied = false;
+            bool tabStopsRestored = false;
 
             var box = new TextBox
             {
@@ -274,6 +276,7 @@ public static class DialogHelper
             };
 
             object content = box;
+            DropDownButton? rulesButton = null;
             Button? ocrButton = null;
             TextBlock? ocrStatusText = null;
             TextBlock? ocrElapsedText = null;
@@ -378,6 +381,7 @@ public static class DialogHelper
                 {
                     Content = Localization.Get("Dialog_OcrFill_Button"),
                     HorizontalAlignment = HorizontalAlignment.Left,
+                    IsTabStop = false,
                 };
                 ocrButton.Click += async (_, _) => await RunOcrFillAsync(onlyIfUnmodified: false);
 
@@ -412,10 +416,11 @@ public static class DialogHelper
                 rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveEnglishLetters", removeEnglishLetters, v => removeEnglishLetters = v));
                 rulesStack.Children.Add(MakeRuleCheckBox("Dialog_OcrRule_RemoveDigits", removeDigits, v => removeDigits = v));
 
-                var rulesButton = new DropDownButton
+                rulesButton = new DropDownButton
                 {
                     Content = Localization.Get("Dialog_OcrRules"),
                     HorizontalAlignment = HorizontalAlignment.Left,
+                    IsTabStop = false,
                     Flyout = new Flyout
                     {
                         Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft,
@@ -454,19 +459,45 @@ public static class DialogHelper
                 dialogClosed = true;
                 ocrCts.Cancel();
             };
+
+            void ApplyInitialSelection()
+            {
+                if (dialogClosed || userEdited || initialSelectionApplied) return;
+                initialSelectionApplied = true;
+                if (selectionMode == PromptTextSelectionMode.SelectAll)
+                    box.SelectAll();
+                else
+                    box.SelectionStart = box.Text.Length;
+            }
+
+            void RestoreOcrTabStops()
+            {
+                if (tabStopsRestored) return;
+                tabStopsRestored = true;
+                if (rulesButton != null) rulesButton.IsTabStop = true;
+                if (ocrButton != null) ocrButton.IsTabStop = true;
+            }
+
+            box.GotFocus += (_, _) =>
+            {
+                if (box.FocusState != FocusState.Pointer)
+                    ApplyInitialSelection();
+            };
+
             // 光标/选区必须在对话框打开后设置（构造时控件未进视觉树、操作无效）。
-            // ContentDialog 在 Opened 之后仍会把初始焦点分配给 Content 的首个可聚焦控件，
-            // 因此需以 Low 优先级调度到布局/入场焦点落定后再把焦点和选区设回 TextBox（详见 docs/dev/dialog-focus.md）。
+            // 辅助按钮在构造时先关闭 IsTabStop，避免 ContentDialog 入场或前置菜单关闭时的异步焦点恢复抢占首焦点；
+            // 待 Opened 后的 Low 回调把焦点和选区落定到 TextBox 后再恢复按钮的 IsTabStop（详见 docs/dev/dialog-focus.md）。
             dialog.Opened += (_, _) =>
             {
                 dialog.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
                 {
-                    if (dialogClosed || userEdited) return;
-                    box.Focus(FocusState.Programmatic);
-                    if (selectionMode == PromptTextSelectionMode.SelectAll)
-                        box.SelectAll();
-                    else
-                        box.SelectionStart = box.Text.Length;
+                    if (dialogClosed) return;
+                    if (!userEdited)
+                    {
+                        box.Focus(FocusState.Programmatic);
+                        ApplyInitialSelection();
+                    }
+                    dialog.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RestoreOcrTabStops);
                 });
 
                 if (autoRunOcr && ocrRecognize != null)
